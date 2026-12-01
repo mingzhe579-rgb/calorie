@@ -57,6 +57,10 @@ describe('parsePortions', () => {
     ])
   })
 
+  it('does not repeat a volume the label already gives', () => {
+    expect(parsePortions('1 small cup (150ml) = 150ml', 100)).toEqual([{ label: '1 small cup (150ml)', grams: 150 }])
+  })
+
   it('keeps commas inside a portion name and ignores "-"', () => {
     expect(parsePortions('1 whole (small, peeled) = 45g', 100)).toEqual([{ label: '1 whole (small, peeled)', grams: 45 }])
     expect(parsePortions('-', 100)).toEqual([])

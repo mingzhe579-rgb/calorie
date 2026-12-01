@@ -8,16 +8,6 @@ function Pending({ label, note }: { label: string; note: string }) {
   )
 }
 
-export function Diary() {
-  const today = new Date().toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
-  return (
-    <Screen title="Diary">
-      <p className="num text-footnote text-ink-2">{today}</p>
-      <Pending label="Daily intake" note="No entries yet. Food logging is built in M2." />
-    </Screen>
-  )
-}
-
 export function Trends() {
   return (
     <Screen title="Trends">

@@ -14,6 +14,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // Precache the bundled food data too, so search works offline.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest}'], maximumFileSizeToCacheInBytes: 6 * 1024 * 1024 },
       manifest: {
         name: 'nutri',
         short_name: 'nutri',

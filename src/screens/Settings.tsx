@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../db'
 import { ChevronRight } from 'lucide-react'
 import { Screen, Section } from '../components/Screen'
+import { Segmented } from '../components/Segmented'
 import { getTheme, setTheme, type Theme } from '../theme'
 
 const options: { value: Theme; label: string }[] = [
@@ -18,21 +21,13 @@ export function Settings() {
 
   return (
     <Screen title="Settings">
+      <Section label="Profile">
+        <NameField />
+      </Section>
+
       <Section label="Appearance">
-        <div role="radiogroup" aria-label="Appearance" className="mt-3 flex rounded-md bg-paper-2 p-0.5">
-          {options.map(({ value, label }) => (
-            <button
-              key={value}
-              role="radio"
-              aria-checked={theme === value}
-              onClick={() => choose(value)}
-              className={`min-h-tap flex-1 rounded-sm text-subhead font-medium transition-colors ${
-                theme === value ? 'bg-paper-raised text-ink shadow-raised' : 'text-ink-2'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="mt-3">
+          <Segmented label="Appearance" options={options} value={theme} onChange={choose} />
         </div>
       </Section>
 
@@ -46,5 +41,24 @@ export function Settings() {
         </a>
       </Section>
     </Screen>
+  )
+}
+
+function NameField() {
+  const settings = useLiveQuery(() => db.settings.get('me'))
+  return (
+    <label className="flex min-h-tap items-center gap-3 border-b border-hairline">
+      <span className="text-body">Name</span>
+      <input
+        key={settings?.name ?? ''}
+        defaultValue={settings?.name ?? ''}
+        placeholder="Not set"
+        autoComplete="name"
+        enterKeyHint="done"
+        onBlur={(e) => db.settings.put({ ...(settings ?? { id: 'me' }), name: e.target.value.trim() })}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        className="min-h-tap min-w-0 flex-1 bg-transparent text-right text-body outline-none placeholder:text-ink-2"
+      />
+    </label>
   )
 }

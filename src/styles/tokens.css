@@ -18,6 +18,8 @@
   --accent: #1b5ead; /* clinical blue: anything tappable */
   --flag-low: #9a5800; /* amber L: under target */
   --flag-high: #b42318; /* red H: over the upper limit */
+  --danger: #b42318; /* destructive actions (delete), iOS red */
+  --scrim: rgb(22 24 27 / 0.32); /* behind bottom sheets */
 
   /* Type */
   --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -67,6 +69,8 @@
     --accent: #6fa8f5;
     --flag-low: #e3a43b;
     --flag-high: #f2776b;
+    --danger: #f2776b;
+    --scrim: rgb(0 0 0 / 0.55);
   }
 }
 
@@ -83,4 +87,6 @@
   --accent: #6fa8f5;
   --flag-low: #e3a43b;
   --flag-high: #f2776b;
+  --danger: #f2776b;
+  --scrim: rgb(0 0 0 / 0.55);
 }

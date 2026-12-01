@@ -14,6 +14,8 @@
   --color-accent: var(--accent);
   --color-flag-low: var(--flag-low);
   --color-flag-high: var(--flag-high);
+  --color-danger: var(--danger);
+  --color-scrim: var(--scrim);
   --color-transparent: transparent;
   --color-current: currentColor;
 
