@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Plus } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, MEALS, MEAL_LABEL, type DiaryEntry, type Meal } from '../db'
 import { formatTime, parseISODate, reportNumber, today } from '../date'
-import { sumNutrient } from '../nutrition'
+import { dayTotals, sumNutrient } from '../nutrition'
+import { NUTRIENTS } from '../nutrients'
+import { targetsFor } from '../targets'
+import { Summary } from '../components/Summary'
+import { NutrientPanel } from '../components/NutrientPanel'
 import { Screen, Section } from '../components/Screen'
 import { DateBar } from '../components/DateBar'
 import { DiaryRow } from '../components/DiaryRow'
@@ -13,39 +17,19 @@ import { fmt } from '../components/AmountForm'
 import { Num } from '../components/Num'
 import { Toast, type ToastState } from '../components/Toast'
 
-/** The day's result first (energy total), then the report particulars in one footnote line. */
-function ReportHeader({ date, entries, name }: { date: string; entries: DiaryEntry[]; name?: string }) {
-  const kcal = sumNutrient(entries, 1008)
-  const withData = entries.filter((e) => e.nutrients[1008] != null).length
+/** Report particulars in one footnote line under the date: number, specimen, last logged, name. */
+function ReportLine({ date, entries, name }: { date: string; entries: DiaryEntry[]; name?: string }) {
   const last = entries.reduce<number | null>((m, e) => (m === null || e.loggedAt > m ? e.loggedAt : m), null)
   return (
-    <div className="border-b border-hairline py-3">
-      <div className="flex items-baseline justify-between">
-        <span className="text-headline font-semibold">Energy</span>
-        {entries.length > 0 && kcal === null ? (
-          <span className="text-subhead text-ink-2">no data</span>
-        ) : (
-          <span>
-            <span className="num text-title font-semibold">{fmt(kcal ?? 0, 0)}</span>{' '}
-            <span className="num inline-block w-8 text-footnote text-ink-2">kcal</span>
-          </span>
-        )}
-      </div>
-      {withData < entries.length && (
-        <p className="text-footnote text-ink-2">
-          <Num>{`${withData} of ${entries.length} foods had energy data`}</Num>
-        </p>
+    <p className="border-b border-hairline py-2 text-footnote text-ink-2">
+      Report <span className="num">{reportNumber(date)}</span> · Specimen: daily intake
+      {last !== null && (
+        <>
+          {' '}· Last logged <span className="num">{formatTime(last)}</span>
+        </>
       )}
-      <p className="mt-1 text-footnote text-ink-2">
-        Report <span className="num">{reportNumber(date)}</span> · Specimen: daily intake
-        {last !== null && (
-          <>
-            {' '}· Last logged <span className="num">{formatTime(last)}</span>
-          </>
-        )}
-        {name?.trim() && <> · {name.trim()}</>}
-      </p>
-    </div>
+      {name?.trim() && <> · {name.trim()}</>}
+    </p>
   )
 }
 
@@ -126,7 +110,9 @@ export function Diary() {
   const reduce = useReducedMotion()
   const entries = useLiveQuery(() => db.diary.where('date').equals(date).sortBy('loggedAt'), [date])
   const todays = useLiveQuery(() => (date === today() ? [] : db.diary.where('date').equals(today()).toArray()), [date])
-  const settings = useLiveQuery(() => db.settings.get('me'))
+  const settings = useLiveQuery(async () => (await db.settings.get('me')) ?? { id: 'me' as const })
+  const totals = useMemo(() => (entries ? dayTotals(entries, NUTRIENTS.map((n) => n.id)) : undefined), [entries])
+  const targets = useMemo(() => (settings ? targetsFor(settings, parseISODate(date)) : undefined), [settings, date])
 
   useEffect(() => {
     if (!toast) return
@@ -181,7 +167,13 @@ export function Diary() {
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       >
-        <ReportHeader date={date} entries={entries ?? []} name={settings?.name} />
+        <ReportLine date={date} entries={entries ?? []} name={settings?.name} />
+        {entries && settings && (
+          <>
+            <Summary totals={totals!} targets={targets!} quiet={entries.length === 0} />
+            <NutrientPanel totals={totals!} targets={targets!} quiet={entries.length === 0} />
+          </>
+        )}
         {entries &&
           MEALS.map((meal) => (
             <MealSection

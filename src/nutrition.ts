@@ -20,3 +20,18 @@ export function sumNutrient(entries: { nutrients: Nutrients }[], id: number): nu
   }
   return total === null ? null : round(total)
 }
+
+export type Total = { value: number | null; withData: number; entries: number }
+
+/** Per-nutrient day totals with data coverage: how many entries had a value. */
+export function dayTotals(entries: { nutrients: Nutrients }[], ids: number[]): Record<number, Total> {
+  const out: Record<number, Total> = {}
+  for (const id of ids) {
+    out[id] = {
+      value: sumNutrient(entries, id),
+      withData: entries.filter((e) => e.nutrients[id] != null).length,
+      entries: entries.length,
+    }
+  }
+  return out
+}

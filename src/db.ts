@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Food, Serving } from './nutrients'
 import type { Nutrients } from './nutrition'
+import type { Profile } from './targets'
 
 // The six storage tables from SPEC.md "Data model". Bundled foods are JSON, not Dexie.
 
@@ -32,16 +33,8 @@ export type Recipe = {
 
 export type BodyLog = { date: string; weightKg?: number; exercise: { name: string; minutes: number; kcal: number }[] }
 
-export type Settings = {
-  id: 'me'
-  name?: string
-  sex?: 'male' | 'female'
-  birthYear?: number
-  heightCm?: number
-  activityLevel?: number
-  targetOverrides?: Record<number, { min?: number; max?: number }>
-  goal?: { kind: 'maintain' | 'lose' | 'gain'; kcalPerDay: number }
-}
+// Single row. Weight lives here until M6 adds the daily body log.
+export type Settings = { id: 'me'; name?: string } & Profile
 
 export const db = new Dexie('nutri') as Dexie & {
   diary: EntityTable<DiaryEntry, 'id'>
@@ -60,3 +53,9 @@ db.version(1).stores({
 })
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }
+
+/** The settings row, and a merge-save for it. */
+export async function saveSettings(patch: Partial<Settings>) {
+  const current = (await db.settings.get('me')) ?? { id: 'me' as const }
+  await db.settings.put({ ...current, ...patch, id: 'me' })
+}
