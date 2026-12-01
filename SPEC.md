@@ -1,0 +1,235 @@
+# Nutrient Tracker: Spec & Build Plan
+
+Dec 1, 2026
+
+## Overview
+
+This is a personal, Cronometer-style nutrient tracker built as an installable web app (PWA) for iPhone, using Claude Code. It logs food, compares macros and micronutrients against daily targets, and tracks weight and exercise. All data stays on the phone.
+
+| Decision | Choice | Why |
+| --- | --- | --- |
+| Platform | PWA added to the iPhone home screen | No Mac, no App Store fee, full-screen like a native app |
+| Users | Just you | No accounts, logins or server to maintain |
+| Storage | IndexedDB on the phone + JSON backup export | Works offline; backups protect against data loss |
+| Hosting | GitHub Pages (free) | Gives the HTTPS address the camera needs for barcode scanning |
+| Food data | USDA FoodData Central, Singapore SG FoodID, Open Food Facts, custom foods/recipes | Micronutrient depth + local dishes + packaged food |
+| v1 features | Diary + targets, trends, barcode scanning, body metrics | Your picks |
+
+The milestone section near the end has a ready-to-paste Claude Code prompt for each stage.
+
+## Tech stack
+
+Use Vite + React + TypeScript, with Dexie for storage and vite-plugin-pwa for offline install. Everything is free and runs on your Windows PC.
+
+| Layer | Tool | Role |
+| --- | --- | --- |
+| Build | Vite + React + TypeScript | Fast dev server; types catch nutrient-unit mistakes |
+| Styling | Tailwind CSS | Mobile-first layouts from design tokens; Motion for spring animation, Vaul for iOS-style bottom sheets |
+| Storage | Dexie.js (IndexedDB wrapper) | Diary, custom foods, recipes, body metrics on the phone |
+| Offline/install | vite-plugin-pwa (Workbox) | Manifest, home-screen icon, caches app + bundled food data |
+| Food search | MiniSearch | Fast fuzzy search over ~10,000 foods, fully offline |
+| Barcode | @zxing/browser | Camera scanning; iPhone Safari lacks the built-in BarcodeDetector API |
+| Charts | Recharts | Trends and nutrient bars |
+| Data scripts | Node scripts in `/scripts` | Turn USDA/SG FoodID downloads into compact JSON |
+| Hosting | GitHub Pages + GitHub Actions | Auto-deploy on every push to `main` |
+| Tests | Vitest | Unit tests for nutrient maths and unit conversion |
+
+No backend, no API keys to hide. Open Food Facts is called directly from the phone.
+
+## Food data
+
+USDA and SG FoodID get bundled into the app as compact JSON at build time. Open Food Facts is a live lookup for barcodes. Custom foods live in IndexedDB. Every food is normalised to **nutrients per 100 g** plus a list of serving sizes, so the diary maths is the same whatever the source.
+
+| Source | How it gets in | Coverage | Licence / notes |
+| --- | --- | --- | --- |
+| [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets) — SR Legacy + Foundation Foods | Download CSV once → `scripts/build-usda.ts` → `public/data/usda.json` | ~8,000 whole foods, 80+ nutrients each; mostly Western foods | Public domain (CC0). SR Legacy is frozen (2018); Foundation is updated twice a year |
+| [Singapore SG FoodID](https://www.hpb.gov.sg/healthy-living/food-and-beverage/sgfoodid/) (HPB, formerly FOCOS) | Download from the SG FoodID search tool → `scripts/build-sgfoodid.ts` → `public/data/sg.json` | Local dishes (chicken rice, laksa, kopi); mostly macros + a few minerals | [Terms of use](https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf) require a visible source credit and link. Put it on an About screen |
+| [Open Food Facts](https://world.openfoodfacts.org) | Live: `GET https://world.openfoodfacts.org/api/v2/product/{barcode}.json` | Packaged foods; quality varies by product | Open Database Licence. Cache scanned products locally so a rescan works offline |
+| Custom foods & recipes | Entered in the app | Anything else | Recipes sum their ingredients, then divide by cooked weight or servings |
+
+**Tracked nutrient set (v1):** energy, protein, fat, saturated fat, carbs, sugars, fibre, cholesterol, sodium, potassium, calcium, iron, magnesium, zinc, phosphorus, vitamins A, C, D, E, K, B1, B2, B3, B6, B12, folate, omega-3. Key each one by its USDA nutrient ID (for example 1008 = energy kcal, 1003 = protein) and map the other sources onto those IDs.
+
+**Missing vs zero:** store a missing value as `null`, never `0`. A laksa with no vitamin C data must show "no data", not 0 mg. Daily totals should show how much of the day's intake had data for each nutrient (Cronometer does this too).
+
+## Data model
+
+There are six Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.
+
+| Table | Key fields | Notes |
+| --- | --- | --- |
+| `foods` (bundled JSON, not Dexie) | `id` (`usda:171705`, `sg:1234`), `name`, `source`, `per100g: {nutrientId: number \| null}`, `servings: [{label, grams}]` | Loaded into MiniSearch at startup |
+| `customFoods` | Same shape as `foods` + `barcode?`, `createdAt` | Also holds cached Open Food Facts products (`source: 'off'`) |
+| `recipes` | `id`, `name`, `ingredients: [{foodId, grams}]`, `totalCookedGrams?`, `servings` | Nutrients computed from ingredients, never stored by hand |
+| `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
+| `bodyLog` | `date`, `weightKg?`, `exercise: [{name, minutes, kcal}]` | One row per day |
+| `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate) | Single row |
+
+Backup = one JSON file containing every Dexie table plus a `schemaVersion`. Import replaces everything after a confirm dialog.
+
+## v1 features
+
+There are four tabs along the bottom: **Diary, Trends, Body, Settings**. Logging a food should take three taps or fewer.
+
+**1. Diary + targets**
+
+- Date bar at the top (swipe for previous/next day). The diary is grouped by meal, and each row shows food, amount and kcal.
+- "+" opens search with tabs for All / Recent / Custom / Recipes and a barcode button. Choosing a food opens an amount sheet (serving picker or grams) with a live nutrient preview.
+- Summary card: an energy ring (eaten vs target), macro bars (protein / carbs / fat in g and % of energy).
+- Nutrient panel: a bar per tracked nutrient showing % of target, coloured under / met / over the upper limit, plus a "data coverage" note when some foods lacked values.
+- Targets come from the US Dietary Reference Intakes (RDA/AI as minimum, UL as maximum), looked up by age and sex. Any target can be overridden in Settings.
+- Copy a meal to today, and edit/delete entries with a swipe.
+
+**2. Trends**
+
+- Range picker: 7 / 30 / 90 days.
+- Line chart of any chosen nutrient vs its target, a weight line with a 7-day moving average, and energy in vs out.
+- "Consistently low" list: nutrients averaging under 75% of target over the range.
+
+**3. Barcode scanning**
+
+- Live camera view with @zxing/browser (EAN-13, UPC-A). Check the local cache first, then Open Food Facts.
+- Product found → the amount sheet. Not found or no nutrition data → a prefilled custom-food form (barcode already filled in) where you type the label's per-100 g panel.
+
+**4. Body metrics**
+
+- Daily weight entry and an exercise list (pick an activity with a MET value + minutes → kcal = MET × weight kg × hours).
+- Energy target = BMR × activity factor + logged exercise, adjusted by goal (e.g. −300 kcal/day to lose slowly).
+
+BMR uses the Mifflin–St Jeor equation (s = +5 for male, −161 for female):
+
+```
+BMR = 10 × weight(kg) + 6.25 × height(cm) − 5 × age + s
+```
+
+**Settings / data:** profile, target overrides, export/import backup, the SG FoodID credit, and app version.
+
+**Out of scope for v1:** syncing across devices, photo logging, fasting timers, and supplements as a separate category (log them as custom foods for now).
+
+## UI direction: lab report, native iPhone feel
+
+The app looks like a clinical lab printout and behaves like a native iOS app. Each day's diary reads as a blood-test report: values, units, reference ranges, and L/H flags only where something is out of range.
+
+**The look**
+
+- **Paper and ink:** off-white paper background (`#FAFAF7`) with near-black ink (`#16181B`). Dark mode is a near-black page (`#0E0F11`) with soft white ink. Hairline 1 px rules separate sections instead of cards and shadows.
+- **Type:** `system-ui` (SF Pro) for labels. All numbers in `ui-monospace` (SF Mono) with `font-variant-numeric: tabular-nums` so columns line up. Section headers in small caps with wide letter-spacing, e.g. MACRONUTRIENTS, VITAMINS, MINERALS.
+- **Report header:** today's date, "Specimen: daily intake", your name, last-logged time, and a small report number. It sits at the top of the Diary like a lab form.
+- **Result rows:** each nutrient row reads `Name · value + unit · reference-range bar · flag`. The range bar is a thin track with a shaded band from target (RDA/AI) to upper limit (UL), and a tick for your intake.
+- **Colour only for meaning:** in-range values stay plain ink. **L** in amber = under target, **H** in red = over the upper limit. One clinical-blue accent for anything you can tap. No gradients.
+- **Signature screen, periodic table:** a toggle switches the nutrient panel from the report table to a grid of element-style tiles (symbol like Fe, Ca, B12; % of target; tile fills as you approach target). It's your whole day at a glance.
+
+**Native iPhone behaviour**
+
+- **Bottom sheets** (Vaul) for add-food, amount and barcode, with drag-to-dismiss and a background that scales back slightly, like iOS.
+- **Spring animation** (Motion): range-bar ticks slide to their new value after logging, tiles fill, and diary rows animate in and out with layout animations. Honour `prefers-reduced-motion`.
+- **Gestures:** swipe a row left to delete, swipe the date bar to change day, pull down to dismiss sheets.
+- **Large titles** that shrink into the top bar as you scroll, and a tab bar padded for the home indicator (`env(safe-area-inset-bottom)`).
+- **Touch feel:** 44 pt minimum tap targets, a quick 0.97 scale-down on press (iPhone Safari has no vibration API, so motion stands in for haptics), and 16 px+ input text so iOS doesn't zoom.
+
+All colours, fonts, spacing and radii live as CSS variables in `src/styles/tokens.css`, mapped into Tailwind. Screens use the tokens, never raw hex values.
+
+## Build milestones
+
+There are eight milestones, each one a Claude Code session. Do them in order. Commit and test on your iPhone after each one before starting the next. Start every session with: *"Read SPEC.md first."*
+
+**Skills:** each prompt names the skills to load. Type `/` in Claude Code to check they're listed; copy any missing ones into `.claude/skills/` in the repo.
+
+| Skill | Role | Milestones |
+| --- | --- | --- |
+| be-a-good-boy | Small, careful changes; define "done" before coding | All |
+| impeccable | Main design skill: writes DESIGN.md, critiques and polishes screens | M0, M2, M3, M8 |
+| motion-design | Spring animations for ticks, tiles, rows | M2, M3 |
+| dataviz | Range bars, energy ring, Trends charts | M3, M7 |
+| ui-ux-pro-max | Final accessibility and usability audit only | M8 |
+
+Don't load frontend-design alongside impeccable: they overlap and give conflicting design direction.
+
+### M0 — Skeleton + deploy
+
+```
+Use the be-a-good-boy and impeccable skills. Scaffold a Vite + React + TypeScript + Tailwind PWA called "nutri" using vite-plugin-pwa. Add a bottom tab bar (Diary, Trends, Body, Settings) with placeholder screens, an app icon, and a GitHub Actions workflow that deploys to GitHub Pages on push to main. Set the Vite base path for Pages. Then set up the design system from the "UI direction" section of SPEC.md: src/styles/tokens.css with light and dark colour variables (paper, ink, hairline, accent, amber L flag, red H flag) mapped into Tailwind; system-ui for text and ui-monospace with tabular-nums for numbers; small-caps section headers. Install Motion and Vaul. Make the tab bar safe-area aware, add viewport-fit=cover, and add a /styleguide route that shows every token, the type scale, and one sample lab-result row (name, value, unit, reference-range bar, flag). Use impeccable to write DESIGN.md capturing this design system, and follow it in every later milestone.
+```
+
+Done when: the Pages URL opens on your iPhone, Share → Add to Home Screen works, and it launches full-screen.
+
+### M1 — Food data pipeline
+
+```
+Use the be-a-good-boy skill. Write scripts/build-usda.ts that reads the USDA FoodData Central SR Legacy and Foundation CSVs from data-raw/ and outputs public/data/usda.json: [{id, name, per100g, servings}] limited to the nutrient IDs listed in SPEC.md, with null for missing values. Add scripts/build-sgfoodid.ts for the SG FoodID download in the same shape. Keep the output gzipped under 3 MB. Add Vitest tests for the parsing.
+```
+
+Done when: the JSON loads in the browser and a spot check (e.g. raw banana) matches the FoodData Central website. You download the raw files into `data-raw/` yourself (gitignored).
+
+### M2 — Search + diary
+
+```
+Use the be-a-good-boy, impeccable and motion-design skills, and follow DESIGN.md. Add Dexie with the tables in SPEC.md. Load the bundled foods into MiniSearch. Build the Diary screen: date bar, meals, add-food search sheet with Recent tab, amount sheet with serving picker and grams, edit and delete. Snapshot nutrients into each diary entry. Follow the UI direction in SPEC.md: a lab-report header at the top of the Diary (date, 'Specimen: daily intake', name, last-logged time, report number); meal sections with small-caps headers and hairline rules; diary rows with monospace tabular numbers. Use Vaul bottom sheets for search and amount, with drag-to-dismiss and the background scaling back. Add swipe-left-to-delete and swipe-to-change-day on the date bar, Motion layout animations when rows are added or removed, a collapsing large title, and a 0.97 press scale on tappable rows. Respect prefers-reduced-motion. When done, run an impeccable critique of the Diary screen and fix the material issues it finds.
+```
+
+Done when: you can log a full day in under 2 minutes and it survives closing the app.
+
+### M3 — Targets + nutrient panel
+
+```
+Use the be-a-good-boy, impeccable, motion-design and dataviz skills, and follow DESIGN.md. Add the Settings profile and a DRI table (RDA/AI and UL by age and sex) for the tracked nutrients. Build the summary card (energy ring, macro bars) and the nutrient panel with % of target, colour states, and data-coverage notes. Allow per-nutrient target overrides. Style the nutrient panel as a lab report: rows of name, monospace value and unit, a thin reference-range bar (shaded band from target to upper limit, a tick for intake), and an L flag in amber or H flag in red only when out of range. In-range values stay plain ink. Add a toggle to a periodic-table grid of element-style tiles (symbol, % of target, tile fills toward target). Animate range ticks and tile fills with Motion springs when the totals change. When done, run an impeccable critique of the nutrient panel and grid and fix the material issues it finds.
+```
+
+Done when: the totals for a test day match a hand calculation.
+
+### M4 — Custom foods + recipes
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md. Add a custom food form (per-100 g or per-serving entry, converted to per-100 g) and a recipe builder that sums ingredients and divides by cooked weight or servings. Both should appear in search.
+```
+
+Done when: a home-cooked recipe logs correctly by servings.
+
+### M5 — Barcode
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md. Add barcode scanning with @zxing/browser using the rear camera. Look up the local cache first, then the Open Food Facts v2 product API. Map nutriments to our nutrient IDs and cache the result in customFoods. If not found, open the custom food form with the barcode prefilled.
+```
+
+Done when: three snacks from your fridge scan and log, including one Singapore product.
+
+### M6 — Body metrics + energy
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md. Build the Body screen: daily weight, exercise entries with a MET list, and the Mifflin–St Jeor energy target with activity factor and goal adjustment. Feed the target into the Diary energy ring.
+```
+
+### M7 — Trends
+
+```
+Use the be-a-good-boy and dataviz skills, and follow DESIGN.md. Build the Trends screen with Recharts: 7/30/90-day range, nutrient vs target line, weight with 7-day moving average, energy in vs out, and a 'consistently low' nutrients list. Match the lab-report look: hairline axes, monospace tabular tick labels, the target-to-upper-limit range drawn as a shaded band, colour only for L/H states, and the range picker as an iOS-style segmented control.
+```
+
+### M8 — Backup + polish
+
+```
+Use the be-a-good-boy skill. Add JSON export (via the iOS share sheet) and import with a confirm dialog. Call navigator.storage.persist(). Add the SG FoodID attribution on an About screen. Use the ui-ux-pro-max skill to audit every screen against the UI direction in SPEC.md: no raw hex values outside tokens.css, 44 pt tap targets, 16 px+ inputs, safe-area insets, dark mode, reduced motion, and numbers aligned in tabular monospace. Fix what it finds, then run an impeccable polish pass and update DESIGN.md to match what shipped.
+```
+
+Done when: you export, delete the app, reinstall it, import, and everything is back.
+
+## iPhone gotchas
+
+The biggest risk is losing data, so always use the home-screen app, never the Safari tab, and export backups.
+
+- **Separate storage:** the home-screen app and the same URL opened in a Safari tab keep separate data. Pick the home-screen app and stick to it.
+- **Eviction:** Safari can wipe data for websites you haven't opened in 7 days. Home-screen apps are exempt, but call `navigator.storage.persist()` anyway and add a "last backup" reminder after 14 days.
+- **Camera needs HTTPS:** the Vite dev server opened from your PC's LAN IP is plain HTTP, so the camera won't start. Test scanning on the GitHub Pages build, or run the dev server with `@vitejs/plugin-basic-ssl`.
+- **No BarcodeDetector:** iPhone Safari doesn't support it, which is why the plan uses @zxing/browser. Good lighting and holding the phone about 15 cm away help.
+- **Camera permission:** iOS may ask again on each launch of a home-screen app. That's annoying but harmless. Test this early, in M0 or M5.
+- **Layout:** add `viewport-fit=cover` and pad with `env(safe-area-inset-bottom)` so the tab bar clears the home indicator. Use 16 px+ input text, or iOS zooms in when a field is focused.
+- **Updates:** the service worker caches the app. Use vite-plugin-pwa's prompt mode ("New version — tap to reload") so a deploy doesn't leave you stuck on an old version.
+
+## Open questions and later ideas
+
+- [ ] **SG FoodID bulk export:** check whether the search tool lets you download the whole database or only selected foods. If it's only selected foods, export your 50–100 usual hawker dishes first and add more as you eat them.
+- [ ] **Target source:** US DRIs (detailed, with upper limits) or HPB's Singapore RDAs (local, fewer nutrients)? The plan uses DRIs. Swap the table in M3 if you prefer HPB's.
+- [ ] **Diary portions for hawker food:** log SG dishes per plate by default, since that's how SG FoodID lists them?
+
+Later ideas: an iPad layout, sync via an exported file in iCloud Drive, supplements as their own category, nutrient-dense food suggestions for the "consistently low" list, and photo logging.
+
+Sources: [FoodData Central downloads](https://fdc.nal.usda.gov/download-datasets) · [SG FoodID](https://www.hpb.gov.sg/healthy-living/food-and-beverage/sgfoodid/) · [SG FoodID terms of use](https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf)
