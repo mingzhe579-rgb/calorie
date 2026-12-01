@@ -38,13 +38,42 @@ export function bmr(p: Profile, now = new Date()): number | null {
   return 10 * p.weightKg + 6.25 * p.heightCm - 5 * ageFor(p.birthYear, now) + (p.sex === 'male' ? 5 : -161)
 }
 
-/** Energy target = BMR × activity factor, adjusted by goal. Exercise is added in M6. */
-export function energyTarget(p: Profile, now = new Date()): number | null {
+export const goalAdjustment = (p: Profile) =>
+  !p.goal || p.goal.kind === 'maintain' ? 0 : p.goal.kind === 'lose' ? -p.goal.kcalPerDay : p.goal.kcalPerDay
+
+/** Energy target = BMR × activity factor + the day's logged exercise, adjusted by goal. */
+export function energyTarget(p: Profile, now = new Date(), exerciseKcal = 0): number | null {
   const b = bmr(p, now)
   if (b === null || !p.activityLevel) return null
-  const adjust = !p.goal || p.goal.kind === 'maintain' ? 0 : p.goal.kind === 'lose' ? -p.goal.kcalPerDay : p.goal.kcalPerDay
-  return Math.round(b * p.activityLevel + adjust)
+  return Math.round(b * p.activityLevel + exerciseKcal + goalAdjustment(p))
 }
+
+/** Exercise energy: MET × body weight (kg) × hours. */
+export const exerciseKcal = (met: number, weightKg: number, minutes: number) => Math.round(met * weightKg * (minutes / 60))
+
+// Compendium of Physical Activities MET values (2024 adult compendium, common activities).
+export const ACTIVITIES = [
+  { name: 'Walking, leisurely', met: 3.0 },
+  { name: 'Walking, brisk', met: 4.3 },
+  { name: 'Hiking', met: 6.0 },
+  { name: 'Stair climbing', met: 8.8 },
+  { name: 'Jogging', met: 7.0 },
+  { name: 'Running, 10 km/h', met: 9.8 },
+  { name: 'Cycling, leisurely', met: 4.0 },
+  { name: 'Cycling, moderate', met: 6.8 },
+  { name: 'Swimming, moderate', met: 5.8 },
+  { name: 'Swimming, vigorous laps', met: 9.8 },
+  { name: 'Weight training', met: 5.0 },
+  { name: 'Circuit training / HIIT', met: 8.0 },
+  { name: 'Yoga', met: 2.5 },
+  { name: 'Badminton', met: 5.5 },
+  { name: 'Basketball', met: 6.5 },
+  { name: 'Football', met: 7.0 },
+  { name: 'Tennis', met: 7.3 },
+  { name: 'Dancing', met: 5.0 },
+  { name: 'Rowing machine', met: 7.0 },
+  { name: 'Elliptical trainer', met: 5.0 },
+] as const
 
 /** DRI targets for adults (19+); younger ages use the 19–30 values. */
 export function driTargets(sex: Sex, age: number): Targets {
@@ -82,9 +111,13 @@ export function driTargets(sex: Sex, age: number): Targets {
 
 export type DayTargets = { energy: number | null; ranges: Targets; complete: boolean }
 
-/** Targets for this profile: DRI by sex/age, energy-based fat ranges, then overrides. */
-export function targetsFor(p: Profile, now = new Date()): DayTargets {
-  const energy = energyTarget(p, now)
+/**
+ * Targets for this profile on a day: DRI by sex/age, energy-based fat ranges, then
+ * overrides. `day` brings that day's weight (from the body log) and logged exercise.
+ */
+export function targetsFor(p: Profile, now = new Date(), day: { weightKg?: number; exerciseKcal?: number } = {}): DayTargets {
+  p = { ...p, weightKg: day.weightKg ?? p.weightKg }
+  const energy = energyTarget(p, now, day.exerciseKcal ?? 0)
   let ranges: Targets = {}
   const complete = Boolean(p.sex && p.birthYear)
   if (p.sex && p.birthYear) {
