@@ -1,0 +1,126 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+/* Map tokens into Tailwind. `inline` keeps the var() so dark mode swaps at runtime. */
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-hairline: var(--hairline);
+  --color-band: var(--band);
+  --color-accent: var(--accent);
+  --color-flag-low: var(--flag-low);
+  --color-flag-high: var(--flag-high);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-*: initial;
+  --font-text: var(--font-text);
+  --font-num: var(--font-num);
+
+  --text-*: initial;
+  --text-large-title: var(--text-large-title);
+  --text-large-title--line-height: var(--text-large-title--lh);
+  --text-title: var(--text-title);
+  --text-title--line-height: var(--text-title--lh);
+  --text-headline: var(--text-headline);
+  --text-headline--line-height: var(--text-headline--lh);
+  --text-body: var(--text-body);
+  --text-body--line-height: var(--text-body--lh);
+  --text-subhead: var(--text-subhead);
+  --text-subhead--line-height: var(--text-subhead--lh);
+  --text-footnote: var(--text-footnote);
+  --text-footnote--line-height: var(--text-footnote--lh);
+  --text-caption: var(--text-caption);
+  --text-caption--line-height: var(--text-caption--lh);
+
+  --spacing: var(--space-unit);
+  --spacing-gutter: var(--gutter);
+  --spacing-tap: var(--tap);
+
+  --radius-*: initial;
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+
+  --shadow-*: initial;
+  --shadow-raised: var(--shadow-raised);
+}
+
+/* Numbers: monospace with tabular figures so columns line up. */
+@utility num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* Section headers: small caps with wide tracking, e.g. MACRONUTRIENTS.
+   True small caps on iOS (SF Pro has them); tracked 12px capitals elsewhere,
+   where synthesised small caps render inconsistently. */
+@utility smallcaps {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  @supports (-webkit-touch-callout: none) {
+    font-size: var(--text-footnote);
+    text-transform: none;
+    font-variant-caps: all-small-caps;
+  }
+}
+
+/* iOS-style press feedback: Safari has no vibration API, so motion stands in. */
+@utility pressable {
+  transition: transform 120ms cubic-bezier(0.2, 0, 0, 1);
+  -webkit-tap-highlight-color: transparent;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: var(--text-body);
+    line-height: var(--text-body--lh);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--ink);
+  }
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em); /* 16px+ stops iOS zooming on focus */
+    caret-color: var(--accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}

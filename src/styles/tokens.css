@@ -1,0 +1,86 @@
+/*
+ * nutri design tokens: the lab-report world (see DESIGN.md).
+ * Screens use these tokens via Tailwind utilities, never raw hex values.
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Colour: paper and ink. Colour appears only where it carries meaning. */
+  --paper: #fafaf7; /* page ground */
+  --paper-2: #f0efe9; /* pressed rows, segmented-control track */
+  --paper-raised: #ffffff; /* selected segment, raised controls */
+  --ink: #16181b; /* text, values, intake tick */
+  --ink-2: #5d6066; /* secondary text, units, section labels */
+  --hairline: #dcdbd4; /* 1px rules, range-bar track */
+  --band: #d3d0c4; /* range-bar reference band (target → upper limit) */
+  --accent: #1b5ead; /* clinical blue: anything tappable */
+  --flag-low: #9a5800; /* amber L: under target */
+  --flag-high: #b42318; /* red H: over the upper limit */
+
+  /* Type */
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-large-title: 34px;
+  --text-large-title--lh: 41px;
+  --text-title: 22px;
+  --text-title--lh: 28px;
+  --text-headline: 17px;
+  --text-headline--lh: 22px;
+  --text-body: 17px;
+  --text-body--lh: 22px;
+  --text-subhead: 15px;
+  --text-subhead--lh: 20px;
+  --text-footnote: 13px;
+  --text-footnote--lh: 18px;
+  --text-caption: 11px;
+  --text-caption--lh: 13px;
+
+  /* Space: a 4px unit (Tailwind p-4 = 16px) */
+  --space-unit: 4px;
+  --gutter: 16px;
+  --tap: 44px; /* minimum tap target */
+  --tabbar-h: 49px; /* iOS tab bar height, before the home-indicator inset */
+
+  /* Radii: the report is square; only floating surfaces round */
+  --radius-xs: 1px; /* range bar, tick */
+  --radius-sm: 6px; /* segmented control segment */
+  --radius-md: 9px; /* segmented control, buttons */
+  --radius-lg: 14px; /* bottom-sheet top corners */
+
+  /* The only shadow: a raised segmented-control thumb, copying the native iOS control */
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #0e0f11;
+    --paper-2: #1a1c1f;
+    --paper-raised: #2c2e33;
+    --ink: #ecedee;
+    --ink-2: #9a9da3;
+    --hairline: #2b2d31;
+    --band: #3e4248;
+    --accent: #6fa8f5;
+    --flag-low: #e3a43b;
+    --flag-high: #f2776b;
+  }
+}
+
+/* Manual override; also lets the styleguide preview either theme inside a wrapper. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0e0f11;
+  --paper-2: #1a1c1f;
+  --paper-raised: #2c2e33;
+  --ink: #ecedee;
+  --ink-2: #9a9da3;
+  --hairline: #2b2d31;
+  --band: #3e4248;
+  --accent: #6fa8f5;
+  --flag-low: #e3a43b;
+  --flag-high: #f2776b;
+}

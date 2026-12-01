@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "title": "Design System: nutri",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Clinical Blue", "canonical": "#1b5ead", "dark": "#6fa8f5", "tonalRamp": ["#0b2440", "#123a6b", "#1b5ead", "#3a78c4", "#6fa8f5", "#9cc4f8", "#c9defb", "#eaf2fd"] },
+      "flag-low": { "role": "secondary", "displayName": "Specimen Amber", "canonical": "#9a5800", "dark": "#e3a43b", "tonalRamp": ["#3a2200", "#653b00", "#9a5800", "#c27a12", "#e3a43b", "#efc47e", "#f7e0b8", "#fcf3e4"] },
+      "flag-high": { "role": "secondary", "displayName": "Report Red", "canonical": "#b42318", "dark": "#f2776b", "tonalRamp": ["#430d09", "#7a1810", "#b42318", "#d94d40", "#f2776b", "#f7a59d", "#fbd1cc", "#fdeeec"] },
+      "paper": { "role": "neutral", "displayName": "Report Paper", "canonical": "#fafaf7", "dark": "#0e0f11" },
+      "paper-2": { "role": "neutral", "displayName": "Pressed Paper", "canonical": "#f0efe9", "dark": "#1a1c1f" },
+      "paper-raised": { "role": "neutral", "displayName": "Raised Paper", "canonical": "#ffffff", "dark": "#2c2e33" },
+      "ink": { "role": "neutral", "displayName": "Report Ink", "canonical": "#16181b", "dark": "#ecedee", "tonalRamp": ["#16181b", "#2b2e33", "#44474d", "#5d6066", "#83868b", "#aeb0b4", "#d6d7d9", "#f1f1f2"] },
+      "ink-2": { "role": "neutral", "displayName": "Faded Ink", "canonical": "#5d6066", "dark": "#9a9da3" },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#dcdbd4", "dark": "#2b2d31" },
+      "band": { "role": "neutral", "displayName": "Reference Band", "canonical": "#d3d0c4", "dark": "#3e4248" }
+    },
+    "contrastVsPaper": {
+      "light": { "ink": 17.0, "ink-2": 6.0, "accent": 6.2, "flag-low": 5.3, "flag-high": 6.3, "band": "below 3:1; boundary carried by 1px ink-2 edge marks" },
+      "dark": { "ink": 16.4, "ink-2": 7.1, "accent": 7.9, "flag-low": 8.8, "flag-high": 7.0 }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Large Title", "purpose": "One per screen, the screen name. Collapses into the top bar on scroll (M2, not yet built)." },
+      "title": { "displayName": "Title", "purpose": "Report-level headings such as the Diary report header." },
+      "headline": { "displayName": "Headline", "purpose": "Emphasised row titles, e.g. a food name." },
+      "body": { "displayName": "Body", "purpose": "Row names, values, link rows." },
+      "subhead": { "displayName": "Subhead", "purpose": "Secondary lines, segment labels, the flag letter (bold)." },
+      "footnote": { "displayName": "Footnote", "purpose": "Units, dates, coverage notes, in ink-2." },
+      "caption": { "displayName": "Caption", "purpose": "Tab-bar labels." },
+      "label": { "displayName": "Section Label (fallback)", "purpose": "Tracked 12px uppercase section headers on non-iOS engines." },
+      "label-ios": { "displayName": "Section Label (iOS)", "purpose": "True all-small-caps at 13px on iOS Safari, via @supports (-webkit-touch-callout: none)." },
+      "numeric": { "displayName": "Numeric", "purpose": "Every number: ui-monospace with tabular-nums." }
+    },
+    "shadows": [
+      { "name": "shadow-raised", "value": "var(--shadow-raised)", "purpose": "Selected segment of the iOS segmented control only. The only shadow in the system." }
+    ],
+    "motion": [
+      { "name": "press", "value": "transform 120ms cubic-bezier(0.2, 0, 0, 1); scale(0.97) on :active", "purpose": "Press feedback on every tappable element, standing in for haptics. Shipped." },
+      { "name": "reduced-motion", "value": "transition/animation-duration 0.01ms under prefers-reduced-motion: reduce", "purpose": "Global collapse of motion. Shipped." },
+      { "name": "spring", "value": "Motion spring (parameters to be set in M2/M3)", "purpose": "Range ticks, tile fills, diary row layout. Specified, not yet built; must honour reduced motion." },
+      { "name": "sheet", "value": "Vaul drag-to-dismiss with background scale", "purpose": "Add-food, amount and barcode sheets. Specified, not yet built." }
+    ],
+    "breakpoints": [
+      { "name": "column-max", "value": "36rem" }
+    ],
+    "layout": {
+      "gutter": "max(16px, env(safe-area-inset-left/right))",
+      "tabBar": "49px + env(safe-area-inset-bottom)",
+      "resultRowGrid": "minmax(0,1fr) auto 2rem 6.5rem 1rem"
+    }
+  },
+  "components": [
+    {
+      "name": "Result Row",
+      "kind": "custom",
+      "refersTo": "result-row",
+      "description": "Name, mono value + unit, reference-range bar, flag. The unit of the report.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-row-name\">Calcium</span><span class=\"ds-num ds-row-val\">642</span><span class=\"ds-num ds-row-unit\">mg</span><span class=\"ds-bar\"><span class=\"ds-bar-track\"></span><span class=\"ds-bar-band\" style=\"left:33%;width:50%\"></span><span class=\"ds-bar-tick ds-low\" style=\"left:21%\"></span></span><span class=\"ds-num ds-flag ds-flag-low\">L</span></div>",
+      "css": ".ds-row { display: grid; grid-template-columns: minmax(0,1fr) auto 2rem 6.5rem 1rem; align-items: center; column-gap: 8px; min-height: 44px; border-bottom: 1px solid var(--hairline); color: var(--ink); font-family: var(--font-text); font-size: 17px; line-height: 22px; } .ds-num { font-family: var(--font-num); font-variant-numeric: tabular-nums; } .ds-row-val { text-align: right; } .ds-row-unit { font-size: 13px; color: var(--ink-2); } .ds-bar { position: relative; display: block; height: 14px; } .ds-bar-track { position: absolute; left: 0; right: 0; top: 50%; height: 1px; transform: translateY(-50%); background: var(--hairline); } .ds-bar-band { position: absolute; top: 50%; height: 8px; transform: translateY(-50%); background: var(--band); border-left: 1px solid var(--ink-2); border-right: 1px solid var(--ink-2); } .ds-bar-tick { position: absolute; top: 0; height: 100%; width: 2px; transform: translateX(-50%); border-radius: 1px; background: var(--ink); } .ds-bar-tick.ds-low { background: var(--flag-low); } .ds-flag { text-align: right; font-size: 15px; font-weight: 700; } .ds-flag-low { color: var(--flag-low); }"
+    },
+    {
+      "name": "Section Header",
+      "kind": "custom",
+      "refersTo": "section-header",
+      "description": "Small-caps label over a hairline rule.",
+      "html": "<h2 class=\"ds-section\">Macronutrients</h2>",
+      "css": ".ds-section { margin: 24px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); font-family: var(--font-text); font-size: 12px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); } @supports (-webkit-touch-callout: none) { .ds-section { font-size: 13px; text-transform: none; font-variant-caps: all-small-caps; } }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Fixed bottom bar, four items, active in accent, padded for the home indicator.",
+      "html": "<nav class=\"ds-tabbar\"><a class=\"ds-tab ds-tab-active\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/><path d=\"M2 6h4M2 10h4M2 14h4M2 18h4\"/></svg>Diary</a><a class=\"ds-tab\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/></svg>Trends</a></nav>",
+      "css": ".ds-tabbar { display: flex; height: 49px; background: var(--paper); border-top: 1px solid var(--hairline); padding-bottom: env(safe-area-inset-bottom); } .ds-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; font-family: var(--font-text); font-size: 11px; line-height: 13px; font-weight: 500; color: var(--ink-2); text-decoration: none; transition: transform 120ms cubic-bezier(0.2,0,0,1); -webkit-tap-highlight-color: transparent; } .ds-tab:active { transform: scale(0.97); } .ds-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-tab-active { color: var(--accent); }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-control",
+      "description": "iOS segmented control for exclusive choices; selected segment raised.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button class=\"ds-seg-item\" role=\"radio\" aria-checked=\"false\">System</button><button class=\"ds-seg-item ds-seg-on\" role=\"radio\" aria-checked=\"true\">Light</button><button class=\"ds-seg-item\" role=\"radio\" aria-checked=\"false\">Dark</button></div>",
+      "css": ".ds-seg { display: flex; padding: 2px; border-radius: 9px; background: var(--paper-2); } .ds-seg-item { flex: 1; min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font-family: var(--font-text); font-size: 15px; font-weight: 500; transition: background-color 150ms, color 150ms; } .ds-seg-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-seg-on { background: var(--paper-raised); color: var(--ink); box-shadow: var(--shadow-raised); }"
+    },
+    {
+      "name": "Link Row",
+      "kind": "button",
+      "refersTo": "link-row",
+      "description": "Full-width 44pt tappable row in accent with a chevron.",
+      "html": "<a class=\"ds-linkrow\" href=\"#\">Styleguide<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"ds-chev\"><path d=\"m9 18 6-6-6-6\"/></svg></a>",
+      "css": ".ds-linkrow { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-bottom: 1px solid var(--hairline); color: var(--accent); font-family: var(--font-text); font-size: 17px; text-decoration: none; transition: transform 120ms cubic-bezier(0.2,0,0,1); -webkit-tap-highlight-color: transparent; } .ds-linkrow:active { transform: scale(0.97); } .ds-linkrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-chev { color: var(--ink-2); }"
+    },
+    {
+      "name": "Back Link",
+      "kind": "button",
+      "refersTo": "link-row",
+      "description": "44pt back row above the large title, iOS position.",
+      "html": "<a class=\"ds-back\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m15 18-6-6 6-6\"/></svg>Settings</a><h1 class=\"ds-large-title\">Styleguide</h1>",
+      "css": ".ds-back { display: inline-flex; align-items: center; min-height: 44px; margin-left: -8px; color: var(--accent); font-family: var(--font-text); font-size: 17px; text-decoration: none; } .ds-back:active { transform: scale(0.97); } .ds-large-title { margin: 0; padding-bottom: 8px; font-family: var(--font-text); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "body",
+      "description": "Synthesised from base rules (no field component shipped yet): 16px+ text, accent caret, hairline underline, accent focus ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search foods\" />",
+      "css": ".ds-input { width: 100%; min-height: 44px; border: 0; border-bottom: 1px solid var(--hairline); background: transparent; color: var(--ink); font-family: var(--font-text); font-size: 17px; caret-color: var(--accent); } .ds-input::placeholder { color: var(--ink-2); } .ds-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 1px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lab Report",
+    "overview": "Each day reads as a clinical lab printout: measured values set against reference ranges, with flags only where intake is out of range. Off-white paper, near-black ink, 1px hairlines; the system face for labels and monospace tabular figures for every number; small-caps section headers. It rejects decorative rings, cards and cheerful colour. It behaves like a native iPhone app: large titles, safe areas, 44pt targets, a 0.97 press scale, sheets and springs. Missing nutrient data shows \"no data\", never 0.",
+    "keyCharacteristics": [
+      "Paper, ink and hairlines; no cards, no content shadows, no gradients.",
+      "Every number in monospace tabular figures (`num`).",
+      "Colour only for meaning: blue = tappable, amber L = under target, red H = over the upper limit.",
+      "Small-caps section headers over a hairline rule.",
+      "Native iOS behaviour: large titles, safe areas, 44pt targets, 0.97 press, sheets, springs."
+    ],
+    "rules": [
+      { "name": "The Meaning-Only Rule", "body": "Colour appears only where it carries meaning. In-range values stay plain ink. Accent means tappable; amber means under target; red means over the upper limit. No decorative colour, no gradients, no tinted backgrounds for sections.", "section": "colors" },
+      { "name": "The Tokens-Only Rule", "body": "Screens use token utilities, never raw hex, rgb or named colours. The only hex outside tokens.css is where a token cannot reach: the theme-color metas in index.html, their mirror in src/theme.ts, and the app icon artwork. Those must be updated together with --paper.", "section": "colors" },
+      { "name": "The Flag Pairing Rule", "body": "A flag colour never appears without its letter (L or H) and a screen-reader status. Colour alone never carries a state.", "section": "colors" },
+      { "name": "The Every-Number-Mono Rule", "body": "Every number on screen is set with the num utility: monospace with tabular figures. No proportional digits anywhere.", "section": "typography" },
+      { "name": "The True Small Caps Rule", "body": "Section headers use the smallcaps utility: true all-small-caps at 13px on iOS Safari via @supports (-webkit-touch-callout: none); 12px uppercase with 0.08em tracking elsewhere, because other engines synthesise small caps inconsistently.", "section": "typography" },
+      { "name": "The 44pt Rule", "body": "Every tappable element has a hit area of at least 44 x 44px.", "section": "layout" },
+      { "name": "The Safe-Area Rule", "body": "Anything fixed to an edge pads with the matching env(safe-area-inset-*).", "section": "layout" },
+      { "name": "The Hairline-Not-Card Rule", "body": "Group content with a small-caps header and 1px hairline rules. Never wrap content in a card, a shadowed box or a tinted panel.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use token utilities only; add a new colour to tokens.css (light and dark) before using it.",
+      "Do set every number with num: monospace, tabular figures.",
+      "Do head every report section with smallcaps over a hairline rule.",
+      "Do keep in-range values in plain ink; use amber L for under target and red H for over the upper limit, always with the letter and a screen-reader status.",
+      "Do reserve accent blue for things that respond to touch.",
+      "Do show \"no data\" in ink-2 for a missing value, and show coverage in a footnote.",
+      "Do give every tappable element a 44pt hit area and the pressable 0.97 press.",
+      "Do pad fixed and edge-touching elements with env(safe-area-inset-*).",
+      "Do keep inputs at 16px or larger.",
+      "Do use Vaul sheets with drag-to-dismiss and background scale for add-food, amount and barcode.",
+      "Do animate ticks, tiles and diary rows with Motion springs, and honour prefers-reduced-motion.",
+      "Do mark the range band's edges with 1px ink-2 lines; the fill alone is too faint to carry the boundary."
+    ],
+    "donts": [
+      "Don't use raw hex, rgb or named colours in screens or components.",
+      "Don't use cards, shadowed panels or tinted section backgrounds; the segmented control's selected segment is the only shadow.",
+      "Don't use gradients or decorative colour. The energy ring SPEC.md specifies (M3, M6) is the one ring: a hairline track with an ink arc, flag colour only when out of range, no gradient.",
+      "Don't colour in-range values or use green for \"good\".",
+      "Don't show a missing nutrient as 0, an empty bar or a dash that reads as zero.",
+      "Don't set numbers in the proportional text face.",
+      "Don't hand-roll small caps or tracked uppercase outside the smallcaps utility.",
+      "Don't round the report's rows, sections or track; radius belongs to controls and sheets only."
+    ]
+  }
+}

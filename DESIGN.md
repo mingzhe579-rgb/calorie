@@ -1,0 +1,318 @@
+---
+name: nutri
+description: A personal nutrient tracker that reads each day as a clinical lab report, with native iPhone behaviour.
+colors:
+  paper: "#fafaf7"
+  paper-2: "#f0efe9"
+  paper-raised: "#ffffff"
+  ink: "#16181b"
+  ink-2: "#5d6066"
+  hairline: "#dcdbd4"
+  band: "#d3d0c4"
+  accent: "#1b5ead"
+  flag-low: "#9a5800"
+  flag-high: "#b42318"
+  paper-dark: "#0e0f11"
+  paper-2-dark: "#1a1c1f"
+  paper-raised-dark: "#2c2e33"
+  ink-dark: "#ecedee"
+  ink-2-dark: "#9a9da3"
+  hairline-dark: "#2b2d31"
+  band-dark: "#3e4248"
+  accent-dark: "#6fa8f5"
+  flag-low-dark: "#e3a43b"
+  flag-high-dark: "#f2776b"
+typography:
+  display:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "34px"
+    fontWeight: 700
+    lineHeight: "41px"
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: "28px"
+  headline:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: "22px"
+  body:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: "22px"
+  subhead:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: "20px"
+  footnote:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: "18px"
+  caption:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "11px"
+    fontWeight: 500
+    lineHeight: "13px"
+  label:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+    lineHeight: "16px"
+    letterSpacing: "0.08em"
+  label-ios:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: "16px"
+    letterSpacing: "0.08em"
+    fontFeature: "all-small-caps"
+  numeric:
+    fontFamily: "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace"
+    fontFeature: "'tnum' 1"
+rounded:
+  xs: "1px"
+  sm: "6px"
+  md: "9px"
+  lg: "14px"
+spacing:
+  unit: "4px"
+  gutter: "16px"
+  tap: "44px"
+  tabbar: "49px"
+components:
+  result-row:
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    height: "44px"
+  range-bar-band:
+    backgroundColor: "{colors.band}"
+    rounded: "{rounded.xs}"
+    height: "8px"
+  range-bar-tick:
+    backgroundColor: "{colors.ink}"
+    rounded: "{rounded.xs}"
+    width: "2px"
+    height: "14px"
+  range-bar-tick-low:
+    backgroundColor: "{colors.flag-low}"
+  range-bar-tick-high:
+    backgroundColor: "{colors.flag-high}"
+  section-header:
+    textColor: "{colors.ink-2}"
+    typography: "{typography.label}"
+  tab-bar:
+    backgroundColor: "{colors.paper}"
+    height: "{spacing.tabbar}"
+  tab-bar-item:
+    textColor: "{colors.ink-2}"
+    typography: "{typography.caption}"
+  tab-bar-item-active:
+    textColor: "{colors.accent}"
+  segmented-control:
+    backgroundColor: "{colors.paper-2}"
+    rounded: "{rounded.md}"
+    padding: "2px"
+  segmented-control-segment:
+    textColor: "{colors.ink-2}"
+    typography: "{typography.subhead}"
+    rounded: "{rounded.sm}"
+    height: "{spacing.tap}"
+  segmented-control-segment-selected:
+    backgroundColor: "{colors.paper-raised}"
+    textColor: "{colors.ink}"
+  link-row:
+    textColor: "{colors.accent}"
+    typography: "{typography.body}"
+    height: "{spacing.tap}"
+  bottom-sheet:
+    backgroundColor: "{colors.paper}"
+    rounded: "{rounded.lg}"
+---
+
+# Design System: nutri
+
+## Overview
+
+**Creative North Star: "The Lab Report"**
+
+Each day reads as a clinical lab printout: measured values set against reference ranges, with flags only where intake is out of range. The page is off-white paper with near-black ink, ruled by 1px hairlines. Labels are set in the system face (SF Pro on iPhone); every number is set in the system monospace (SF Mono) with tabular figures, so columns line up like a printed report. Section headers are small caps, tracked wide. The system rejects the nutrition-app defaults of rings as decoration, cards and cheerful colour; the one ring it allows is the energy ring SPEC.md specifies, drawn in report language (see Components). Colour is reserved for meaning.
+
+It behaves like a native iPhone app rather than a web page: large titles, a tab bar padded for the home indicator, 44pt targets, a 0.97 press scale in place of haptics, bottom sheets and springs. The report look is the content layer; iOS is the interaction layer. Density is report-like: one row per measurement, full-bleed hairlines, no decorative spacing.
+
+Product truth that changes the display: missing nutrient data is `null`, never `0`. A value with no data shows the words "no data" in ink-2, never a zero, never an empty range bar presented as zero intake, and the day's coverage ("3 of 5 foods had data for vitamin D") is always visible in footnote type.
+
+Tokens live in `src/styles/tokens.css` (light, dark, and `[data-theme]` overrides) and are mapped into Tailwind v4 in `src/index.css`. Screens use them through utilities, never raw values.
+
+**Key Characteristics:**
+- Paper, ink and hairlines; no cards, no content shadows, no gradients.
+- Every number in monospace tabular figures (`num`).
+- Colour only for meaning: blue = tappable, amber L = under target, red H = over the upper limit.
+- Small-caps section headers over a hairline rule.
+- Native iOS behaviour: large titles, safe areas, 44pt targets, 0.97 press, sheets, springs.
+
+### Status of the system (M0)
+
+Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / `smallcaps` / `pressable` utilities, base styles (selection, caret, focus ring, 16px+ inputs, reduced motion), tab bar with safe-area padding, Screen with large title and optional 44pt back row, Section header, ResultRow + RangeBar + flag logic, the Appearance segmented control (System / Light / Dark), the styleguide route, `viewport-fit=cover` and Apple web-app metas, theme-color sync, and the app icon.
+
+Specified by SPEC.md but not yet built (later milestones must build them to this system): Vaul bottom sheets, Motion springs, collapsing large titles (M2), swipe gestures (M2), the lab-report header on the Diary (M2), the "no data" display and coverage notes (M3), the periodic-table tile view (M3), Trends charts (M7).
+
+## Colors
+
+A near-monochrome paper-and-ink palette with one interactive blue and two clinical flag colours, each tuned per theme for contrast on paper.
+
+Contrast against paper, measured: light ink 17.0:1, ink-2 6.0:1, accent 6.2:1, flag-low 5.3:1, flag-high 6.3:1; dark ink 16.4:1, ink-2 7.1:1, accent 7.9:1, flag-low 8.8:1, flag-high 7.0:1. Every text-bearing colour clears 4.5:1 in both themes.
+
+### Primary
+- **Clinical Blue** (accent): anything tappable and nothing else: links, the active tab, back buttons, link rows, the caret, the focus ring, and text selection (at 22% mix). If it is blue, it responds to touch.
+
+### Secondary
+- **Specimen Amber** (flag-low): the L flag and the intake tick when a value is under target (below RDA/AI).
+- **Report Red** (flag-high): the H flag and the intake tick when a value is over the upper limit (UL).
+
+### Neutral
+- **Report Paper** (paper): page ground, tab bar ground, sheet ground.
+- **Pressed Paper** (paper-2): pressed rows and the segmented-control track.
+- **Raised Paper** (paper-raised): the selected segment and other raised controls.
+- **Report Ink** (ink): text, values, in-range intake ticks.
+- **Faded Ink** (ink-2): secondary text, units, section headers, inactive tabs, the band's edge marks, and "no data".
+- **Hairline** (hairline): every 1px rule and the range-bar track.
+- **Reference Band** (band): the range-bar fill from target to upper limit. Its fill is below 3:1 against paper, so the band's boundaries are carried by 1px ink-2 edge marks, not the fill. Never rely on the band fill alone to show where a range starts or ends.
+
+Dark values are the `-dark` keys in the frontmatter. Dark applies under `prefers-color-scheme: dark` unless `data-theme="light"` is set, and always under `data-theme="dark"`; any element can carry `data-theme` to preview a theme locally (the styleguide swatches do this).
+
+### Named Rules
+**The Meaning-Only Rule.** Colour appears only where it carries meaning. In-range values stay plain ink. Accent means tappable; amber means under target; red means over the upper limit. No decorative colour, no gradients, no tinted backgrounds for sections.
+
+**The Tokens-Only Rule.** Screens use token utilities (`bg-paper`, `text-ink-2`, `border-hairline`, ...), never raw hex, rgb or named colours. The only hex outside `tokens.css` is where a token cannot reach: the `theme-color` metas in `index.html`, their mirror in `src/theme.ts`, and the app icon artwork. Those must be updated together with `--paper`.
+
+**The Flag Pairing Rule.** A flag colour never appears without its letter (L or H) and a screen-reader status ("below target", "above upper limit", "in range"). Colour alone never carries a state.
+
+## Typography
+
+**Body Font:** system-ui (SF Pro on iOS), falling back to -apple-system, Segoe UI, Roboto, sans-serif
+**Numeric Font:** ui-monospace (SF Mono), falling back to SFMono-Regular, Menlo, Consolas, monospace, always with tabular figures
+
+**Character:** the native iOS text face for labels against a typewriter-straight monospace for measurements, so reading a value feels like reading a printout.
+
+### Hierarchy
+The scale is the iOS Dynamic Type default ramp.
+- **Large Title** (700, 34px/41px, -0.01em): one per screen, the screen name.
+- **Title** (600, 22px/28px): report-level headings such as the Diary report header.
+- **Headline** (600, 17px/22px): emphasised row titles, e.g. a food name.
+- **Body** (400, 17px/22px): row names, values, link rows. The default.
+- **Subhead** (400–500, 15px/20px): secondary lines, segmented-control labels, the flag letter (bold).
+- **Footnote** (400, 13px/18px): units, dates, coverage notes, explanations, in ink-2.
+- **Caption** (500, 11px/13px): tab-bar labels and styleguide token names.
+- **Section label** (600, small caps, 0.08em tracking, ink-2): report section headers such as MACRONUTRIENTS.
+
+### Named Rules
+**The Every-Number-Mono Rule.** Every number on screen (values, units next to values, dates, report numbers, percentages, chart tick labels, token values) is set with the `num` utility: monospace with tabular figures. No proportional digits anywhere.
+
+**The True Small Caps Rule.** Section headers use the `smallcaps` utility. On iOS Safari, detected with `@supports (-webkit-touch-callout: none)`, it renders true `font-variant-caps: all-small-caps` at 13px, because SF Pro has real small caps. Elsewhere it falls back to 12px uppercase with 0.08em tracking, because other engines synthesise small caps inconsistently. Never hand-roll small caps with `font-variant` or `text-transform` outside this utility.
+
+## Layout
+
+A single column, max 36rem wide (`max-w-xl`), centred, with a 16px gutter that grows to the safe-area inset when that is larger (`max(16px, env(safe-area-inset-left/right))`). Spacing is a 4px unit; observed steps are 4, 8, 12, 16, 24, 32 and 48px. Sections are separated by 24px above the header.
+
+Rows are full-width, at least 44px tall, and separated by a hairline bottom border. A result row is a fixed five-column grid: name (flexible, truncates), value (right-aligned), unit (2rem), range bar (6.5rem), flag (1rem). Fixed columns keep values and bars aligned down the whole report.
+
+The tab bar is fixed to the bottom: 49px tall plus `env(safe-area-inset-bottom)`, with left and right insets. `index.html` sets `viewport-fit=cover`, so every fixed or edge-touching element must pad for safe areas itself. Screen content must clear the tab bar height plus the bottom inset.
+
+### Named Rules
+**The 44pt Rule.** Every tappable element has a hit area of at least 44 × 44px (`min-h-tap`), including back buttons, link rows, segments and tab items.
+
+**The Safe-Area Rule.** Anything fixed to an edge pads with the matching `env(safe-area-inset-*)`. Nothing sits under the home indicator or the notch.
+
+## Elevation & Depth
+
+The report is flat. Depth comes from hairlines and tonal paper (paper, paper-2, paper-raised), never from cards or shadows on content. The single shadow in the system is the iOS segmented control's selected segment (`--shadow-raised`: `0 1px 2px rgb(0 0 0 / 0.12)`, Tailwind `shadow-raised`), which copies the native control's raised segment. It is a property of that control only.
+
+Bottom sheets (specified, M2) are the one floating surface. Their depth comes from the background scaling back behind them, Vaul's native behaviour, not from a drop shadow.
+
+### Named Rules
+**The Hairline-Not-Card Rule.** Group content with a small-caps header and 1px hairline rules. Never wrap content in a card, a shadowed box or a tinted panel.
+
+## Shapes
+
+Square by default. The report itself is square: rows, sections and the range-bar track have no radius. The range band and intake tick take a 1px radius only to soften their pixel edges. Radius appears only on native-style controls and floating surfaces: segmented segments (6px), the segmented control and buttons (9px), and bottom-sheet top corners (14px). Icons are Lucide outline icons at 1.5px stroke, 2px when active, 20–24px.
+
+## Components
+
+### Result Row (signature, shipped)
+The unit of the report: `Name · value + unit · reference-range bar · flag`.
+- **Layout:** five-column grid, min 44px, hairline bottom border.
+- **Value:** body size, `num`, right-aligned, formatted with locale grouping (`en-SG`) and a fixed number of decimals per nutrient.
+- **Unit:** footnote, `num`, ink-2.
+- **Flag:** subhead bold `num`; L in flag-low under target, H in flag-high over the upper limit, empty when in range. A visually hidden status string always accompanies it.
+- **No data:** when the value is `null`, show "no data" in ink-2 in place of the value, no flag and no tick. Never render 0.
+
+### Range Bar (shipped)
+- **Track:** 1px hairline line across the full width.
+- **Band:** 8px tall, band fill, from target (RDA/AI) to upper limit (UL), with 1px ink-2 edge marks on both ends. With no UL, the band runs to the right edge.
+- **Tick:** 2px wide, full bar height (14px). Ink in range, flag-low under target, flag-high over the UL.
+- **Scale:** the bar maps 0 to 1.2 × UL (or 1.2 × 1.6 × target with no UL); the tick clamps at the right edge.
+- **Motion (specified, M3):** the tick slides to its new value with a Motion spring when totals change.
+
+### Section Header (shipped)
+Small-caps label in ink-2 over a hairline rule, 6px below the text, 24px above the section.
+
+### Screen and Large Title (shipped; collapse specified)
+Large title, bold, 12px top padding. An optional back row sits above it: a 44pt accent link with a chevron and the parent screen's name, where iOS puts it. **Specified, M2:** the large title collapses into the top bar on scroll.
+
+### Navigation: Tab Bar (shipped)
+Fixed bottom bar on paper with a hairline top border; four equal items (Diary, Trends, Body, Settings), each an icon over a caption label. Inactive items are ink-2 with a 1.5px icon stroke; the active item is accent with a 2px stroke and `aria-current="page"`. Items are `pressable`.
+
+### Segmented Control (shipped)
+The iOS control for mutually exclusive choices (Appearance now; the Trends range picker in M7). Track in paper-2 with a 9px radius and 2px padding; segments are 44pt, subhead medium, ink-2. The selected segment is paper-raised, ink, with the native 1px lift. Uses `radiogroup` / `radio` with `aria-checked`.
+
+### Link Row (shipped)
+A full-width 44pt row, body text in accent, hairline bottom border, with a 20px chevron in ink-2 on the right. `pressable`.
+
+### Inputs (base styles shipped; fields specified)
+Every input, textarea and select renders at 16px or larger so iOS does not zoom on focus. The caret is accent. No field component exists yet; when built, it follows the hairline language (no boxed card) and these base rules.
+
+### Press, Focus and Motion (shipped)
+- **Press:** `pressable` scales to 0.97 on `:active` over 120ms with `cubic-bezier(0.2, 0, 0, 1)` and removes the tap highlight. Apply it to every tappable row, link and tab.
+- **Focus:** 2px accent outline, 2px offset, on `:focus-visible`.
+- **Reduced motion:** under `prefers-reduced-motion: reduce`, all transitions and animations collapse to 0.01ms. Motion springs (M2, M3) must check the same preference and jump to the end state.
+
+### Bottom Sheets (specified, M2)
+Vaul sheets for add-food, amount and barcode. Paper ground, 14px top corners, drag-to-dismiss, and the background scales back behind the sheet as on iOS. Content inside follows the same hairline and small-caps rules.
+
+### Energy Ring and Summary (specified, M3/M6)
+SPEC.md asks for a "summary card (energy ring, macro bars)". Build it inside the report language: a ruled section with a small-caps header, not a card; the ring is a hairline-weight track with an ink arc and a `num` value, taking flag colour only when out of range. The direction contract refuses rings as a category default, so this is the one ring the system allows.
+
+### Periodic Table Tiles (specified, M3; the signature screen)
+A toggle switches the nutrient panel between the report table and a grid of element-style tiles: the nutrient symbol (Fe, Ca, B12), % of target in `num`, and a fill that rises toward target. Tiles keep the meaning-only colour rule (in range stays ink; amber and red only for L and H states) and animate their fill with Motion springs. Not yet built; it must be designed within this system, not as a card grid.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** use token utilities only; add a new colour to `tokens.css` (light and dark) before using it.
+- **Do** set every number with `num`: monospace, tabular figures.
+- **Do** head every report section with `smallcaps` over a hairline rule.
+- **Do** keep in-range values in plain ink; use amber L for under target and red H for over the upper limit, always with the letter and a screen-reader status.
+- **Do** reserve accent blue for things that respond to touch.
+- **Do** show "no data" in ink-2 for a missing value, and show coverage in a footnote.
+- **Do** give every tappable element a 44pt hit area and the `pressable` 0.97 press.
+- **Do** pad fixed and edge-touching elements with `env(safe-area-inset-*)`.
+- **Do** keep inputs at 16px or larger.
+- **Do** use Vaul sheets with drag-to-dismiss and background scale for add-food, amount and barcode.
+- **Do** animate ticks, tiles and diary rows with Motion springs, and honour `prefers-reduced-motion`.
+- **Do** mark the range band's edges with 1px ink-2 lines; the fill alone is too faint to carry the boundary.
+
+### Don't:
+- **Don't** use raw hex, rgb or named colours in screens or components.
+- **Don't** use cards, shadowed panels or tinted section backgrounds; the segmented control's selected segment is the only shadow.
+- **Don't** use gradients or decorative colour. The energy ring SPEC.md specifies (M3, M6) is the one ring: a hairline track with an ink arc, flag colour only when out of range, no gradient.
+- **Don't** colour in-range values or use green for "good".
+- **Don't** show a missing nutrient as 0, an empty bar or a dash that reads as zero.
+- **Don't** set numbers in the proportional text face.
+- **Don't** hand-roll small caps or tracked uppercase outside the `smallcaps` utility.
+- **Don't** round the report's rows, sections or track; radius belongs to controls and sheets only.
