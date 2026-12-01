@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import type { Food } from '../nutrients'
 import { db, MEAL_LABEL, type CustomFood, type DiaryEntry, type Meal, type Recipe } from '../db'
@@ -10,6 +10,23 @@ import { AmountForm, type AmountValue } from './AmountForm'
 import { SearchStep } from './SearchStep'
 import { CustomFoodForm } from './CustomFoodForm'
 import { RecipeForm } from './RecipeForm'
+import { lookupBarcode } from '../barcode'
+
+// The camera decoder is large, so it loads only when the scanner opens.
+const Scanner = lazy(() => import('./Scanner').then((m) => ({ default: m.Scanner })))
+
+/** Barcode lookup against this phone's saved foods, then Open Food Facts. */
+const findBarcode = (code: string) =>
+  lookupBarcode(code, {
+    cached: (c) => db.customFoods.where('barcode').equals(c).first(),
+    fetchJson: async (url) => {
+      const res = await fetch(url)
+      if (res.status === 404) return { status: 0 }
+      if (!res.ok) throw new Error(`Open Food Facts ${res.status}`)
+      return res.json()
+    },
+    save: (food) => db.customFoods.put(food),
+  })
 
 export type SheetState =
   | { mode: 'add'; date: string; meal: Meal }
@@ -19,7 +36,9 @@ export type SheetState =
 type Step =
   | { k: 'search' }
   | { k: 'amount'; food: Food }
-  | { k: 'custom'; food?: CustomFood; name?: string }
+  | { k: 'custom'; food?: CustomFood; name?: string; barcode?: string; note?: string }
+  | { k: 'scan' }
+  | { k: 'lookup'; code: string; offline?: boolean }
   | { k: 'recipe'; recipe?: Recipe; name?: string }
 
 function Back({ label, onClick }: { label: string; onClick: () => void }) {
@@ -89,8 +108,31 @@ export function FoodSheet({
     onClose()
   }
 
+  const onCode = useCallback((code: string) => setStep({ k: 'lookup', code }), [])
+
+  // Resolve a scanned code into the amount step, or a prefilled custom food form.
+  useEffect(() => {
+    if (step.k !== 'lookup' || step.offline) return
+    let live = true
+    findBarcode(step.code).then((r) => {
+      if (!live) return
+      if (r.kind === 'found') setStep({ k: 'amount', food: r.food })
+      else if (r.kind === 'offline') setStep({ k: 'lookup', code: step.code, offline: true })
+      else
+        setStep({
+          k: 'custom',
+          barcode: step.code,
+          name: r.kind === 'no-nutrition' ? r.name : undefined,
+          note: r.kind === 'no-nutrition' ? 'Open Food Facts has this product but no nutrition panel. Add it from the label.' : 'This barcode isn’t on Open Food Facts yet. Add it from the label.',
+        })
+    })
+    return () => {
+      live = false
+    }
+  }, [step])
+
   const editOwn = async (f: Food) => {
-    if (f.source === 'custom') setStep({ k: 'custom', food: await db.customFoods.get(f.id) })
+    if (f.source === 'custom' || f.source === 'off') setStep({ k: 'custom', food: await db.customFoods.get(f.id) })
     else setStep({ k: 'recipe', recipe: await db.recipes.get(f.id.slice('recipe:'.length)) })
   }
 
@@ -107,6 +149,7 @@ export function FoodSheet({
           onPick={(food) => setStep({ k: 'amount', food })}
           onNew={(kind, name) => setStep(kind === 'custom' ? { k: 'custom', name } : { k: 'recipe', name })}
           onEdit={editOwn}
+          onScan={() => setStep({ k: 'scan' })}
         />
       )
     else if (step.k === 'amount')
@@ -121,7 +164,43 @@ export function FoodSheet({
         <>
           <Back label="Search" onClick={toSearch} />
           {/* saving goes straight on to logging the new food */}
-          <CustomFoodForm food={step.food} initialName={step.name} onSaved={(food) => setStep({ k: 'amount', food })} onDeleted={toSearch} />
+          <CustomFoodForm food={step.food} initialName={step.name} barcode={step.barcode} note={step.note} onSaved={(food) => setStep({ k: 'amount', food })} onDeleted={toSearch} />
+        </>
+      )
+    else if (step.k === 'scan')
+      body = (
+        <>
+          <Back label="Search" onClick={toSearch} />
+          <Suspense fallback={<p className="px-gutter py-3 text-subhead text-ink-2">Starting the camera…</p>}>
+            <Scanner onCode={onCode} />
+          </Suspense>
+        </>
+      )
+    else if (step.k === 'lookup')
+      body = (
+        <>
+          <Back label="Scan" onClick={() => setStep({ k: 'scan' })} />
+          <div className="px-gutter py-3 text-subhead" aria-live="polite">
+            {step.offline ? (
+              <>
+                <p className="text-ink-2">
+                  Couldn’t reach Open Food Facts for <span className="num">{step.code}</span>. Check the connection and try again, or add it from the label.
+                </p>
+                <div className="mt-2 flex gap-4">
+                  <button type="button" onClick={() => setStep({ k: 'lookup', code: step.code })} className="pressable min-h-tap text-accent">
+                    Try again
+                  </button>
+                  <button type="button" onClick={() => setStep({ k: 'custom', barcode: step.code })} className="pressable min-h-tap text-accent">
+                    Add from label
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="text-ink-2">
+                Looking up <span className="num">{step.code}</span>…
+              </p>
+            )}
+          </div>
         </>
       )
     else
