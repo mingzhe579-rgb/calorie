@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Plus, ScanBarcode, Search } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Food } from '../nutrients'
 import { db } from '../db'
@@ -44,6 +44,7 @@ export function SearchStep({
   onPick,
   onNew,
   onEdit,
+  onScan,
 }: {
   title: string
   foods: Foods
@@ -51,6 +52,7 @@ export function SearchStep({
   onPick: (f: Food) => void
   onNew?: (kind: 'custom' | 'recipe', name: string) => void
   onEdit?: (f: Food) => void
+  onScan?: () => void
 }) {
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -104,7 +106,8 @@ export function SearchStep({
     <>
       <div className="space-y-3 px-gutter pb-3">
         <h2 className="text-headline font-semibold">{title}</h2>
-        <label className="flex min-h-tap items-center gap-2 rounded-md bg-paper-2 px-3">
+        <div className="flex items-center gap-2">
+        <label className="flex min-h-tap min-w-0 flex-1 items-center gap-2 rounded-md bg-paper-2 px-3">
           <Search size={18} strokeWidth={1.75} className="shrink-0 text-ink-2" aria-hidden />
           <span className="sr-only">Search foods</span>
           <input
@@ -122,6 +125,12 @@ export function SearchStep({
             className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-2"
           />
         </label>
+        {onScan && (
+          <button type="button" onClick={onScan} aria-label="Scan a barcode" className="pressable grid size-11 shrink-0 place-items-center rounded-md bg-paper-2 text-accent">
+            <ScanBarcode size={22} strokeWidth={1.75} aria-hidden />
+          </button>
+        )}
+        </div>
         <Segmented label="Food list" options={tabs.map((t) => ({ value: t, label: TAB_LABEL[t] }))} value={active} onChange={setTab} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-[max(16px,env(safe-area-inset-bottom))]">
@@ -147,7 +156,7 @@ export function SearchStep({
         ) : results.length ? (
           <ul>
             {results.map((f) => (
-              <FoodRow key={f.id} food={f} onPick={() => onPick(f)} onEdit={onEdit && (f.source === 'custom' || f.source === 'recipe') ? () => onEdit(f) : undefined} />
+              <FoodRow key={f.id} food={f} onPick={() => onPick(f)} onEdit={onEdit && (f.source === 'custom' || f.source === 'off' || f.source === 'recipe') ? () => onEdit(f) : undefined} />
             ))}
           </ul>
         ) : (

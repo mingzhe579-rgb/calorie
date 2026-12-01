@@ -168,7 +168,9 @@ Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / 
 
 Shipped in M3: DRI targets and overrides (Targets screen), the Settings profile, the Summary (energy ring, out-of-range line, macro rows), the nutrient panel (Report, flagged-first, and Elements tiles), and the judgement rules below.
 
-Specified by SPEC.md but not yet built (later milestones must build them to this system): the barcode sheet (M5), exercise in the energy target (M6), Trends charts (M7).
+Shipped in M5: barcode scanning inside the add-food sheet.
+
+Specified by SPEC.md but not yet built (later milestones must build them to this system): exercise in the energy target (M6), Trends charts (M7).
 
 ## Colors
 
@@ -314,6 +316,7 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 - **Edit:** Cancel (left) and Delete in danger (right).
 - **Search tabs (M4):** All / Recent / Custom / Recipes. All lists your custom foods and recipes first, then bundled foods. Custom and Recipes open with an accent "+ New custom food" / "+ New recipe" row, and each of their rows has a trailing accent "Edit". Saving a new food or recipe from the add flow goes straight on to its amount step.
 - **Custom food form (M4):** name; serving label + weight (optional); a Per 100 g / Per serving segmented control that converts what's typed; the eight label nutrients, then "More nutrients"; empty means no data. Stored per 100 g. Save in accent, Delete food in danger text.
+- **Barcode (M5):** a 44pt filled scan button (Lucide ScanBarcode, accent) sits beside the search field. The scan step shows the rear-camera view in a 4:3 frame with a 9px radius, ink ground behind the video, and a paper aiming line (not red: red means over a limit). Under it: a footnote with distance and lighting advice, and a "Type the number" section (filled numeric field + accent "Look up"). Camera errors replace the view with plain-language text and a "Try the camera again" link. Lookup shows "Looking up 8886467100109…"; offline shows Try again / Add from label. A found product goes to the amount step; a missing one, or one without a nutrition panel, opens the custom food form with the barcode (and name) filled in and a one-line note saying why. The decoder loads only when the scanner opens.
 - **Recipe form (M4):** name; ingredient rows (name, editable grams, a 44pt remove ×) with "+ Add ingredient" (search without the Recipes tab → amount without meal → "Add to recipe"); yield (servings, optional cooked weight) with a footnote saying which weight divides; a "One serving" preview. Recipes are computed from ingredients whenever read, never stored as numbers.
 
 ### Diary (shipped, M2)

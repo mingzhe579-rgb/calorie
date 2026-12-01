@@ -15,7 +15,21 @@ const parse = (t: string) => (t.trim() === '' ? null : Number(t.replace(',', '.'
 const text = (v: number | null | undefined) => (v == null ? '' : String(v))
 
 /** Custom food: entered per 100 g or per serving (as on the label), stored per 100 g. */
-export function CustomFoodForm({ food, initialName, onSaved, onDeleted }: { food?: CustomFood; initialName?: string; onSaved: (f: CustomFood) => void; onDeleted?: () => void }) {
+export function CustomFoodForm({
+  food,
+  initialName,
+  barcode,
+  note,
+  onSaved,
+  onDeleted,
+}: {
+  food?: CustomFood
+  initialName?: string
+  barcode?: string // from a scan that found no usable product
+  note?: string // why the form is showing, e.g. 'Not on Open Food Facts'
+  onSaved: (f: CustomFood) => void
+  onDeleted?: () => void
+}) {
   const serving = food?.servings[0]
   const [name, setName] = useState(food?.name ?? initialName ?? '')
   const [basis, setBasis] = useState<Basis>('100g')
@@ -46,10 +60,10 @@ export function CustomFoodForm({ food, initialName, onSaved, onDeleted }: { food
     const saved: CustomFood = {
       id: food?.id ?? `custom:${crypto.randomUUID()}`,
       name: name.trim(),
-      source: 'custom',
+      source: food?.source ?? 'custom',
       per100g,
       servings: grams && grams > 0 ? [{ label: servingLabel.trim() || '1 serving', grams }] : [],
-      barcode: food?.barcode,
+      barcode: food?.barcode ?? barcode,
       createdAt: food?.createdAt ?? Date.now(),
     }
     await db.customFoods.put(saved)
@@ -84,6 +98,12 @@ export function CustomFoodForm({ food, initialName, onSaved, onDeleted }: { food
     >
       <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-4">
         <h2 className="pt-1 text-title font-semibold">{food ? 'Edit custom food' : 'New custom food'}</h2>
+        {note && <p className="pt-1 text-subhead text-ink-2">{note}</p>}
+        {(food?.barcode ?? barcode) && (
+          <p className="text-footnote text-ink-2">
+            Barcode <span className="num">{food?.barcode ?? barcode}</span>
+          </p>
+        )}
         <Section label="Food">
           <label className="flex min-h-tap items-center gap-3 border-b border-hairline">
             <span className="text-body">Name</span>
