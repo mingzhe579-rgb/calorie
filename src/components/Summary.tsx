@@ -67,7 +67,7 @@ function OutOfRange({ rows }: { rows: Record<number, RowData> }) {
   )
 }
 
-export function Summary({ rows, targets, entries }: { rows: Record<number, RowData>; targets: DayTargets; entries: number }) {
+export function Summary({ rows, targets, entries, exerciseKcal }: { rows: Record<number, RowData>; targets: DayTargets; entries: number; exerciseKcal: number }) {
   const kcal = rows[1008].total.value ?? 0
   const target = targets.energy
   const over = target !== null && kcal > target
@@ -97,13 +97,13 @@ export function Summary({ rows, targets, entries }: { rows: Record<number, RowDa
           )}
           <p className="text-footnote text-ink-2">
             {target === null ? (
-              <a href="#/settings" className="text-accent">
-                Set up your profile for an energy target
+              <a href="#/body" className="text-accent">
+                Log your weight and set up your profile for an energy target
               </a>
-            ) : over ? (
-              <span className="num">{fmtValue(kcal - target, 0)} kcal over</span>
             ) : (
-              <span className="num">{fmtValue(target - kcal, 0)} kcal left</span>
+              <Num>
+                {`${over ? `${fmtValue(kcal - target, 0)} kcal over` : `${fmtValue(target - kcal, 0)} kcal left`}${exerciseKcal > 0 ? ` · includes ${fmtValue(exerciseKcal, 0)} kcal exercise` : ''}`}
+              </Num>
             )}
           </p>
         </div>

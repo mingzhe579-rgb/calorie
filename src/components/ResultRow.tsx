@@ -95,7 +95,7 @@ export function ResultRow(props: RowData & { note?: string }) {
           {flag}
         </span>
         <span className="sr-only">
-          {STATUS[j]}. {detailText(props, note)}
+          {total.entries === 0 ? 'nothing logged' : STATUS[j]}. {detailText(props, note)}
         </span>
       </button>
       {(open || missing > 0 || j === 'low' || j === 'thin') && total.entries > 0 && (

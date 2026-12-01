@@ -168,9 +168,9 @@ Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / 
 
 Shipped in M3: DRI targets and overrides (Targets screen), the Settings profile, the Summary (energy ring, out-of-range line, macro rows), the nutrient panel (Report, flagged-first, and Elements tiles), and the judgement rules below.
 
-Shipped in M5: barcode scanning inside the add-food sheet.
+Shipped in M5: barcode scanning inside the add-food sheet. Shipped in M6: the Body tab.
 
-Specified by SPEC.md but not yet built (later milestones must build them to this system): exercise in the energy target (M6), Trends charts (M7).
+Specified by SPEC.md but not yet built (later milestones must build them to this system): Trends charts (M7).
 
 ## Colors
 
@@ -325,6 +325,13 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 - **Meal sections:** small-caps meal name with the kcal subtotal in subhead mono; rows of food name, amount footnote in mono ("1 plate · 361 g"), and kcal right-aligned; an accent "+ Add food" row; on past days, "Copy to today", which turns into a disabled "Copied to today" once today holds the same entries.
 - **Rows:** tap to edit; swipe left to reveal an 88px danger Delete; swipe past 200px or flick to delete. Rows enter and leave with Motion layout animation (off under reduced motion).
 - **Collapsed bar:** on days other than today it reads "Diary · Mon, 30 Nov", so the day is never lost on scroll.
+
+### Body (shipped, M6)
+- **Date bar** as on the Diary.
+- **Weight:** an inline row field (kg) for the day. A footnote says whether the day's weight is logged, or which weight is in use ("Using 70.0 kg from Mon, 30 Nov…"). The weight in force for a day is the latest on or before it; days before the first weigh-in use the earliest.
+- **Exercise:** rows of activity, minutes (footnote, mono), kcal and a 44pt remove ×; the section header carries the day's exercise kcal. "+ Add exercise" opens a sheet: native activity `<select>` (Compendium MET values), duration in minutes, and the working shown in a footnote ("343 kcal = MET 9.8 × 70.0 kg × 0.50 h").
+- **Energy target:** a worked breakdown in result-row form: BMR (Mifflin–St Jeor), × activity, + exercise, ± goal, then the Target row in title weight, with the formula in a footnote. Exercise adds on top of the activity level, so the activity level means everyday movement.
+- The Diary's ring uses the same day target and says "includes 343 kcal exercise".
 
 ### Toast (shipped)
 Transient feedback above the tab bar: inverse (ink fill, paper text), 9px radius, 44pt, with an optional bold "Undo". Used after delete (5 s, Undo restores) and copy (Undo removes the copies), and briefly after add/save. It is the `role="status"` live region, so it is also the screen-reader announcement. It is the one inverse surface in the system.

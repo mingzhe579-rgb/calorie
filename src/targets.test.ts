@@ -87,3 +87,19 @@ describe('judge', () => {
     expect(judge(20, { max: 25 }, base)).toBe('ok')
   })
 })
+
+import { exerciseKcal } from './targets'
+
+describe('exercise and the day', () => {
+  it('computes exercise energy as MET × kg × hours', () => {
+    expect(exerciseKcal(9.8, 70, 30)).toBe(343)
+    expect(exerciseKcal(4.3, 65, 45)).toBe(210)
+  })
+  it('adds the day’s exercise and uses the day’s weight', () => {
+    expect(targetsFor(man, now, { exerciseKcal: 343 }).energy).toBe(2267 + 343)
+    // 72 kg: BMR 1668.75 × 1.375 = 2294.53 → 2295; protein 0.8 × 72
+    const t = targetsFor(man, now, { weightKg: 72 })
+    expect(t.energy).toBe(2295)
+    expect(t.ranges[1003]).toEqual({ min: 58 })
+  })
+})

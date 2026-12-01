@@ -15,11 +15,3 @@ export function Trends() {
     </Screen>
   )
 }
-
-export function Body() {
-  return (
-    <Screen title="Body">
-      <Pending label="Weight & exercise" note="Daily weight and exercise logging is built in M6." />
-    </Screen>
-  )
-}

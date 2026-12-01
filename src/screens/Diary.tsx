@@ -7,6 +7,7 @@ import { formatTime, parseISODate, reportNumber, today } from '../date'
 import { sumNutrient } from '../nutrition'
 import { buildReport } from '../report'
 import { targetsFor } from '../targets'
+import { useDayBody } from '../body'
 import { Summary } from '../components/Summary'
 import { NutrientPanel } from '../components/NutrientPanel'
 import { Screen, Section } from '../components/Screen'
@@ -111,7 +112,11 @@ export function Diary() {
   const entries = useLiveQuery(() => db.diary.where('date').equals(date).sortBy('loggedAt'), [date])
   const todays = useLiveQuery(() => (date === today() ? [] : db.diary.where('date').equals(today()).toArray()), [date])
   const settings = useLiveQuery(async () => (await db.settings.get('me')) ?? { id: 'me' as const })
-  const targets = useMemo(() => (settings ? targetsFor(settings, parseISODate(date)) : undefined), [settings, date])
+  const body = useDayBody(date)
+  const targets = useMemo(
+    () => (settings && body ? targetsFor(settings, parseISODate(date), { weightKg: body.weightKg, exerciseKcal: body.exerciseKcal }) : undefined),
+    [settings, body, date],
+  )
   // A past day is over, so a low total is a flag; today it is only "low so far".
   const final = date < today()
   const rows = useMemo(() => (entries && targets ? buildReport(entries, targets, final) : undefined), [entries, targets, final])
@@ -172,7 +177,7 @@ export function Diary() {
         <ReportLine date={date} entries={entries ?? []} name={settings?.name} />
         {entries && rows && targets && (
           <>
-            <Summary rows={rows} targets={targets} entries={entries.length} />
+            <Summary rows={rows} targets={targets} entries={entries.length} exerciseKcal={body?.exerciseKcal ?? 0} />
             <NutrientPanel rows={rows} targets={targets} final={final} />
           </>
         )}

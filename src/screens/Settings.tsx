@@ -8,6 +8,8 @@ import { FieldRow, NumberField } from '../components/Field'
 import { fmt } from '../components/AmountForm'
 import { getTheme, setTheme, type Theme } from '../theme'
 import { ACTIVITY_LEVELS, bmr, energyTarget } from '../targets'
+import { useDayBody } from '../body'
+import { today } from '../date'
 
 const themes: { value: Theme; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -26,8 +28,11 @@ function LinkRow({ href, children }: { href: string; children: React.ReactNode }
 
 function ProfileFields({ s }: { s: SettingsRow }) {
   const goal = s.goal ?? { kind: 'maintain' as const, kcalPerDay: 300 }
-  const energy = energyTarget(s)
-  const base = bmr(s)
+  // Weight comes from the Body tab's log (the latest on or before today).
+  const body = useDayBody(today())
+  const p = { ...s, weightKg: body?.weightKg }
+  const energy = energyTarget(p)
+  const base = bmr(p)
   return (
     <>
       <FieldRow label="Name">
@@ -58,7 +63,6 @@ function ProfileFields({ s }: { s: SettingsRow }) {
       </div>
       <NumberField label="Birth year" value={s.birthYear} step="1" onSave={(birthYear) => saveSettings({ birthYear })} />
       <NumberField label="Height" unit="cm" value={s.heightCm} onSave={(heightCm) => saveSettings({ heightCm })} />
-      <NumberField label="Weight" unit="kg" value={s.weightKg} onSave={(weightKg) => saveSettings({ weightKg })} />
       <FieldRow label="Activity">
         <select
           value={s.activityLevel ?? ''}
@@ -103,12 +107,12 @@ function ProfileFields({ s }: { s: SettingsRow }) {
       )}
       <p className="py-2 text-footnote text-ink-2">
         {energy === null ? (
-          'Add sex, birth year, height, weight and activity to get an energy target.'
+          <>Add sex, birth year, height and activity here, and log your weight on the <a href="#/body" className="text-accent">Body</a> tab, to get an energy target.</>
         ) : (
           <>
             Energy target <span className="num text-ink">{fmt(energy, 0)} kcal</span> · BMR{' '}
             <span className="num">{fmt(base!, 0)} kcal</span> (Mifflin–St Jeor) × activity
-            {goal.kind !== 'maintain' && <> {goal.kind === 'lose' ? '−' : '+'} goal</>}
+            {goal.kind !== 'maintain' && <> {goal.kind === 'lose' ? '−' : '+'} goal</>}, before exercise logged on the Body tab
           </>
         )}
       </p>
