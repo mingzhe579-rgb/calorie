@@ -17,6 +17,7 @@ import { FoodSheet, type SheetState } from '../components/FoodSheet'
 import { fmt } from '../components/AmountForm'
 import { Num } from '../components/Num'
 import { Toast, type ToastState } from '../components/Toast'
+import { BACKUP_DUE_DAYS, daysSince } from '../components/DataSection'
 
 /** Report particulars in one footnote line under the date: number, specimen, last logged, name. */
 function ReportLine({ date, entries, name }: { date: string; entries: DiaryEntry[]; name?: string }) {
@@ -31,6 +32,20 @@ function ReportLine({ date, entries, name }: { date: string; entries: DiaryEntry
       )}
       {name?.trim() && <> · {name.trim()}</>}
     </p>
+  )
+}
+
+/** After 14 days without a backup (and once there is something to lose), a one-line nudge. */
+function BackupReminder({ lastBackupAt }: { lastBackupAt?: number }) {
+  const hasData = useLiveQuery(async () => (await db.diary.count()) >= 5, [])
+  if (!hasData || (lastBackupAt && daysSince(lastBackupAt) < BACKUP_DUE_DAYS)) return null
+  return (
+    <a href="#/settings" className="pressable flex min-h-tap items-center justify-between gap-3 border-b border-hairline text-footnote">
+      <span className="text-ink">
+        {lastBackupAt ? <Num>{`No backup for ${daysSince(lastBackupAt)} days.`}</Num> : 'Your diary isn’t backed up yet.'}
+      </span>
+      <span className="shrink-0 text-accent">Back up</span>
+    </a>
   )
 }
 
@@ -175,6 +190,7 @@ export function Diary() {
         transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       >
         <ReportLine date={date} entries={entries ?? []} name={settings?.name} />
+        <BackupReminder lastBackupAt={settings?.lastBackupAt} />
         {entries && rows && targets && (
           <>
             <Summary rows={rows} targets={targets} entries={entries.length} exerciseKcal={body?.exerciseKcal ?? 0} />

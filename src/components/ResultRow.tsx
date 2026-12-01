@@ -77,11 +77,12 @@ export function ResultRow(props: RowData & { note?: string }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="grid min-h-tap w-full grid-cols-[minmax(0,1fr)_auto_2rem_6.5rem_1rem] items-center gap-x-2 text-left"
+        className="grid min-h-tap w-full grid-cols-[minmax(0,1fr)_auto_2rem_clamp(4rem,22vw,6.5rem)_1rem] items-center gap-x-2 text-left"
       >
         <span className="truncate text-body">{name}</span>
         {total.entries === 0 ? (
-          <span className="col-span-2 text-right text-footnote text-ink-2">nothing logged</span>
+          // Nothing logged: the Summary says so once; rows stay quiet so names never truncate.
+          <span className="col-span-2" />
         ) : value === null ? (
           <span className="col-span-2 text-right text-footnote text-ink-2">no data</span>
         ) : (

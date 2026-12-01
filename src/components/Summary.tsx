@@ -109,6 +109,7 @@ export function Summary({ rows, targets, entries, exerciseKcal }: { rows: Record
         </div>
       </div>
       {targets.complete && entries > 0 && <OutOfRange rows={rows} />}
+      {entries === 0 && <p className="border-b border-hairline py-2 text-subhead text-ink-2">Nothing logged for this day yet.</p>}
       {MACROS.map((m, i) => (
         <ResultRow key={m.id} {...rows[m.id]} note={macroSum > 0 ? `${share(i)}% of energy` : undefined} />
       ))}

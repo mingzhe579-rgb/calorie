@@ -44,7 +44,7 @@ export function Trends() {
 
   return (
     <Screen title="Trends">
-      <Segmented label="Range" options={RANGES.map((r) => ({ value: `${r}` as Days, label: `${r} days` }))} value={span} onChange={setSpan} />
+      <Segmented label="Range" options={RANGES.map((r) => ({ value: `${r}` as Days, label: <Num>{`${r} days`}</Num> }))} value={span} onChange={setSpan} />
       <p className="py-2 text-footnote text-ink-2">
         <Num>{logged === 0 ? 'No days logged in this range yet.' : `${logged} of ${span} days logged. Days with nothing logged are gaps, not zeros.`}</Num>
       </p>
@@ -61,7 +61,7 @@ export function Trends() {
                 const n = byId.get(l.id)!
                 return (
                   <button key={l.id} type="button" onClick={() => setPicked(l.id)} className="pressable w-full border-b border-hairline text-left">
-                    <span className="grid min-h-tap grid-cols-[minmax(0,1fr)_auto_2rem_6.5rem_1rem] items-center gap-x-2">
+                    <span className="grid min-h-tap grid-cols-[minmax(0,1fr)_auto_2rem_clamp(4rem,22vw,6.5rem)_1rem] items-center gap-x-2">
                       <span className="truncate text-body">{n.name}</span>
                       <span className="num text-right text-body">{fmtValue(l.average, n.decimals)}</span>
                       <span className="num text-footnote text-ink-2">{n.unit}</span>

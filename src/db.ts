@@ -34,7 +34,7 @@ export type Recipe = {
 export type BodyLog = { date: string; weightKg?: number; exercise: { name: string; minutes: number; kcal: number }[] }
 
 // Single row. Weight lives here until M6 adds the daily body log.
-export type Settings = { id: 'me'; name?: string } & Profile
+export type Settings = { id: 'me'; name?: string; lastBackupAt?: number } & Profile
 
 export const db = new Dexie('nutri') as Dexie & {
   diary: EntityTable<DiaryEntry, 'id'>

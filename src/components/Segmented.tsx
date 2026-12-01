@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 // iOS segmented control (DESIGN.md: Segmented Control).
 export function Segmented<T extends string>({
   label,
@@ -6,7 +8,7 @@ export function Segmented<T extends string>({
   onChange,
 }: {
   label: string
-  options: readonly { value: T; label: string }[]
+  options: readonly { value: T; label: ReactNode }[]
   value: T | undefined // undefined: nothing selected yet
   onChange: (v: T) => void
 }) {

@@ -195,6 +195,7 @@ export function RecipeForm({ recipe, initialName, foods, onSaved, onDeleted }: {
           <button
             type="button"
             onClick={async () => {
+              if (!window.confirm(`Delete ${recipe.name}? Diary entries already logged keep their values.`)) return
               await db.recipes.delete(recipe.id)
               onDeleted()
             }}

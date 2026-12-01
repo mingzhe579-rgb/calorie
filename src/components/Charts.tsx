@@ -3,7 +3,7 @@ import { CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, Respo
 import { parseISODate, today } from '../date'
 import { flagFor, type Flag } from '../targets'
 import type { DayPoint } from '../trends'
-import { fmtValue } from './ResultRow'
+import { fmtValue, rangeText } from './ResultRow'
 import { Num } from './Num'
 
 // Lab-report chart styling (DESIGN.md Trends): hairline axes and grid, mono tabular
@@ -20,9 +20,9 @@ export function niceCeil(n: number): number {
 }
 const compact = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString('en-SG', { maximumFractionDigits: n < 10 ? 1 : 0 }))
 
-function Frame({ children, height = 180 }: { children: ReactNode; height?: number }) {
+function Frame({ children, summary, height = 180 }: { children: ReactNode; summary: string; height?: number }) {
   return (
-    <div className="mt-2" style={{ height }}>
+    <div className="mt-2" style={{ height }} role="img" aria-label={summary}>
       <ResponsiveContainer width="100%" height="100%">
         {children as React.ReactElement}
       </ResponsiveContainer>
@@ -138,9 +138,15 @@ export function NutrientTrend({ days, id, unit, decimals }: { days: DayPoint[]; 
   // would flatten a 2 µg line); a limit beyond the top is simply off the chart.
   const top = niceCeil(Math.max(...values, range?.min ?? range?.max ?? 0, 1) * 1.25)
   const bandTop = Math.min(range?.max ?? top, top)
+  const logged = data.filter((d) => d.value !== null)
+  const lows = logged.filter((d) => d.flag === 'L').length
+  const highs = logged.filter((d) => d.flag === 'H').length
+  const summary = logged.length
+    ? `Intake over ${data.length} days, ${logged.length} logged, against ${rangeText(range, unit, decimals).toLowerCase()}. ${lows} days below target, ${highs} above the limit. Average ${fmtValue(logged.reduce((s, d) => s + d.value!, 0) / logged.length, decimals)} ${unit}. Exact values are in the table below.`
+    : `No intake logged in these ${data.length} days.`
   return (
     <>
-      <Frame>
+      <Frame summary={summary}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--hairline)" />
           {range && (range.min !== undefined || range.max !== undefined) && (
@@ -185,9 +191,12 @@ export function WeightTrend({ days }: { days: DayPoint[] }) {
   if (!all.length) return <p className="py-3 text-subhead text-ink-2">Log your weight on the Body tab to see it here.</p>
   const lo = Math.floor(Math.min(...all) - 1)
   const hi = Math.ceil(Math.max(...all) + 1)
+  const weighIns = data.filter((d) => d.weight !== null)
+  const lastAvg = [...data].reverse().find((d) => d.avg !== null)?.avg
+  const summary = `Weight over ${data.length} days: ${weighIns.length} weigh-ins${lastAvg != null ? `, latest 7-day average ${fmtValue(lastAvg, 1)} kg` : ''}. Exact values are in the table below.`
   return (
     <>
-      <Frame>
+      <Frame summary={summary}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--hairline)" />
           <XAxis dataKey="date" {...axis} tickFormatter={dayLabel} interval="preserveStartEnd" minTickGap={28} />
@@ -219,9 +228,13 @@ export function EnergyTrend({ days }: { days: DayPoint[] }) {
   const data = days.map((d) => ({ date: d.date, in: d.energyIn, out: d.energyOut }))
   const all = data.flatMap((d) => [d.in, d.out]).filter((v): v is number => v !== null)
   const top = niceCeil(Math.max(...all, 1) * 1.05)
+  const both = data.filter((d) => d.in !== null && d.out !== null)
+  const summary = both.length
+    ? `Energy in and out over ${data.length} days. On ${both.length} logged days, average in ${fmtValue(both.reduce((s, d) => s + d.in!, 0) / both.length, 0)} kcal and out ${fmtValue(both.reduce((s, d) => s + d.out!, 0) / both.length, 0)} kcal. Exact values are in the table below.`
+    : `No logged days with an energy estimate in these ${data.length} days.`
   return (
     <>
-      <Frame>
+      <Frame summary={summary}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--hairline)" />
           <XAxis dataKey="date" {...axis} tickFormatter={dayLabel} interval="preserveStartEnd" minTickGap={28} />
