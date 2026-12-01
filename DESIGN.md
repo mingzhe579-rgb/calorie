@@ -168,9 +168,7 @@ Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / 
 
 Shipped in M3: DRI targets and overrides (Targets screen), the Settings profile, the Summary (energy ring, out-of-range line, macro rows), the nutrient panel (Report, flagged-first, and Elements tiles), and the judgement rules below.
 
-Shipped in M5: barcode scanning inside the add-food sheet. Shipped in M6: the Body tab.
-
-Specified by SPEC.md but not yet built (later milestones must build them to this system): Trends charts (M7).
+Shipped in M5: barcode scanning inside the add-food sheet. Shipped in M6: the Body tab. Shipped in M7: the Trends tab.
 
 ## Colors
 
@@ -332,6 +330,23 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 - **Exercise:** rows of activity, minutes (footnote, mono), kcal and a 44pt remove ×; the section header carries the day's exercise kcal. "+ Add exercise" opens a sheet: native activity `<select>` (Compendium MET values), duration in minutes, and the working shown in a footnote ("343 kcal = MET 9.8 × 70.0 kg × 0.50 h").
 - **Energy target:** a worked breakdown in result-row form: BMR (Mifflin–St Jeor), × activity, + exercise, ± goal, then the Target row in title weight, with the formula in a footnote. Exercise adds on top of the activity level, so the activity level means everyday movement.
 - The Diary's ring uses the same day target and says "includes 343 kcal exercise".
+
+### Trends (shipped, M7)
+- **Range:** a 7 / 30 / 90 days segmented control, then a footnote with logged days ("25 of 30 days logged. Days with nothing logged are gaps, not zeros."). Averages count logged days only.
+- **Consistently low:** result rows for nutrients averaging under 75% of target over the range (skipped when under half the logged days had data), with the range bar, an L flag and a footnote giving the % of target, the range wording and data coverage. Tapping a row charts that nutrient.
+- **Chart grammar (Recharts):**
+  - Height 180px.
+  - Grid and axes: horizontal 1px hairline gridlines, solid, no vertical grid; hairline axes with no tick marks.
+  - Tick labels: 11px `num` in ink-2, dates as "2 Nov". Y-axis tops round up to clean numbers (`niceCeil`) with quarter ticks.
+  - Series lines 2px, round caps.
+  - Markers: r 3.5–4 with a 2px paper ring.
+  - Tooltip: the inverse ink surface (like the toast), values in `num`.
+  - A legend sits under every chart.
+  - "Show values" opens a mono table of what's plotted.
+- **Nutrient vs target:** the reference range as a band-token fill with 1px ink-2 lines at target and limit (as on the range bar); intake as an ink line with gaps for unlogged days. Day markers: ink dot in range, ▼ amber for L, ▲ red for H. Today is never L, as on the Diary. The scale fits intake and target; a far upper limit goes off the top rather than flattening the line.
+- **Weight:** weigh-ins as ink-2 dots, the 7-day moving average (mean of weigh-ins in the trailing 7 days) as an ink line.
+- **Energy in vs out:** in (eaten) as a solid ink line with day dots; out (BMR × activity + exercise, no goal adjustment) as a dashed ink-2 line; an averages footnote ("in 1,876 · out 2,310 · balance −434 kcal a day").
+- **Validated colour (dataviz validator):** the two series colours are ink and ink-2, greys by design under the Meaning-Only Rule. They fail the categorical lightness and chroma checks on purpose but separate clearly (ΔE 28.0 light, 25.0 dark, all modes) and pass contrast; the dashed line and the legend are the secondary encoding. Amber vs red fails colour-blind separation (ΔE 2.1 deuteranopia light, 7.5 dark), which is why every flag carries its letter and chart markers differ in shape (▼ / ▲).
 
 ### Toast (shipped)
 Transient feedback above the tab bar: inverse (ink fill, paper text), 9px radius, 44pt, with an optional bold "Undo". Used after delete (5 s, Undo restores) and copy (Undo removes the copies), and briefly after add/save. It is the `role="status"` live region, so it is also the screen-reader announcement. It is the one inverse surface in the system.

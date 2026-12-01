@@ -1,14 +1,16 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
 import { useRoute } from './route'
 import { loadFoods } from './foods'
 import { TabBar } from './components/TabBar'
 import { Diary } from './screens/Diary'
-import { Trends } from './screens/Placeholders'
 import { Body } from './screens/Body'
 import { Settings } from './screens/Settings'
 import { Styleguide } from './screens/Styleguide'
 import { TargetsScreen } from './screens/Targets'
+
+// Charts are heavy, so Trends loads when first opened.
+const Trends = lazy(() => import('./screens/Trends').then((m) => ({ default: m.Trends })))
 
 export default function App() {
   const route = useRoute()
@@ -22,7 +24,11 @@ export default function App() {
       <div vaul-drawer-wrapper="" className="min-h-dvh bg-paper">
         <main className="pt-[env(safe-area-inset-top)] pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)]">
           {route === 'diary' && <Diary />}
-          {route === 'trends' && <Trends />}
+          {route === 'trends' && (
+            <Suspense fallback={null}>
+              <Trends />
+            </Suspense>
+          )}
           {route === 'body' && <Body />}
           {route === 'settings' && <Settings />}
           {route === 'styleguide' && <Styleguide />}
