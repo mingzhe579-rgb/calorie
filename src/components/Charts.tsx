@@ -3,7 +3,7 @@ import { CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, Respo
 import { parseISODate, today } from '../date'
 import { flagFor, type Flag } from '../targets'
 import type { DayPoint } from '../trends'
-import { fmtValue, rangeText } from './ResultRow'
+import { fmtValue, rangeText } from './RangeBar'
 import { Num } from './Num'
 
 // Lab-report chart styling (DESIGN.md Trends): hairline axes and grid, mono tabular

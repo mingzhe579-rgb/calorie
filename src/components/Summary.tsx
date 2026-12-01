@@ -1,6 +1,5 @@
 import { motion } from 'motion/react'
-import type { DayTargets } from '../targets'
-import { ResultRow, fmtValue, judgeRow, type RowData } from './ResultRow'
+import { fmtValue } from './RangeBar'
 import { Section } from './Screen'
 import { Num } from './Num'
 
@@ -36,53 +35,16 @@ function EnergyRing({ kcal, target }: { kcal: number; target: number | null }) {
   )
 }
 
-const MACROS = [
-  { id: 1003, kcalPerG: 4 },
-  { id: 1005, kcalPerG: 4 },
-  { id: 1004, kcalPerG: 9 },
-] as const
-
-/** 'Sodium H · Fibre L' or nothing out of range: the day's flags, readable at a glance. */
-function OutOfRange({ rows }: { rows: Record<number, RowData> }) {
-  const flagged = Object.values(rows)
-    .map((r) => ({ r, j: judgeRow(r) }))
-    .filter(({ j }) => j === 'H' || j === 'L')
-    .sort((a, b) => (a.j === b.j ? 0 : a.j === 'H' ? -1 : 1))
-  return (
-    <p className="border-b border-hairline py-2 text-subhead">
-      <span className="text-ink-2">Out of range: </span>
-      {flagged.length === 0
-        ? 'none'
-        : flagged.map(({ r, j }, i) => (
-            <span key={r.name}>
-              {i > 0 && <span className="text-ink-2"> · </span>}
-              {r.name}{' '}
-              <span className={`num font-bold ${j === 'H' ? 'text-flag-high' : 'text-flag-low'}`}>
-                {j}
-                <span className="sr-only">{j === 'H' ? ' above upper limit' : ' below target'}</span>
-              </span>
-            </span>
-          ))}
-    </p>
-  )
-}
-
-export function Summary({ rows, targets, entries, exerciseKcal }: { rows: Record<number, RowData>; targets: DayTargets; entries: number; exerciseKcal: number }) {
-  const kcal = rows[1008].total.value ?? 0
-  const target = targets.energy
+/** Energy at a glance: the ring, eaten against target, and what's left. */
+export function Summary({ kcal: value, entries, target, exerciseKcal }: { kcal: number | null; entries: number; target: number | null; exerciseKcal: number }) {
+  const kcal = value ?? 0
   const over = target !== null && kcal > target
-  // Share of energy from each macro, by the macro's own energy (4/4/9 kcal per g).
-  const macroKcal = MACROS.map((m) => (rows[m.id].total.value ?? 0) * m.kcalPerG)
-  const macroSum = macroKcal.reduce((a, b) => a + b, 0)
-  const share = (i: number) => Math.round((macroKcal[i] / macroSum) * 100)
-
   return (
-    <Section label="Summary">
-      <div className="flex items-center gap-4 border-b border-hairline py-3">
+    <Section label="Energy">
+      <div className="flex items-center gap-4 py-3">
         <EnergyRing kcal={kcal} target={target} />
         <div className="min-w-0 flex-1">
-          <p className="text-footnote text-ink-2">Energy</p>
-          {entries > 0 && rows[1008].total.value === null ? (
+          {entries > 0 && value === null ? (
             <p className="text-subhead text-ink-2">no data</p>
           ) : (
             <p>
@@ -108,16 +70,6 @@ export function Summary({ rows, targets, entries, exerciseKcal }: { rows: Record
           </p>
         </div>
       </div>
-      {targets.complete && entries > 0 && <OutOfRange rows={rows} />}
-      {entries === 0 && <p className="border-b border-hairline py-2 text-subhead text-ink-2">Nothing logged for this day yet.</p>}
-      {MACROS.map((m, i) => (
-        <ResultRow key={m.id} {...rows[m.id]} note={macroSum > 0 ? `${share(i)}% of energy` : undefined} />
-      ))}
-      {macroSum > 0 && (
-        <p className="py-2 text-footnote text-ink-2">
-          <Num>{`Energy from protein ${share(0)}% · carbohydrate ${share(1)}% · fat ${share(2)}%`}</Num>
-        </p>
-      )}
     </Section>
   )
 }

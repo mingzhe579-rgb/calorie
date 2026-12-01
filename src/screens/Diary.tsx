@@ -3,13 +3,13 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Plus } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, MEALS, MEAL_LABEL, type DiaryEntry, type Meal } from '../db'
-import { formatTime, parseISODate, reportNumber, today } from '../date'
-import { sumNutrient } from '../nutrition'
-import { buildReport } from '../report'
+import { parseISODate, today } from '../date'
+import { dayTotals, sumNutrient } from '../nutrition'
+import { NUTRIENTS } from '../nutrients'
 import { targetsFor } from '../targets'
 import { useDayBody } from '../body'
 import { Summary } from '../components/Summary'
-import { NutrientPanel } from '../components/NutrientPanel'
+import { LabReport } from '../components/LabReport'
 import { Screen, Section } from '../components/Screen'
 import { DateBar } from '../components/DateBar'
 import { DiaryRow } from '../components/DiaryRow'
@@ -18,22 +18,6 @@ import { fmt } from '../components/AmountForm'
 import { Num } from '../components/Num'
 import { Toast, type ToastState } from '../components/Toast'
 import { BACKUP_DUE_DAYS, daysSince } from '../components/DataSection'
-
-/** Report particulars in one footnote line under the date: number, specimen, last logged, name. */
-function ReportLine({ date, entries, name }: { date: string; entries: DiaryEntry[]; name?: string }) {
-  const last = entries.reduce<number | null>((m, e) => (m === null || e.loggedAt > m ? e.loggedAt : m), null)
-  return (
-    <p className="border-b border-hairline py-2 text-footnote text-ink-2">
-      Report <span className="num">{reportNumber(date)}</span> · Specimen: daily intake
-      {last !== null && (
-        <>
-          {' '}· Last logged <span className="num">{formatTime(last)}</span>
-        </>
-      )}
-      {name?.trim() && <> · {name.trim()}</>}
-    </p>
-  )
-}
 
 /** After 14 days without a backup (and once there is something to lose), a one-line nudge. */
 function BackupReminder({ lastBackupAt }: { lastBackupAt?: number }) {
@@ -132,9 +116,7 @@ export function Diary() {
     () => (settings && body ? targetsFor(settings, parseISODate(date), { weightKg: body.weightKg, exerciseKcal: body.exerciseKcal }) : undefined),
     [settings, body, date],
   )
-  // A past day is over, so a low total is a flag; today it is only "low so far".
-  const final = date < today()
-  const rows = useMemo(() => (entries && targets ? buildReport(entries, targets, final) : undefined), [entries, targets, final])
+  const totals = useMemo(() => (entries ? dayTotals(entries, NUTRIENTS.map((n) => n.id)) : undefined), [entries])
 
   useEffect(() => {
     if (!toast) return
@@ -189,12 +171,11 @@ export function Diary() {
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       >
-        <ReportLine date={date} entries={entries ?? []} name={settings?.name} />
         <BackupReminder lastBackupAt={settings?.lastBackupAt} />
-        {entries && rows && targets && (
+        {entries && totals && targets && settings && (
           <>
-            <Summary rows={rows} targets={targets} entries={entries.length} exerciseKcal={body?.exerciseKcal ?? 0} />
-            <NutrientPanel rows={rows} targets={targets} final={final} />
+            <Summary kcal={totals[1008].value} entries={entries.length} target={targets.energy} exerciseKcal={body?.exerciseKcal ?? 0} />
+            <LabReport date={date} entries={entries} settings={settings} totals={totals} targets={targets} />
           </>
         )}
         {entries &&

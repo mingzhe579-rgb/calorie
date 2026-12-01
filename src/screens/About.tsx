@@ -42,7 +42,7 @@ export function About() {
       <Section label="Targets and formulas">
         <p className="py-3 text-footnote text-ink-2">
           <Num>
-            Daily targets: US Dietary Reference Intakes (National Academies), with RDA or AI as the target and the UL as the upper limit where it applies to food. Energy: Mifflin–St Jeor (1990) × activity factor. Exercise: MET values from the Compendium of Physical Activities. nutri is not medical advice.
+            Daily targets: US Dietary Reference Intakes (National Academies), with RDA or AI as the target and the UL as the upper limit where it applies to food. Limits for sodium, saturated fat, sugars and cholesterol: Health Promotion Board, Singapore. Energy: Mifflin–St Jeor (1990) × activity factor. Exercise: MET values from the Compendium of Physical Activities. nutri is not medical advice.
           </Num>
         </p>
       </Section>

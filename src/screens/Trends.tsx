@@ -7,7 +7,7 @@ import { buildDays, consistentlyLow, dateRange } from '../trends'
 import { Screen, Section } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { EnergyTrend, NutrientTrend, WeightTrend } from '../components/Charts'
-import { RangeBar, fmtValue, rangeText } from '../components/ResultRow'
+import { RangeBar, fmtValue, rangeText } from '../components/RangeBar'
 import { Num } from '../components/Num'
 
 const RANGES = [7, 30, 90] as const

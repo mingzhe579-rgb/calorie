@@ -119,12 +119,6 @@
           "#fbd1cc",
           "#fdeeec"
         ]
-      },
-      "level": {
-        "role": "neutral",
-        "displayName": "Level Paper",
-        "canonical": "#ebe9e1",
-        "dark": "#24272b"
       }
     },
     "contrastVsPaper": {
