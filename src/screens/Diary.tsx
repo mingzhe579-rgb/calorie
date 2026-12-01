@@ -4,8 +4,8 @@ import { Plus } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, MEALS, MEAL_LABEL, type DiaryEntry, type Meal } from '../db'
 import { formatTime, parseISODate, reportNumber, today } from '../date'
-import { dayTotals, sumNutrient } from '../nutrition'
-import { NUTRIENTS } from '../nutrients'
+import { sumNutrient } from '../nutrition'
+import { buildReport } from '../report'
 import { targetsFor } from '../targets'
 import { Summary } from '../components/Summary'
 import { NutrientPanel } from '../components/NutrientPanel'
@@ -111,8 +111,10 @@ export function Diary() {
   const entries = useLiveQuery(() => db.diary.where('date').equals(date).sortBy('loggedAt'), [date])
   const todays = useLiveQuery(() => (date === today() ? [] : db.diary.where('date').equals(today()).toArray()), [date])
   const settings = useLiveQuery(async () => (await db.settings.get('me')) ?? { id: 'me' as const })
-  const totals = useMemo(() => (entries ? dayTotals(entries, NUTRIENTS.map((n) => n.id)) : undefined), [entries])
   const targets = useMemo(() => (settings ? targetsFor(settings, parseISODate(date)) : undefined), [settings, date])
+  // A past day is over, so a low total is a flag; today it is only "low so far".
+  const final = date < today()
+  const rows = useMemo(() => (entries && targets ? buildReport(entries, targets, final) : undefined), [entries, targets, final])
 
   useEffect(() => {
     if (!toast) return
@@ -168,10 +170,10 @@ export function Diary() {
         transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       >
         <ReportLine date={date} entries={entries ?? []} name={settings?.name} />
-        {entries && settings && (
+        {entries && rows && targets && (
           <>
-            <Summary totals={totals!} targets={targets!} quiet={entries.length === 0} />
-            <NutrientPanel totals={totals!} targets={targets!} quiet={entries.length === 0} />
+            <Summary rows={rows} targets={targets} entries={entries.length} />
+            <NutrientPanel rows={rows} targets={targets} final={final} />
           </>
         )}
         {entries &&

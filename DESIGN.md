@@ -9,6 +9,7 @@ colors:
   ink-2: "#5d6066"
   hairline: "#dcdbd4"
   band: "#d3d0c4"
+  level: "#ebe9e1"
   accent: "#1b5ead"
   flag-low: "#9a5800"
   flag-high: "#b42318"
@@ -20,6 +21,7 @@ colors:
   ink-2-dark: "#9a9da3"
   hairline-dark: "#2b2d31"
   band-dark: "#3e4248"
+  level-dark: "#24272b"
   accent-dark: "#6fa8f5"
   flag-low-dark: "#e3a43b"
   flag-high-dark: "#f2776b"
@@ -164,7 +166,9 @@ Shipped in M2: the Diary (energy-first report header, swipeable date bar, meal s
 
 Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / `smallcaps` / `pressable` utilities, base styles (selection, caret, focus ring, 16px+ inputs, reduced motion), tab bar with safe-area padding, Screen with large title and optional 44pt back row, Section header, ResultRow + RangeBar + flag logic, the Appearance segmented control (System / Light / Dark), the styleguide route, `viewport-fit=cover` and Apple web-app metas, theme-color sync, and the app icon.
 
-Specified by SPEC.md but not yet built (later milestones must build them to this system): reference ranges and L/H flags on the Diary, nutrient panel and coverage notes (M3), the periodic-table tile view (M3), the barcode sheet (M5), Trends charts (M7).
+Shipped in M3: DRI targets and overrides (Targets screen), the Settings profile, the Summary (energy ring, out-of-range line, macro rows), the nutrient panel (Report, flagged-first, and Elements tiles), and the judgement rules below.
+
+Specified by SPEC.md but not yet built (later milestones must build them to this system): the barcode sheet (M5), exercise in the energy target (M6), Trends charts (M7).
 
 ## Colors
 
@@ -189,6 +193,7 @@ Contrast against paper, measured: light ink 17.0:1, ink-2 6.0:1, accent 6.2:1, f
 - **Report Ink** (ink): text, values, in-range intake ticks.
 - **Faded Ink** (ink-2): secondary text, units, section headers, inactive tabs, the band's edge marks, and "no data".
 - **Hairline** (hairline): every 1px rule and the range-bar track.
+- **Level Paper** (level): the element-tile fill. Pale on purpose so every label on it stays ≥4.5:1 (ink-2 5.2:1, amber 4.6:1, red 5.4:1 light; 5.5 / 6.9 / 5.5 dark). Its edge is carried by a 1px ink-2 line, never by the fill.
 - **Reference Band** (band): the range-bar fill from target to upper limit. Its fill is below 3:1 against paper, so the band's boundaries are carried by 1px ink-2 edge marks, not the fill. Never rely on the band fill alone to show where a range starts or ends.
 
 Dark values are the `-dark` keys in the frontmatter. Dark applies under `prefers-color-scheme: dark` unless `data-theme="light"` is set, and always under `data-theme="dark"`; any element can carry `data-theme` to preview a theme locally (the styleguide swatches do this).
@@ -199,6 +204,13 @@ Dark values are the `-dark` keys in the frontmatter. Dark applies under `prefers
 **The Tokens-Only Rule.** Screens use token utilities (`bg-paper`, `text-ink-2`, `border-hairline`, ...), never raw hex, rgb or named colours. The only hex outside `tokens.css` is where a token cannot reach: the `theme-color` metas in `index.html`, their mirror in `src/theme.ts`, and the app icon artwork. Those must be updated together with `--paper`.
 
 **The Flag Pairing Rule.** A flag colour never appears without its letter (L or H) and a screen-reader status ("below target", "above upper limit", "in range"). Colour alone never carries a state.
+
+**The Judgement Rule.** How a total reads (`judge` in `src/targets.ts`):
+- **H** shows as soon as a total passes its upper limit, on any day: an upper limit can't be un-exceeded.
+- **L** shows only on past days. On today, under target is "low so far" in ink-2 text with an ink tick: a day in progress is expected to be under.
+- **Too little data:** when under half the day's foods had a value for the nutrient, a low total is "too little data to judge", never L.
+- **Compare what is shown:** values are judged as displayed (55.96 g shown as 56.0 against a 56 g target is in range).
+- **Nothing logged** reads "nothing logged", not "no data" (which means logged foods lacked values).
 
 ## Typography
 
@@ -259,6 +271,9 @@ The unit of the report: `Name · value + unit · reference-range bar · flag`.
 - **Flag:** subhead bold `num`; L in flag-low under target, H in flag-high over the upper limit, empty when in range. A visually hidden status string always accompanies it.
 - **No data:** when the value is `null`, show "no data" in ink-2 in place of the value, no flag and no tick. Never render 0.
 
+### Range wording
+`rangeText`: "Target 1,500 mg · limit 2,300 mg", "Target 56 g or more", "Limit 25 g". Never merge a target and a limit into one "target" range. Limit-only nutrients (saturated fat) draw the band from 0 to the limit: the allowed headroom.
+
 ### Range Bar (shipped)
 - **Track:** 1px hairline line across the full width.
 - **Band:** 8px tall, band fill, from target (RDA/AI) to upper limit (UL), with 1px ink-2 edge marks on both ends. With no UL, the band runs to the right edge.
@@ -311,8 +326,15 @@ Transient feedback above the tab bar: inverse (ink fill, paper text), 9px radius
 ### Energy Ring and Summary (specified, M3/M6)
 SPEC.md asks for a "summary card (energy ring, macro bars)". Build it inside the report language: a ruled section with a small-caps header, not a card; the ring is a hairline-weight track with an ink arc and a `num` value, taking flag colour only when out of range. The direction contract refuses rings as a category default, so this is the one ring the system allows.
 
-### Periodic Table Tiles (specified, M3; the signature screen)
-A toggle switches the nutrient panel between the report table and a grid of element-style tiles: the nutrient symbol (Fe, Ca, B12), % of target in `num`, and a fill that rises toward target. Tiles keep the meaning-only colour rule (in range stays ink; amber and red only for L and H states) and animate their fill with Motion springs. Not yet built; it must be designed within this system, not as a card grid.
+### Summary and nutrient panel (shipped, M3)
+- **Summary:** the energy ring; "Out of range: Sodium H · Fibre L" (names with paired letters, H first; "none" when clean); protein, carbohydrate and fat as result rows with "% of energy" in their detail.
+- **Report view:** shows out-of-range rows only by default, with "Show all 23 nutrients" (remembered per browser). Rows show coverage and "low so far" without a tap; tap for target, % of target or limit, coverage and the top two contributing foods ("from Laksa 3,086 mg, Roasted chicken rice 1,061 mg").
+
+### Periodic Table Tiles (shipped, M3; the signature screen)
+A Report / Elements segmented control switches the panel to a 5-column grid of element tiles ruled by 1px hairlines (blank paper cells complete a row).
+- **Tile:** display-order number (caption, ink-2), flag letter top-right, symbol (Pr, Ft, Sf, Cb, Sg, Fb, Ch, ω3, Na, K, Ca, Fe, Mg, Zn, P, A, C, D, E, K₁, B1, B2, B3, B6, B12, B9) in title weight, and % of target (or the value with its unit when there is no target).
+- **Fill:** Level Paper with a 1px ink-2 top edge. The tile's scale tops out at 1.2 × limit (or 1.5 × target), and a dashed ink-2 line marks the target (or limit) height, so "at target", "well over" and "over the limit" look different. The fill springs with Motion.
+- **Selection:** a 2px accent outline drawn above the fill; the reading (status, target, %, coverage, top contributors) opens as a full-width cell directly under the tapped tile's row.
 
 ## Do's and Don'ts
 

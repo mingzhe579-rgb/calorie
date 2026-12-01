@@ -113,3 +113,29 @@ export function percentOf(value: number, range: Range | undefined): number | nul
   const ref = range?.min ?? range?.max
   return ref ? (value / ref) * 100 : null
 }
+
+/**
+ * How a total reads against its range. H shows as soon as it happens (an upper
+ * limit can't be un-exceeded). Under target is only a flag once the day is over;
+ * on today it is "low so far". With data for under half the foods, a low reading
+ * is "thin" rather than a flag. Values are compared as displayed, so 55.96 g shown
+ * as "56.0" against a 56 g target is not low.
+ */
+export type Judgement = 'H' | 'L' | 'low' | 'thin' | 'ok' | 'none'
+
+export function judge(
+  value: number,
+  range: Range | undefined,
+  { decimals, final, withData, entries }: { decimals: number; final: boolean; withData: number; entries: number },
+): Judgement {
+  if (!range || (range.min === undefined && range.max === undefined)) return 'none'
+  const shown = Number(value.toFixed(decimals))
+  if (range.max !== undefined && shown > range.max) return 'H'
+  if (range.min !== undefined && shown < range.min) {
+    if (entries > 0 && withData / entries < 0.5) return 'thin'
+    return final ? 'L' : 'low'
+  }
+  return 'ok'
+}
+
+export const flagOf = (j: Judgement): Flag => (j === 'H' || j === 'L' ? j : null)

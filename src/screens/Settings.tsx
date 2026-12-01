@@ -63,7 +63,7 @@ function ProfileFields({ s }: { s: SettingsRow }) {
         <select
           value={s.activityLevel ?? ''}
           onChange={(e) => saveSettings({ activityLevel: Number(e.target.value) || undefined })}
-          className="min-h-tap min-w-0 flex-1 bg-transparent text-right text-body text-accent outline-none [direction:rtl]"
+          className="min-h-tap min-w-0 flex-1 bg-transparent text-right text-body text-accent outline-none"
         >
           <option value="">Not set</option>
           {ACTIVITY_LEVELS.map((a) => (
@@ -91,7 +91,7 @@ function ProfileFields({ s }: { s: SettingsRow }) {
           <select
             value={goal.kcalPerDay}
             onChange={(e) => saveSettings({ goal: { ...goal, kcalPerDay: Number(e.target.value) } })}
-            className="num min-h-tap min-w-0 flex-1 bg-transparent text-right text-body text-accent outline-none [direction:rtl]"
+            className="num min-h-tap min-w-0 flex-1 bg-transparent text-right text-body text-accent outline-none"
           >
             {[250, 300, 500].map((k) => (
               <option key={k} value={k}>

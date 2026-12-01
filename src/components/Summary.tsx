@@ -1,7 +1,6 @@
 import { motion } from 'motion/react'
-import type { Total } from '../nutrition'
 import type { DayTargets } from '../targets'
-import { ResultRow, fmtValue } from './ResultRow'
+import { ResultRow, fmtValue, judgeRow, type RowData } from './ResultRow'
 import { Section } from './Screen'
 import { Num } from './Num'
 
@@ -11,8 +10,7 @@ const spring = { type: 'spring', stiffness: 120, damping: 24 } as const
 
 /**
  * The one ring the system allows (DESIGN.md): hairline track, ink arc, flag red only
- * when intake passes the energy target. Under target is the normal state of a day in
- * progress, so it is not flagged.
+ * when intake passes the energy target.
  */
 function EnergyRing({ kcal, target }: { kcal: number; target: number | null }) {
   const over = target !== null && kcal > target
@@ -27,7 +25,6 @@ function EnergyRing({ kcal, target }: { kcal: number; target: number | null }) {
           r={R}
           fill="none"
           strokeWidth="4"
-          strokeLinecap="butt"
           className={over ? 'stroke-flag-high' : 'stroke-ink'}
           strokeDasharray={C}
           initial={false}
@@ -40,19 +37,44 @@ function EnergyRing({ kcal, target }: { kcal: number; target: number | null }) {
 }
 
 const MACROS = [
-  { id: 1003, name: 'Protein', kcalPerG: 4 },
-  { id: 1005, name: 'Carbohydrate', kcalPerG: 4 },
-  { id: 1004, name: 'Fat', kcalPerG: 9 },
+  { id: 1003, kcalPerG: 4 },
+  { id: 1005, kcalPerG: 4 },
+  { id: 1004, kcalPerG: 9 },
 ] as const
 
-export function Summary({ totals, targets, quiet }: { totals: Record<number, Total>; targets: DayTargets; quiet: boolean }) {
-  const energy = totals[1008]
-  const kcal = energy.value ?? 0
+/** 'Sodium H · Fibre L' or nothing out of range: the day's flags, readable at a glance. */
+function OutOfRange({ rows }: { rows: Record<number, RowData> }) {
+  const flagged = Object.values(rows)
+    .map((r) => ({ r, j: judgeRow(r) }))
+    .filter(({ j }) => j === 'H' || j === 'L')
+    .sort((a, b) => (a.j === b.j ? 0 : a.j === 'H' ? -1 : 1))
+  return (
+    <p className="border-b border-hairline py-2 text-subhead">
+      <span className="text-ink-2">Out of range: </span>
+      {flagged.length === 0
+        ? 'none'
+        : flagged.map(({ r, j }, i) => (
+            <span key={r.name}>
+              {i > 0 && <span className="text-ink-2"> · </span>}
+              {r.name}{' '}
+              <span className={`num font-bold ${j === 'H' ? 'text-flag-high' : 'text-flag-low'}`}>
+                {j}
+                <span className="sr-only">{j === 'H' ? ' above upper limit' : ' below target'}</span>
+              </span>
+            </span>
+          ))}
+    </p>
+  )
+}
+
+export function Summary({ rows, targets, entries }: { rows: Record<number, RowData>; targets: DayTargets; entries: number }) {
+  const kcal = rows[1008].total.value ?? 0
   const target = targets.energy
   const over = target !== null && kcal > target
   // Share of energy from each macro, by the macro's own energy (4/4/9 kcal per g).
-  const macroKcal = MACROS.map((m) => (totals[m.id].value ?? 0) * m.kcalPerG)
+  const macroKcal = MACROS.map((m) => (rows[m.id].total.value ?? 0) * m.kcalPerG)
   const macroSum = macroKcal.reduce((a, b) => a + b, 0)
+  const share = (i: number) => Math.round((macroKcal[i] / macroSum) * 100)
 
   return (
     <Section label="Summary">
@@ -60,7 +82,7 @@ export function Summary({ totals, targets, quiet }: { totals: Record<number, Tot
         <EnergyRing kcal={kcal} target={target} />
         <div className="min-w-0 flex-1">
           <p className="text-footnote text-ink-2">Energy</p>
-          {energy.entries > 0 && energy.value === null ? (
+          {entries > 0 && rows[1008].total.value === null ? (
             <p className="text-subhead text-ink-2">no data</p>
           ) : (
             <p>
@@ -86,21 +108,13 @@ export function Summary({ totals, targets, quiet }: { totals: Record<number, Tot
           </p>
         </div>
       </div>
+      {targets.complete && entries > 0 && <OutOfRange rows={rows} />}
       {MACROS.map((m, i) => (
-        <ResultRow
-          key={m.id}
-          name={m.name}
-          unit="g"
-          decimals={1}
-          total={totals[m.id]}
-          range={targets.ranges[m.id]}
-          quiet={quiet}
-          note={macroSum > 0 ? `${Math.round((macroKcal[i] / macroSum) * 100)}% of energy` : undefined}
-        />
+        <ResultRow key={m.id} {...rows[m.id]} note={macroSum > 0 ? `${share(i)}% of energy` : undefined} />
       ))}
       {macroSum > 0 && (
         <p className="py-2 text-footnote text-ink-2">
-          <Num>{`Energy from ${MACROS.map((m, i) => `${m.name.toLowerCase()} ${Math.round((macroKcal[i] / macroSum) * 100)}%`).join(' · ')}`}</Num>
+          <Num>{`Energy from protein ${share(0)}% · carbohydrate ${share(1)}% · fat ${share(2)}%`}</Num>
         </p>
       )}
     </Section>

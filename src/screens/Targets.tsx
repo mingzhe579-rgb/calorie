@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, saveSettings } from '../db'
 import { NUTRIENTS, type Nutrient } from '../nutrients'
@@ -14,7 +15,19 @@ const GROUPS = [
   { group: 'vitamin', label: 'Vitamins' },
 ] as const
 
-function EditTarget({ nutrient, current, overridden, onDone }: { nutrient: Nutrient; current?: Range; overridden: boolean; onDone: () => void }) {
+function EditTarget({
+  nutrient,
+  current,
+  dri,
+  overridden,
+  onDone,
+}: {
+  nutrient: Nutrient
+  current?: Range
+  dri?: Range
+  overridden: boolean
+  onDone: () => void
+}) {
   const [min, setMin] = useState(current?.min?.toString() ?? '')
   const [max, setMax] = useState(current?.max?.toString() ?? '')
   const parse = (t: string) => (t.trim() === '' ? undefined : Number(t))
@@ -53,7 +66,15 @@ function EditTarget({ nutrient, current, overridden, onDone }: { nutrient: Nutri
         if (valid) setOverride({ min: lo, max: hi })
       }}
     >
+      <div className="flex justify-start">
+        <button type="button" onClick={onDone} className="pressable -ml-1 min-h-tap px-1 text-body text-accent">
+          Cancel
+        </button>
+      </div>
       <h2 className="text-title font-semibold">{nutrient.name}</h2>
+      <p className="text-footnote text-ink-2">
+        DRI default: <Num>{rangeText(dri, nutrient.unit, nutrient.decimals)}</Num>
+      </p>
       <Section label="Your target">
         {field('Minimum', min, setMin)}
         {field('Upper limit', max, setMax)}
@@ -80,6 +101,7 @@ export function TargetsScreen() {
   const [editing, setEditing] = useState<Nutrient | null>(null)
   if (!settings) return null
   const { ranges, complete } = targetsFor(settings)
+  const defaults = targetsFor({ ...settings, targetOverrides: {} }).ranges
   const overrides = settings.targetOverrides ?? {}
 
   return (
@@ -95,9 +117,12 @@ export function TargetsScreen() {
               className="pressable flex min-h-tap w-full items-center justify-between gap-3 border-b border-hairline text-left"
             >
               <span className="text-body">{n.name}</span>
-              <span className="text-right text-footnote text-ink-2">
-                <Num>{rangeText(ranges[n.id], n.unit, n.decimals)}</Num>
-                {overrides[n.id] && <span className="block text-accent">Yours</span>}
+              <span className="flex items-center gap-1 text-right text-footnote text-ink-2">
+                <span>
+                  <Num>{rangeText(ranges[n.id], n.unit, n.decimals)}</Num>
+                  {overrides[n.id] && <span className="block">Your target</span>}
+                </span>
+                <ChevronRight size={20} strokeWidth={1.5} className="shrink-0" aria-hidden />
               </span>
             </button>
           ))}
@@ -114,6 +139,7 @@ export function TargetsScreen() {
             key={editing.id}
             nutrient={editing}
             current={ranges[editing.id]}
+            dri={defaults[editing.id]}
             overridden={Boolean(overrides[editing.id])}
             onDone={() => setEditing(null)}
           />

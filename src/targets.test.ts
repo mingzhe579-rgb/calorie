@@ -64,3 +64,26 @@ describe('flags and percent', () => {
     expect(percentOf(5, undefined)).toBeNull()
   })
 })
+
+import { judge } from './targets'
+
+describe('judge', () => {
+  const base = { decimals: 1, final: true, withData: 3, entries: 3 }
+  it('flags H at once, even on a day in progress', () => {
+    expect(judge(2400, { min: 1500, max: 2300 }, { ...base, final: false })).toBe('H')
+  })
+  it('flags L only once the day is over; today it is low so far', () => {
+    expect(judge(5, { min: 8 }, base)).toBe('L')
+    expect(judge(5, { min: 8 }, { ...base, final: false })).toBe('low')
+  })
+  it('does not flag a low value when under half the foods had data', () => {
+    expect(judge(0, { min: 2.4 }, { ...base, withData: 1, entries: 5 })).toBe('thin')
+  })
+  it('compares the value as displayed', () => {
+    expect(judge(55.96, { min: 56 }, base)).toBe('ok')
+  })
+  it('has nothing to judge without a range', () => {
+    expect(judge(20, undefined, base)).toBe('none')
+    expect(judge(20, { max: 25 }, base)).toBe('ok')
+  })
+})

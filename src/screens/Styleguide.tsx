@@ -71,7 +71,7 @@ export function Styleguide() {
     <Screen title="Styleguide" back={{ href: '#/settings', label: 'Settings' }}>
 
       <Section label="Sample result">
-        <ResultRow name="Calcium" unit="mg" decimals={0} total={{ value: 642, withData: 3, entries: 4 }} range={{ min: 1000, max: 2500 }} />
+        <ResultRow name="Calcium" unit="mg" decimals={0} total={{ value: 642, withData: 3, entries: 4 }} range={{ min: 1000, max: 2500 }} final />
         <p className="pt-2 text-footnote text-ink-2">
           Synthetic value. Band = RDA 1,000 mg to UL 2,500 mg, edges marked; tick = intake. Tap the row for target and %.
         </p>

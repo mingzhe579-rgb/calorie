@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { flagFor, percentOf, type Flag, type Range } from '../targets'
+import { flagOf, judge, percentOf, type Flag, type Judgement, type Range } from '../targets'
 import type { Total } from '../nutrition'
 import { Num } from './Num'
 
@@ -9,44 +9,67 @@ const spring = { type: 'spring', stiffness: 260, damping: 30 } as const
 export const fmtValue = (n: number, decimals: number) =>
   n.toLocaleString('en-SG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 
+/** 'Target 1,500 mg · limit 2,300 mg', 'Target 56 g or more', 'Limit 25 g'. */
 export function rangeText(r: Range | undefined, unit: string, decimals = 0) {
   if (!r || (r.min === undefined && r.max === undefined)) return 'No target'
   const f = (n: number) => fmtValue(n, n % 1 ? decimals || 1 : 0)
-  if (r.min !== undefined && r.max !== undefined) return `Target ${f(r.min)}–${f(r.max)} ${unit}`
+  if (r.min !== undefined && r.max !== undefined) return `Target ${f(r.min)} ${unit} · limit ${f(r.max)} ${unit}`
   if (r.min !== undefined) return `Target ${f(r.min)} ${unit} or more`
   return `Limit ${f(r.max!)} ${unit}`
 }
 
-export const STATUS = { L: 'below target', H: 'above upper limit' } as const
+export const STATUS: Record<Judgement, string> = {
+  H: 'above upper limit',
+  L: 'below target',
+  low: 'below target so far',
+  thin: 'too little data to judge',
+  ok: 'in range',
+  none: 'no target',
+}
 
-/**
- * One lab-report result: name · value + unit · reference-range bar · flag.
- * Tap to show the target, % of target and data coverage. `quiet` hides flags
- * (nothing logged yet, so there is nothing to judge).
- */
-export function ResultRow({
-  name,
-  unit,
-  decimals,
-  total,
-  range,
-  quiet = false,
-  note,
-}: {
+export type Contributor = { name: string; value: number }
+
+export type RowData = {
   name: string
   unit: string
   decimals: number
   total: Total
   range?: Range
-  quiet?: boolean
-  note?: string // extra detail line, e.g. '% of energy'
-}) {
+  final: boolean // the day is over, so a low value is a flag
+  contributors?: Contributor[]
+}
+
+export function judgeRow({ total, range, decimals, final }: RowData): Judgement {
+  return total.value === null ? 'none' : judge(total.value, range, { decimals, final, ...total })
+}
+
+/** Target, % of it, coverage and the biggest contributors, for expansions and the tile detail. */
+export function detailText(d: RowData, extra?: string) {
+  const v = d.total.value
+  const pct = v === null ? null : percentOf(v, d.range)
+  const missing = d.total.entries - d.total.withData
+  return [
+    rangeText(d.range, d.unit, d.decimals),
+    pct !== null ? `${Math.round(pct)}% of ${d.range?.min !== undefined ? 'target' : 'limit'}` : '',
+    extra ?? '',
+    missing > 0 ? `no data for ${missing} of ${d.total.entries} foods` : '',
+    d.contributors?.length ? `from ${d.contributors.map((c) => `${c.name} ${fmtValue(c.value, d.decimals)} ${d.unit}`).join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+/**
+ * One lab-report result: name · value + unit · reference-range bar · flag.
+ * Coverage shows without a tap; tap for target, % and what contributed.
+ */
+export function ResultRow(props: RowData & { note?: string }) {
+  const { name, unit, decimals, total, range, note } = props
   const [open, setOpen] = useState(false)
   const value = total.value
-  const flag = value === null || quiet ? null : flagFor(value, range)
-  const pct = value === null ? null : percentOf(value, range)
+  const j = judgeRow(props)
+  const flag = flagOf(j)
   const missing = total.entries - total.withData
-  const status = value === null ? 'no data' : flag ? STATUS[flag] : range ? 'in range' : 'no target'
 
   return (
     <div className="border-b border-hairline">
@@ -57,7 +80,9 @@ export function ResultRow({
         className="grid min-h-tap w-full grid-cols-[minmax(0,1fr)_auto_2rem_6.5rem_1rem] items-center gap-x-2 text-left"
       >
         <span className="truncate text-body">{name}</span>
-        {value === null ? (
+        {total.entries === 0 ? (
+          <span className="col-span-2 text-right text-footnote text-ink-2">nothing logged</span>
+        ) : value === null ? (
           <span className="col-span-2 text-right text-footnote text-ink-2">no data</span>
         ) : (
           <>
@@ -69,15 +94,19 @@ export function ResultRow({
         <span className={`num text-right text-subhead font-bold ${flag === 'H' ? 'text-flag-high' : 'text-flag-low'}`} aria-hidden>
           {flag}
         </span>
-        <span className="sr-only">{status}</span>
+        <span className="sr-only">
+          {STATUS[j]}. {detailText(props, note)}
+        </span>
       </button>
-      {(open || missing > 0) && (
-        <p className="-mt-1.5 pb-2 text-footnote text-ink-2">
-          {open && (
-            <Num>{[rangeText(range, unit, decimals), pct !== null ? `${Math.round(pct)}% of ${range?.min !== undefined ? 'target' : 'limit'}` : '', note ?? ''].filter(Boolean).join(' · ')}</Num>
-          )}
-          {open && missing > 0 && ' · '}
-          {missing > 0 && <Num>{`no data for ${missing} of ${total.entries} foods`}</Num>}
+      {(open || missing > 0 || j === 'low' || j === 'thin') && total.entries > 0 && (
+        <p className="-mt-1.5 pb-2 text-footnote text-ink-2" aria-hidden>
+          <Num>
+            {open
+              ? detailText(props, note)
+              : [j === 'low' ? 'low so far' : '', j === 'thin' ? 'too little data to judge' : '', missing > 0 ? `no data for ${missing} of ${total.entries} foods` : '']
+                  .filter(Boolean)
+                  .join(' · ')}
+          </Num>
         </p>
       )}
     </div>
