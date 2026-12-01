@@ -31,6 +31,7 @@ export function AmountForm({
   food,
   initial,
   mealPicker = 'line',
+  hideMeal = false,
   submitLabel,
   onSubmit,
 }: {
@@ -38,6 +39,8 @@ export function AmountForm({
   initial: { meal: Meal; quantity?: number; serving?: Serving | null }
   /** 'line': the meal was chosen by the entry point, so show it as one row that expands. */
   mealPicker?: 'line' | 'segments'
+  /** Picking an ingredient for a recipe: amount only, no meal. */
+  hideMeal?: boolean
   submitLabel: (meal: Meal) => string
   onSubmit: (v: AmountValue) => void
 }) {
@@ -116,7 +119,7 @@ export function AmountForm({
           </p>
         </Section>
 
-        {showMeals ? (
+        {hideMeal ? null : showMeals ? (
           <Section label="Meal">
             <div className="mt-3">
               <Segmented label="Meal" options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} value={meal} onChange={setMeal} />
