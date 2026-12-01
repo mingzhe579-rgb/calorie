@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { db, saveSettings, type Settings as SettingsRow } from '../db'
 import { Screen, Section } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
+import { DataSection } from '../components/DataSection'
 import { FieldRow, NumberField } from '../components/Field'
 import { fmt } from '../components/AmountForm'
 import { getTheme, setTheme, type Theme } from '../theme'
@@ -137,15 +138,19 @@ export function Settings() {
         <p className="py-2 text-footnote text-ink-2">US Dietary Reference Intakes for your sex and age. Any target can be changed.</p>
       </Section>
 
+      <DataSection />
+
       <Section label="Appearance">
         <div className="mt-3">
           <Segmented label="Appearance" options={themes} value={theme} onChange={choose} />
         </div>
       </Section>
 
-      <Section label="Developer">
+      <Section label="App">
+        <LinkRow href="#/about">About and data sources</LinkRow>
         <LinkRow href="#/styleguide">Styleguide</LinkRow>
       </Section>
+      <p className="num py-4 text-footnote text-ink-2">nutri v{__APP_VERSION__}</p>
     </Screen>
   )
 }

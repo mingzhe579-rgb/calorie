@@ -8,6 +8,8 @@ import { Body } from './screens/Body'
 import { Settings } from './screens/Settings'
 import { Styleguide } from './screens/Styleguide'
 import { TargetsScreen } from './screens/Targets'
+import { About } from './screens/About'
+import { UpdatePrompt } from './components/UpdatePrompt'
 
 // Charts are heavy, so Trends loads when first opened.
 const Trends = lazy(() => import('./screens/Trends').then((m) => ({ default: m.Trends })))
@@ -33,8 +35,10 @@ export default function App() {
           {route === 'settings' && <Settings />}
           {route === 'styleguide' && <Styleguide />}
           {route === 'targets' && <TargetsScreen />}
+          {route === 'about' && <About />}
         </main>
-        <TabBar active={route === 'styleguide' || route === 'targets' ? 'settings' : route} />
+        <TabBar active={route === 'styleguide' || route === 'targets' || route === 'about' ? 'settings' : route} />
+        <UpdatePrompt />
       </div>
     </MotionConfig>
   )
