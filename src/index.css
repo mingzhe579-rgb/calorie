@@ -46,6 +46,9 @@
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
+
+  --shadow-*: initial;
+  --shadow-raised: var(--shadow-raised);
 }
 
 /* Numbers: monospace with tabular figures so columns line up. */

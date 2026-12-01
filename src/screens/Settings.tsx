@@ -27,7 +27,7 @@ export function Settings() {
               aria-checked={theme === value}
               onClick={() => choose(value)}
               className={`min-h-tap flex-1 rounded-sm text-subhead font-medium transition-colors ${
-                theme === value ? 'bg-paper-raised text-ink shadow-[0_1px_2px_rgb(0_0_0/0.12)]' : 'text-ink-2'
+                theme === value ? 'bg-paper-raised text-ink shadow-raised' : 'text-ink-2'
               }`}
             >
               {label}

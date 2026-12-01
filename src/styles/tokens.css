@@ -49,6 +49,9 @@
   --radius-sm: 6px; /* segmented control segment */
   --radius-md: 9px; /* segmented control, buttons */
   --radius-lg: 14px; /* bottom-sheet top corners */
+
+  /* The only shadow: a raised segmented-control thumb, copying the native iOS control */
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 @media (prefers-color-scheme: dark) {
