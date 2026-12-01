@@ -16,7 +16,7 @@ export function refRange(r: Range | undefined): string {
 export type Result =
   | { kind: 'none' } // nothing logged that day
   | { kind: 'nd' } // some food logged had no value for this nutrient
-  | { kind: 'value'; value: number; flagged: boolean; percent: number | null }
+  | { kind: 'value'; value: number; flag: 'L' | 'H' | null; percent: number | null }
 
 /**
  * A row's result. ND whenever any logged food lacked the nutrient (a partial sum
@@ -28,7 +28,12 @@ export function analyte(total: Total, range: Range | undefined, decimals: number
   if (total.value === null || total.withData < total.entries) return { kind: 'nd' }
   const shown = Number(total.value.toFixed(decimals))
   const ref = range?.min ?? range?.max
-  return { kind: 'value', value: total.value, flagged: flagFor(shown, range) !== null, percent: ref ? (total.value / ref) * 100 : null }
+  const flag = flagFor(shown, range)
+  // % agrees with the flag: a low result never rounds up to 100 %, a high one never down to 100 %.
+  let percent = ref ? (shown / ref) * 100 : null
+  if (percent !== null && flag === 'L') percent = Math.min(percent, 99)
+  if (percent !== null && flag === 'H') percent = Math.max(percent, 101)
+  return { kind: 'value', value: total.value, flag, percent }
 }
 
 export const percentText = (p: number | null) => (p === null ? '' : `${Math.round(p)} %`)

@@ -17,7 +17,7 @@ function EnergyRing({ kcal, target }: { kcal: number; target: number | null }) {
   return (
     <svg viewBox="0 0 80 80" className="size-20 shrink-0 -rotate-90" aria-hidden>
       <circle cx="40" cy="40" r={R} fill="none" className="stroke-hairline" strokeWidth="2" />
-      {target !== null && (
+      {target !== null && frac > 0 && (
         <motion.circle
           cx="40"
           cy="40"

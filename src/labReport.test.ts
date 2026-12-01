@@ -19,12 +19,16 @@ describe('analyte', () => {
     expect(analyte({ value: null, withData: 0, entries: 3 }, { min: 8 }, 1)).toEqual({ kind: 'nd' })
   })
   it('flags anything outside the range, all day', () => {
-    expect(analyte(full(4.1), { min: 8, max: 45 }, 1)).toMatchObject({ flagged: true })
-    expect(analyte(full(2600), { max: 2000 }, 0)).toMatchObject({ flagged: true })
-    expect(analyte(full(20), { min: 8, max: 45 }, 1)).toMatchObject({ flagged: false })
+    expect(analyte(full(4.1), { min: 8, max: 45 }, 1)).toMatchObject({ flag: expect.any(String) })
+    expect(analyte(full(2600), { max: 2000 }, 0)).toMatchObject({ flag: expect.any(String) })
+    expect(analyte(full(20), { min: 8, max: 45 }, 1)).toMatchObject({ flag: null })
   })
   it('judges the value as displayed', () => {
-    expect(analyte(full(55.96), { min: 56 }, 1)).toMatchObject({ flagged: false })
+    expect(analyte(full(55.96), { min: 56 }, 1)).toMatchObject({ flag: null })
+  })
+  it('keeps the % consistent with the flag', () => {
+    expect(percentText((analyte(full(37.8), { min: 38, max: 67 }, 1) as { percent: number }).percent)).toBe('99 %') // not "100 %" beside a low flag
+    expect(percentText((analyte(full(2001), { max: 2000 }, 0) as { percent: number }).percent)).toBe('101 %')
   })
   it('gives % of the target, or of the limit when there is only a limit', () => {
     expect(percentText((analyte(full(44), { min: 100 }, 0) as { percent: number }).percent)).toBe('44 %')

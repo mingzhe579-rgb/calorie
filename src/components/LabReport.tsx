@@ -12,6 +12,8 @@ import { analyte, percentText, refRange } from '../labReport'
 // result in bold, underlined. No colour.
 
 const byId = new Map(NUTRIENTS.map((n) => [n.id, n]))
+// Soft hyphen, so a long name breaks properly on a 320px phone.
+const displayName = (name: string) => name.replace('Carbohydrate', 'Carbo\u00ADhydrate')
 
 type Line = { id: number; children?: number[] }
 const SECTIONS: { title: string; lines: Line[] }[] = [
@@ -23,8 +25,10 @@ const SECTIONS: { title: string; lines: Line[] }[] = [
   { title: 'Vitamins', lines: [1106, 1162, 1114, 1109, 1185, 1165, 1166, 1167, 1175, 1178, 1190].map((id) => ({ id })) },
 ]
 
-// margin * | analyte | % | result | unit | ref. range
-export const GRID = 'grid grid-cols-[0.625rem_minmax(0,1fr)_2.25rem_3rem_2.375rem_5.5rem] gap-x-1'
+// margin * | analyte | % | result | unit | ref. range. Under 360px the % column drops
+// (screen readers still hear it) so names keep room on a 320px phone.
+export const GRID =
+  'grid grid-cols-[0.625rem_minmax(0,1fr)_2.25rem_3rem_2.625rem_5.5rem] max-[359px]:grid-cols-[0.625rem_minmax(0,1fr)_3rem_2.625rem_5.5rem] gap-x-1'
 
 const fmt = (n: number, decimals: number) => n.toLocaleString('en-SG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 
@@ -48,22 +52,22 @@ function AnimatedNumber({ value, decimals }: { value: number; decimals: number }
 export function AnalyteRow({ id, total, range, parent, child, refOverride }: { id: number; total: Total; range?: Range; parent?: boolean; child?: boolean; refOverride?: string }) {
   const n = byId.get(id)!
   const r = analyte(total, range, n.decimals)
-  const flagged = r.kind === 'value' && r.flagged
+  const flagged = r.kind === 'value' && r.flag !== null
   const ref = refOverride ?? refRange(range)
   return (
     <div className={`${GRID} items-baseline py-1`}>
-      <span className="num text-subhead font-bold" aria-hidden>
+      <span className="num text-footnote font-bold" aria-hidden>
         {flagged ? '*' : ''}
       </span>
-      <span className={`text-footnote ${parent ? 'font-semibold' : ''} ${child ? 'pl-3' : ''}`}>
-        {n.name}
-        {flagged && <span className="sr-only"> (out of range)</span>}
+      <span className={`text-footnote hyphens-auto [overflow-wrap:anywhere] ${parent ? 'font-semibold' : ''} ${child ? 'pl-3' : ''}`}>
+        {displayName(n.name)}
+        {flagged && <span className="sr-only"> ({r.kind === 'value' && r.flag === 'H' ? 'above' : 'below'} reference range)</span>}
       </span>
-      <span className="num text-right text-caption text-ink-2">{r.kind === 'value' ? percentText(r.percent) : ''}</span>
+      <span className="num text-right text-caption text-ink-2 max-[359px]:sr-only">{r.kind === 'value' ? percentText(r.percent) : ''}</span>
       <span className={`num text-right text-footnote ${flagged ? 'font-bold underline decoration-1 underline-offset-2' : ''}`}>
         {r.kind === 'value' ? <AnimatedNumber value={r.value} decimals={n.decimals} /> : r.kind === 'nd' ? 'ND' : ''}
       </span>
-      <span className="num text-caption text-ink-2">{n.unit}</span>
+      <span className="num pl-1 text-caption text-ink-2">{n.unit}</span>
       <span className="num text-caption text-ink-2">{ref}</span>
     </div>
   )
@@ -71,7 +75,7 @@ export function AnalyteRow({ id, total, range, parent, child, refOverride }: { i
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[3.75rem_minmax(0,1fr)] gap-x-1">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-1.5">
       <dt className="text-ink-2">{label}</dt>
       <dd className="min-w-0 break-words">: {children}</dd>
     </div>
@@ -108,15 +112,17 @@ export function LabReport({
       </div>
 
       {/* Report header, two columns */}
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 border-y border-hairline py-2 text-caption">
-        <dl>
+      <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 border-y border-hairline py-2 text-caption">
+        <dl className="[&_dt]:w-[3.4rem]">
           <p className="pb-0.5 text-footnote font-semibold">Patient Details</p>
           <Field label="Name">{settings.name?.trim() || <span className="text-ink-2">Not set</span>}</Field>
           <Field label="Sex">{settings.sex ? (settings.sex === 'male' ? 'Male' : 'Female') : <span className="text-ink-2">Not set</span>}</Field>
-          <Field label="Age">{settings.birthYear ? <span className="num">{ageFor(settings.birthYear)} years</span> : <span className="text-ink-2">Not set</span>}</Field>
+          <Field label="Age">{settings.birthYear ? <>
+              <span className="num">{ageFor(settings.birthYear)}</span> years
+            </> : <span className="text-ink-2">Not set</span>}</Field>
           <Field label="Collected">{last === null ? <span className="text-ink-2">Not yet</span> : <span className="num">{printedStamp(last)}</span>}</Field>
         </dl>
-        <dl>
+        <dl className="[&_dt]:w-[4.9rem]">
           {/* same height as "Patient Details", so Lab No lines up with Name */}
           <p className="invisible pb-0.5 text-footnote" aria-hidden>
             &nbsp;
@@ -124,7 +130,7 @@ export function LabReport({
           <Field label="Lab No">
             <span className="num">{labNumber(date)}</span>
           </Field>
-          <Field label="Printed">
+          <Field label="Report Printed">
             <span className="num">{printedStamp(now)}</span>
           </Field>
         </dl>
@@ -135,8 +141,8 @@ export function LabReport({
       <div className={`${GRID} border-b border-hairline py-1.5 text-caption font-semibold tracking-[0.04em] text-ink-2 uppercase`} aria-hidden>
         <span />
         <span>Analytes</span>
-        <span className="col-span-2 text-right">Results</span>
-        <span>Units</span>
+        <span className="col-span-2 text-right max-[359px]:col-span-1">Results</span>
+        <span className="pl-1">Units</span>
         <span>Ref. ranges</span>
       </div>
 
@@ -153,7 +159,7 @@ export function LabReport({
         </p>
       )}
 
-      {SECTIONS.map((s) => (
+      {entries.length > 0 && SECTIONS.map((s) => (
         <div key={s.title} className="pt-2">
           <h3 className="text-footnote font-bold uppercase">{s.title}</h3>
           {s.lines.map((line) => (
@@ -172,15 +178,14 @@ export function LabReport({
       ))}
 
       {/* Footer */}
-      <div className="mt-3 border-t border-hairline pt-2 pb-1 text-caption text-ink-2">
-        <p>ND = no data for some foods logged. * = outside the reference range.</p>
-        <p className="mt-1 flex flex-wrap justify-between gap-x-3">
-          <span>
-            Page <span className="num">1</span> of <span className="num">1</span>
-          </span>
-          <span>Reference ranges: US Dietary Reference Intakes; limits for sodium, saturated fat, sugars and cholesterol: HPB Singapore</span>
+      <div className="mt-3 border-t border-hairline pt-2 text-caption leading-4 text-ink-2 [text-wrap:pretty]">
+        {entries.length > 0 && <p>* Outside the reference range. ND = no data for some foods logged.</p>}
+        <p className="mt-1">Reference ranges: US Dietary Reference Intakes; limits for sodium, saturated fat, sugars and cholesterol: HPB Singapore.</p>
+        <p className="mt-1 text-right">
+          Page <span className="num">1</span> of <span className="num">1</span>
         </p>
       </div>
+      <p className="border-t border-ink pt-1 pb-2 text-center text-caption tracking-[0.04em] text-ink-2 uppercase">End of report</p>
     </section>
   )
 }

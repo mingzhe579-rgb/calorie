@@ -266,18 +266,21 @@ The Diary's nutrient report (`LabReport.tsx`), modelled on a Malaysian/Singapore
 - **Letterhead:** a 1px ink rule, "nutri" (headline bold) over "Nutrient Report" (footnote, ink-2), centred.
 - **Report header:** two columns between hairlines, caption size, `label : value` pairs.
   - Left, under "Patient Details" (footnote semibold): Name, Sex, Age, and Collected (time of the last logged food, DD/MM/YY HH:MM).
-  - Right: Lab No (the day as YY-MMDD, e.g. 26-1202) and Printed (now, refreshed every 30 s).
+  - Right: Lab No (the day as YY-MMDD, e.g. 26-1202) and Report Printed (now, refreshed every 30 s).
+  - The two blocks are content-sized and wrap under each other on narrow phones.
   - The right column starts level with Name.
 - **Column header:** between two hairlines, caption semibold uppercase, 0.04em tracking, ink-2: ANALYTES | RESULTS | UNITS | REF. RANGES. RESULTS spans the % column so the labels never collide. This and the section headers are the report's exception to the True Small Caps Rule, matching the printed form.
 - **Panel title:** DAILY INTAKE PROFILE, subhead bold, underlined.
 - **Sections:**
   - Bold uppercase headers (footnote): ENERGY & MACRONUTRIENTS, MINERALS, VITAMINS.
   - Sub-items sit under a semibold parent and are indented 12px, like a haematology panel: Fat → Saturated fat, Omega-3; Carbohydrate → Sugars, Fibre.
-- **Analyte row:** a six-column grid: margin (0.625rem) | analyte (footnote, wraps) | % of target (caption, ink-2, "44 %") | result (footnote `num`, right-aligned) | unit (caption `num`, left) | ref. range (caption `num`, left). Rows are static (no tap), 4px vertical padding.
+- **Analyte row:** a six-column grid: margin (0.625rem) | analyte (footnote, wraps) | % of target (caption, ink-2, "44 %") | result (footnote `num`, right-aligned, 3rem) | unit (caption `num`, left, 2.625rem, 4px inset so it never touches the result) | ref. range (caption `num`, left, 5.5rem). Rows are static (no tap), 4px vertical padding, one line height for flagged and plain rows. Under 360px the % column drops (kept for screen readers) so names keep room on a 320px phone.
+- **% column:** derived from the displayed value and never contradicts the flag: a low result reads at most 99 %, a high one at least 101 %. It is % of the RDA, or of the limit for "(< …)" rows, or of the energy target.
 - **Reference ranges:** "(RDA–UL)" when both exist, "(≥ RDA)" with no UL, "(< limit)" for limits (sodium, saturated fat, sugars, cholesterol), "(≈ 1,714)" for energy.
-- **Out of range:** an asterisk in the margin and the result in bold with a 1px underline (2px offset). No colour. Screen readers hear "(out of range)".
+- **Out of range:** an asterisk in the margin and the result in bold with a 1px underline (2px offset). No colour. Screen readers hear "(below reference range)" or "(above reference range)".
 - **ND:** shown in the result column (see the Judgement Rule).
-- **Footer:** a hairline, "ND = no data for some foods logged. * = outside the reference range.", then "Page 1 of 1" and the reference sources (US DRIs; HPB Singapore for the four limits).
+- **Footer:** a hairline, "* Outside the reference range. ND = no data for some foods logged.", the reference sources (US DRIs; HPB Singapore for the four limits), "Page 1 of 1" right-aligned, then a 1px ink rule and END OF REPORT (caption uppercase), so the sheet has an end before the meals. Footer text uses 16px leading and pretty wrapping.
+- **Empty day:** the letterhead, header, column header, title and "No food logged for this day yet.", then the footer; no blank analyte rows.
 - **Motion:** results spring to their new value (the number counts; the layout never moves); under reduced motion the number snaps.
 
 ### Range wording
