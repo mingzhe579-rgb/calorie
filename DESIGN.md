@@ -274,12 +274,12 @@ The Diary's nutrient report (`LabReport.tsx`), modelled on a Malaysian/Singapore
 - **Sections:**
   - Bold uppercase headers (footnote): ENERGY & MACRONUTRIENTS, MINERALS, VITAMINS.
   - Sub-items sit under a semibold parent and are indented 12px, like a haematology panel: Fat → Saturated fat, Omega-3; Carbohydrate → Sugars, Fibre.
-- **Analyte row:** a six-column grid: margin (0.625rem) | analyte (footnote, wraps) | % of target (caption, ink-2, "44 %") | result (footnote `num`, right-aligned, 3rem) | unit (caption `num`, left, 2.625rem, 4px inset so it never touches the result) | ref. range (caption `num`, left, 5.5rem). Rows are static (no tap), 4px vertical padding, one line height for flagged and plain rows. Under 360px the % column drops (kept for screen readers) so names keep room on a 320px phone.
+- **Analyte row:** a seven-column grid: margin (0.625rem) | analyte (footnote, wraps; soft hyphen in Carbo-hydrate) | % of target (caption, ink-2, "44 %") | result (footnote `num`, right-aligned, 3rem) | L/H (footnote `num` bold ink, 0.625rem) | unit (caption `num`, left, 2.375rem) | ref. range (caption `num`, left, 5.5rem). Rows are static (no tap), 4px vertical padding, one line height for flagged and plain rows. Under 360px the % column drops (kept for screen readers) so names keep room on a 320px phone.
 - **% column:** derived from the displayed value and never contradicts the flag: a low result reads at most 99 %, a high one at least 101 %. It is % of the RDA, or of the limit for "(< …)" rows, or of the energy target.
 - **Reference ranges:** "(RDA–UL)" when both exist, "(≥ RDA)" with no UL, "(< limit)" for limits (sodium, saturated fat, sugars, cholesterol), "(≈ 1,714)" for energy.
-- **Out of range:** an asterisk in the margin and the result in bold with a 1px underline (2px offset). No colour. Screen readers hear "(below reference range)" or "(above reference range)".
-- **ND:** shown in the result column (see the Judgement Rule).
-- **Footer:** a hairline, "* Outside the reference range. ND = no data for some foods logged.", the reference sources (US DRIs; HPB Singapore for the four limits), "Page 1 of 1" right-aligned, then a 1px ink rule and END OF REPORT (caption uppercase), so the sheet has an end before the meals. Footer text uses 16px leading and pretty wrapping.
+- **Out of range:** an asterisk in the margin, the result in bold with a 1px underline (2px offset), and a printed **L** (below) or **H** (above) after it, all in ink. No colour. Screen readers hear "(below reference range)" or "(above reference range)".
+- **ND:** "ND (1/2)" (no data for 1 of the 2 foods logged), spanning the empty % cell so the count fits; coverage stays visible, as PRODUCT.md requires.
+- **Footer:** a hairline, "* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.", the reference sources (US DRIs; HPB Singapore for the four limits), "Page 1 of 1" right-aligned, then a 1px ink rule and END OF REPORT (caption uppercase), so the sheet has an end before the meals. Footer text uses 16px leading and pretty wrapping.
 - **Empty day:** the letterhead, header, column header, title and "No food logged for this day yet.", then the footer; no blank analyte rows.
 - **Motion:** results spring to their new value (the number counts; the layout never moves); under reduced motion the number snaps.
 
@@ -334,7 +334,7 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 
 ### Diary (shipped, M2)
 - **Date bar:** chevrons (44pt), swipe left/right to change day, tap the date to return to today. The date is `<Num>`.
-- **Report:** the energy ring, then the lab report (see Lab report), then the meals. The old one-line report header is replaced by the lab report's header.
+- **Order:** the energy ring, then the meals (so Add food stays near the top), then the lab report as the day's printout (see Lab report). The old one-line report header is replaced by the lab report's header.
 - **Meal sections:** small-caps meal name with the kcal subtotal in subhead mono; rows of food name, amount footnote in mono ("1 plate · 361 g"), and kcal right-aligned; an accent "+ Add food" row; on past days, "Copy to today", which turns into a disabled "Copied to today" once today holds the same entries.
 - **Rows:** tap to edit; swipe left to reveal an 88px danger Delete; swipe past 200px or flick to delete. Rows enter and leave with Motion layout animation (off under reduced motion).
 - **Collapsed bar:** on days other than today it reads "Diary · Mon, 30 Nov", so the day is never lost on scroll.

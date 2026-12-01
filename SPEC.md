@@ -113,13 +113,13 @@ The app looks like a clinical lab printout and behaves like a native iOS app. Ea
 
 - **Paper and ink:** off-white paper background (`#FAFAF7`) with near-black ink (`#16181B`). Dark mode is a near-black page (`#0E0F11`) with soft white ink. Hairline 1 px rules separate sections instead of cards and shadows.
 - **Type:** `system-ui` (SF Pro) for labels. All numbers in `ui-monospace` (SF Mono) with `font-variant-numeric: tabular-nums` so columns line up. Section headers in small caps with wide letter-spacing, e.g. MACRONUTRIENTS, VITAMINS, MINERALS.
-- **Signature screen, the lab report:** below the energy ring, the Diary shows a printed report. It does not use any real lab's name, logo or accreditation marks; the letterhead says "nutri" and "Nutrient Report". Top to bottom:
+- **Signature screen, the lab report:** below the energy ring and the meals, the Diary shows a printed report of the day. It does not use any real lab's name, logo or accreditation marks; the letterhead says "nutri" and "Nutrient Report". Top to bottom:
   1. **Report header** in two columns between hairline rules. Left, "Patient Details": Name, Sex, Age, and Collected (time of the last logged food). Right: Lab No (date-based, e.g. 26-1202) and Report Printed (now, DD/MM/YY HH:MM).
   2. **Column header** between two hairline rules: ANALYTES | RESULTS | UNITS | REF. RANGES.
   3. **Panel title**, bold and underlined: DAILY INTAKE PROFILE.
   4. **Sections** as bold uppercase headers: ENERGY & MACRONUTRIENTS, MINERALS, VITAMINS. Sub-items are indented under a bold parent, like a haematology panel: Fat → Saturated fat, Omega-3; Carbohydrate → Sugars, Fibre.
   5. **Analyte rows:** name, % of target in a narrow column ("44 %"), result (monospace, right-aligned), unit and reference range (left-aligned). Ranges read "(RDA–UL)" when both exist, "(≥ RDA)" with no UL, and "(< limit)" for sodium, saturated fat, sugars and cholesterol. Those four limits follow Singapore's HPB: sodium < 2,000 mg, saturated fat and sugars < 10% of energy, cholesterol < 300 mg.
-  6. **Out of range:** an asterisk in the left margin and the result in bold, underlined. No colour; in-range rows stay plain, and lows are marked all day. A result is "ND" whenever any food logged lacked that nutrient, with the footnote "ND = no data for some foods logged".
+  6. **Out of range:** an asterisk in the left margin, the result in bold and underlined, and a printed L (below) or H (above) after it. No colour; in-range rows stay plain, and lows are marked all day. A result is "ND (1/2)" whenever any food logged lacked that nutrient (here 1 of 2 foods), explained in a footnote.
   7. **Footer:** "Page 1 of 1" and the reference sources (US Dietary Reference Intakes; HPB limits).
 - **Colour only for meaning:** in-range values stay plain ink. Outside the lab report, **L** in amber = under target and **H** in red = over the upper limit (energy ring, Trends). One clinical-blue accent for anything you can tap. No gradients.
 

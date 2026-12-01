@@ -172,11 +172,8 @@ export function Diary() {
         transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       >
         <BackupReminder lastBackupAt={settings?.lastBackupAt} />
-        {entries && totals && targets && settings && (
-          <>
-            <Summary kcal={totals[1008].value} entries={entries.length} target={targets.energy} exerciseKcal={body?.exerciseKcal ?? 0} />
-            <LabReport date={date} entries={entries} settings={settings} totals={totals} targets={targets} />
-          </>
+        {entries && totals && targets && (
+          <Summary kcal={totals[1008].value} entries={entries.length} target={targets.energy} exerciseKcal={body?.exerciseKcal ?? 0} />
         )}
         {entries &&
           MEALS.map((meal) => (
@@ -192,6 +189,8 @@ export function Diary() {
               onCopy={copy}
             />
           ))}
+        {/* The day's printout follows the meals, so logging stays near the top. */}
+        {entries && totals && targets && settings && <LabReport date={date} entries={entries} settings={settings} totals={totals} targets={targets} />}
       </motion.div>
       <FoodSheet state={sheet} onClose={() => setSheet(null)} onSaved={(m) => notify(m)} onDelete={remove} />
       <Toast toast={toast} onDone={() => setToast(null)} />

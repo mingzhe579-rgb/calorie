@@ -5,7 +5,7 @@ import { NUTRIENTS } from '../nutrients'
 import { labNumber, printedStamp } from '../date'
 import { ageFor, type DayTargets, type Range } from '../targets'
 import type { Total } from '../nutrition'
-import { analyte, percentText, refRange } from '../labReport'
+import { analyte, ndText, percentText, refRange } from '../labReport'
 
 // A printed pathology-style report of the day's intake (DESIGN.md: Lab report).
 // Out of range is typographic, as on a printout: an asterisk in the margin and the
@@ -25,10 +25,10 @@ const SECTIONS: { title: string; lines: Line[] }[] = [
   { title: 'Vitamins', lines: [1106, 1162, 1114, 1109, 1185, 1165, 1166, 1167, 1175, 1178, 1190].map((id) => ({ id })) },
 ]
 
-// margin * | analyte | % | result | unit | ref. range. Under 360px the % column drops
-// (screen readers still hear it) so names keep room on a 320px phone.
+// margin * | analyte | % | result | L/H | unit | ref. range. Under 360px the % column
+// drops (screen readers still hear it) so names keep room on a 320px phone.
 export const GRID =
-  'grid grid-cols-[0.625rem_minmax(0,1fr)_2.25rem_3rem_2.625rem_5.5rem] max-[359px]:grid-cols-[0.625rem_minmax(0,1fr)_3rem_2.625rem_5.5rem] gap-x-1'
+  'grid grid-cols-[0.625rem_minmax(0,1fr)_2.25rem_3rem_0.625rem_2.375rem_5.5rem] max-[359px]:grid-cols-[0.625rem_minmax(0,1fr)_3rem_0.625rem_2.375rem_5.5rem] gap-x-1'
 
 const fmt = (n: number, decimals: number) => n.toLocaleString('en-SG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 
@@ -63,11 +63,21 @@ export function AnalyteRow({ id, total, range, parent, child, refOverride }: { i
         {displayName(n.name)}
         {flagged && <span className="sr-only"> ({r.kind === 'value' && r.flag === 'H' ? 'above' : 'below'} reference range)</span>}
       </span>
-      <span className="num text-right text-caption text-ink-2 max-[359px]:sr-only">{r.kind === 'value' ? percentText(r.percent) : ''}</span>
-      <span className={`num text-right text-footnote ${flagged ? 'font-bold underline decoration-1 underline-offset-2' : ''}`}>
-        {r.kind === 'value' ? <AnimatedNumber value={r.value} decimals={n.decimals} /> : r.kind === 'nd' ? 'ND' : ''}
+      {r.kind === 'nd' ? (
+        // ND spans the empty % cell so its count fits: 'ND (1/2)'
+        <span className="num col-span-2 text-right text-footnote whitespace-nowrap max-[359px]:col-span-1 max-[359px]:text-caption">{ndText(r)}</span>
+      ) : (
+        <>
+          <span className="num text-right text-caption text-ink-2 max-[359px]:sr-only">{r.kind === 'value' ? percentText(r.percent) : ''}</span>
+          <span className={`num text-right text-footnote ${flagged ? 'font-bold underline decoration-1 underline-offset-2' : ''}`}>
+            {r.kind === 'value' ? <AnimatedNumber value={r.value} decimals={n.decimals} /> : ''}
+          </span>
+        </>
+      )}
+      <span className="num text-footnote font-bold" aria-hidden>
+        {r.kind === 'value' ? r.flag : ''}
       </span>
-      <span className="num pl-1 text-caption text-ink-2">{n.unit}</span>
+      <span className="num text-caption text-ink-2">{n.unit}</span>
       <span className="num text-caption text-ink-2">{ref}</span>
     </div>
   )
@@ -142,7 +152,8 @@ export function LabReport({
         <span />
         <span>Analytes</span>
         <span className="col-span-2 text-right max-[359px]:col-span-1">Results</span>
-        <span className="pl-1">Units</span>
+        <span />
+        <span>Units</span>
         <span>Ref. ranges</span>
       </div>
 
@@ -179,7 +190,7 @@ export function LabReport({
 
       {/* Footer */}
       <div className="mt-3 border-t border-hairline pt-2 text-caption leading-4 text-ink-2 [text-wrap:pretty]">
-        {entries.length > 0 && <p>* Outside the reference range. ND = no data for some foods logged.</p>}
+        {entries.length > 0 && <p>* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.</p>}
         <p className="mt-1">Reference ranges: US Dietary Reference Intakes; limits for sodium, saturated fat, sugars and cholesterol: HPB Singapore.</p>
         <p className="mt-1 text-right">
           Page <span className="num">1</span> of <span className="num">1</span>

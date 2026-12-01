@@ -15,7 +15,7 @@ export function refRange(r: Range | undefined): string {
 
 export type Result =
   | { kind: 'none' } // nothing logged that day
-  | { kind: 'nd' } // some food logged had no value for this nutrient
+  | { kind: 'nd'; missing: number; entries: number } // some food logged had no value for this nutrient
   | { kind: 'value'; value: number; flag: 'L' | 'H' | null; percent: number | null }
 
 /**
@@ -25,7 +25,7 @@ export type Result =
  */
 export function analyte(total: Total, range: Range | undefined, decimals: number): Result {
   if (total.entries === 0) return { kind: 'none' }
-  if (total.value === null || total.withData < total.entries) return { kind: 'nd' }
+  if (total.value === null || total.withData < total.entries) return { kind: 'nd', missing: total.entries - total.withData, entries: total.entries }
   const shown = Number(total.value.toFixed(decimals))
   const ref = range?.min ?? range?.max
   const flag = flagFor(shown, range)
@@ -37,3 +37,6 @@ export function analyte(total: Total, range: Range | undefined, decimals: number
 }
 
 export const percentText = (p: number | null) => (p === null ? '' : `${Math.round(p)} %`)
+
+/** 'ND (1/2)': no data for 1 of the 2 foods logged. */
+export const ndText = (r: { missing: number; entries: number }) => `ND (${r.missing}/${r.entries})`
