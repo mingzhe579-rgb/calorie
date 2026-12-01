@@ -32,6 +32,11 @@ function cssVar(name: string, el: Element = document.documentElement) {
   return getComputedStyle(el).getPropertyValue(`--${name}`).trim()
 }
 
+// The CSS minifier shortens #ffffff to #fff; show every swatch as six digits.
+function longHex(hex: string) {
+  return /^#[0-9a-f]{3}$/i.test(hex) ? '#' + [...hex.slice(1)].map((c) => c + c).join('') : hex
+}
+
 // Reads each colour token's light and dark value from probe elements scoped by data-theme.
 function useThemeValues() {
   const light = useRef<HTMLSpanElement>(null)
@@ -39,7 +44,7 @@ function useThemeValues() {
   const [values, setValues] = useState<Record<string, [string, string]>>({})
   useEffect(() => {
     const next: Record<string, [string, string]> = {}
-    for (const [name] of colours) next[name] = [cssVar(name, light.current!), cssVar(name, dark.current!)]
+    for (const [name] of colours) next[name] = [longHex(cssVar(name, light.current!)), longHex(cssVar(name, dark.current!))]
     setValues(next)
   }, [])
   const probes = (
