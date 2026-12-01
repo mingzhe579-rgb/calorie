@@ -1,21 +1,32 @@
+import { useEffect } from 'react'
+import { MotionConfig } from 'motion/react'
 import { useRoute } from './route'
+import { loadFoods } from './foods'
 import { TabBar } from './components/TabBar'
-import { Diary, Trends, Body } from './screens/Placeholders'
+import { Diary } from './screens/Diary'
+import { Trends, Body } from './screens/Placeholders'
 import { Settings } from './screens/Settings'
 import { Styleguide } from './screens/Styleguide'
 
 export default function App() {
   const route = useRoute()
+  // Start loading the food database early so search is ready when a sheet opens.
+  useEffect(() => void loadFoods().catch(() => {}), [])
+
   return (
-    <>
-      <main className="pt-[env(safe-area-inset-top)] pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)]">
-        {route === 'diary' && <Diary />}
-        {route === 'trends' && <Trends />}
-        {route === 'body' && <Body />}
-        {route === 'settings' && <Settings />}
-        {route === 'styleguide' && <Styleguide />}
-      </main>
-      <TabBar active={route === 'styleguide' ? 'settings' : route} />
-    </>
+    // MotionConfig: springs and layout animations honour prefers-reduced-motion.
+    // vaul-drawer-wrapper: the element Vaul scales back behind an open sheet.
+    <MotionConfig reducedMotion="user">
+      <div vaul-drawer-wrapper="" className="min-h-dvh bg-paper">
+        <main className="pt-[env(safe-area-inset-top)] pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)]">
+          {route === 'diary' && <Diary />}
+          {route === 'trends' && <Trends />}
+          {route === 'body' && <Body />}
+          {route === 'settings' && <Settings />}
+          {route === 'styleguide' && <Styleguide />}
+        </main>
+        <TabBar active={route === 'styleguide' ? 'settings' : route} />
+      </div>
+    </MotionConfig>
   )
 }
