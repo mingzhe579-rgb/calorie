@@ -55,7 +55,7 @@ export type Serving = { label: string; grams: number }
 export type Food = {
   id: string // 'usda:171705', 'sg:1234'
   name: string
-  source: 'usda' | 'sg' | 'off' | 'custom'
+  source: 'usda' | 'sg' | 'off' | 'custom' | 'recipe'
   per100g: Per100g
   servings: Serving[]
 }

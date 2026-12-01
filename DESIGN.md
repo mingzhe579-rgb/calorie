@@ -312,6 +312,9 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 - **Add flow:** "Add food" in a meal → search (focused on open; iOS needs a stand-in input focused inside the tap) with All / Recent → tap a food → amount → "Add to <Meal>". Three taps for a repeat, three plus typing for a new food. Result rows lead with energy for the default serving ("643 kcal · 1 plate · SG FoodID").
 - **Amount form:** quantity + serving `<select>` (or grams), "= 361 g", the meal as a single "Meal  Lunch ›" row that expands to the segmented control (always expanded when editing), and a live preview of six nutrients. Invalid amounts blank the preview rather than showing 0.
 - **Edit:** Cancel (left) and Delete in danger (right).
+- **Search tabs (M4):** All / Recent / Custom / Recipes. All lists your custom foods and recipes first, then bundled foods. Custom and Recipes open with an accent "+ New custom food" / "+ New recipe" row, and each of their rows has a trailing accent "Edit". Saving a new food or recipe from the add flow goes straight on to its amount step.
+- **Custom food form (M4):** name; serving label + weight (optional); a Per 100 g / Per serving segmented control that converts what's typed; the eight label nutrients, then "More nutrients"; empty means no data. Stored per 100 g. Save in accent, Delete food in danger text.
+- **Recipe form (M4):** name; ingredient rows (name, editable grams, a 44pt remove ×) with "+ Add ingredient" (search without the Recipes tab → amount without meal → "Add to recipe"); yield (servings, optional cooked weight) with a footnote saying which weight divides; a "One serving" preview. Recipes are computed from ingredients whenever read, never stored as numbers.
 
 ### Diary (shipped, M2)
 - **Date bar:** chevrons (44pt), swipe left/right to change day, tap the date to return to today. The date is `<Num>`.
