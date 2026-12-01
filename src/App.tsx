@@ -7,6 +7,7 @@ import { Diary } from './screens/Diary'
 import { Trends, Body } from './screens/Placeholders'
 import { Settings } from './screens/Settings'
 import { Styleguide } from './screens/Styleguide'
+import { TargetsScreen } from './screens/Targets'
 
 export default function App() {
   const route = useRoute()
@@ -24,8 +25,9 @@ export default function App() {
           {route === 'body' && <Body />}
           {route === 'settings' && <Settings />}
           {route === 'styleguide' && <Styleguide />}
+          {route === 'targets' && <TargetsScreen />}
         </main>
-        <TabBar active={route === 'styleguide' ? 'settings' : route} />
+        <TabBar active={route === 'styleguide' || route === 'targets' ? 'settings' : route} />
       </div>
     </MotionConfig>
   )

@@ -31,3 +31,13 @@ describe('dates', () => {
     expect(reportNumber('2026-12-01')).toBe('2026-335')
   })
 })
+
+import { dayTotals } from './nutrition'
+
+describe('dayTotals', () => {
+  it('reports totals with coverage', () => {
+    const t = dayTotals([{ nutrients: { 1114: 2, 1008: 100 } }, { nutrients: { 1114: null, 1008: 50 } }], [1114, 1008])
+    expect(t[1114]).toEqual({ value: 2, withData: 1, entries: 2 })
+    expect(t[1008]).toEqual({ value: 150, withData: 2, entries: 2 })
+  })
+})

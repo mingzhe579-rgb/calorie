@@ -7,7 +7,7 @@ export function Segmented<T extends string>({
 }: {
   label: string
   options: readonly { value: T; label: string }[]
-  value: T
+  value: T | undefined // undefined: nothing selected yet
   onChange: (v: T) => void
 }) {
   return (

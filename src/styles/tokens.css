@@ -15,6 +15,7 @@
   --ink-2: #5d6066; /* secondary text, units, section labels */
   --hairline: #dcdbd4; /* 1px rules, range-bar track */
   --band: #d3d0c4; /* range-bar reference band (target → upper limit) */
+  --level: #ebe9e1; /* element-tile fill; pale so text on it stays ≥4.5:1 */
   --accent: #1b5ead; /* clinical blue: anything tappable */
   --flag-low: #9a5800; /* amber L: under target */
   --flag-high: #b42318; /* red H: over the upper limit */
@@ -66,6 +67,7 @@
     --ink-2: #9a9da3;
     --hairline: #2b2d31;
     --band: #3e4248;
+    --level: #24272b;
     --accent: #6fa8f5;
     --flag-low: #e3a43b;
     --flag-high: #f2776b;
@@ -84,6 +86,7 @@
   --ink-2: #9a9da3;
   --hairline: #2b2d31;
   --band: #3e4248;
+  --level: #24272b;
   --accent: #6fa8f5;
   --flag-low: #e3a43b;
   --flag-high: #f2776b;
