@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Screen, Section } from '../components/Screen'
 import { ResultRow } from '../components/ResultRow'
+import { Num } from '../components/Num'
 
 const colours = [
   ['paper', 'Page ground'],
@@ -73,7 +74,7 @@ export function Styleguide() {
       <Section label="Sample result">
         <ResultRow name="Calcium" unit="mg" decimals={0} total={{ value: 642, withData: 3, entries: 4 }} range={{ min: 1000, max: 2500 }} final />
         <p className="pt-2 text-footnote text-ink-2">
-          Synthetic value. Band = RDA 1,000 mg to UL 2,500 mg, edges marked; tick = intake. Tap the row for target and %.
+          <Num>Synthetic value. Band = RDA 1,000 mg to UL 2,500 mg, edges marked; tick = intake. Tap the row for target and %.</Num>
         </p>
       </Section>
 

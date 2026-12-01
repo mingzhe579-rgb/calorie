@@ -3,6 +3,7 @@ import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser'
 import { BarcodeFormat, DecodeHintType } from '@zxing/library'
 import { cleanCode, validCode } from '../barcode'
 import { Section } from './Screen'
+import { Num } from './Num'
 
 const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.UPC_A, BarcodeFormat.EAN_8, BarcodeFormat.UPC_E]]])
 
@@ -64,7 +65,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
             Try the camera again
           </button>
         ) : (
-          'Hold the barcode about 15 cm away in good light. EAN-13 and UPC-A codes work.'
+          <Num>Hold the barcode about 15 cm away in good light. EAN-13 and UPC-A codes work.</Num>
         )}
       </p>
       <Section label="Or type the number">

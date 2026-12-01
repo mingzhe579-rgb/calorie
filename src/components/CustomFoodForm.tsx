@@ -4,6 +4,7 @@ import { db, type CustomFood } from '../db'
 import { fromPer100g, toPer100g } from '../custom'
 import { Section } from './Screen'
 import { Segmented } from './Segmented'
+import { Num } from './Num'
 
 // What a nutrition label usually lists; the rest sit behind "More nutrients".
 const LABEL_IDS = [1008, 1003, 1004, 1258, 1005, 2000, 1079, 1093]
@@ -131,7 +132,7 @@ export function CustomFoodForm({
             <Segmented
               label="Values are"
               options={[
-                { value: '100g', label: 'Per 100 g' },
+                { value: '100g', label: <Num>Per 100 g</Num> },
                 { value: 'serving', label: 'Per serving' },
               ]}
               value={basis}
@@ -159,6 +160,7 @@ export function CustomFoodForm({
           <button
             type="button"
             onClick={async () => {
+              if (!window.confirm(`Delete ${food.name}? Diary entries already logged keep their values.`)) return
               await db.customFoods.delete(food.id)
               onDeleted()
             }}

@@ -168,7 +168,7 @@ Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / 
 
 Shipped in M3: DRI targets and overrides (Targets screen), the Settings profile, the Summary (energy ring, out-of-range line, macro rows), the nutrient panel (Report, flagged-first, and Elements tiles), and the judgement rules below.
 
-Shipped in M5: barcode scanning inside the add-food sheet. Shipped in M6: the Body tab. Shipped in M7: the Trends tab.
+Shipped in M5: barcode scanning inside the add-food sheet. Shipped in M6: the Body tab. Shipped in M7: the Trends tab. Shipped in M8: backup and restore, persistent storage, the backup reminder, the About screen with data credits, the update prompt, and the final accessibility and polish pass. Every part of SPEC.md's UI direction is now built.
 
 ## Colors
 
@@ -231,7 +231,7 @@ The scale is the iOS Dynamic Type default ramp.
 - **Section label** (600, small caps, 0.08em tracking, ink-2): report section headers such as MACRONUTRIENTS.
 
 ### Named Rules
-**The Every-Number-Mono Rule.** Every number on screen (values, units next to values, dates, report numbers, percentages, chart tick labels, token values) is set with the `num` utility: monospace with tabular figures. No proportional digits anywhere. In a string that mixes words and numbers ("Mon, 30 Nov 2026", "Search 10,878 foods"), wrap it in `<Num>`, which sets only the digit runs in mono and leaves the words in the text face.
+**The Every-Number-Mono Rule.** (Segmented-control labels take `<Num>` too: "30 days", "Per 100 g".)  Every number on screen (values, units next to values, dates, report numbers, percentages, chart tick labels, token values) is set with the `num` utility: monospace with tabular figures. No proportional digits anywhere. In a string that mixes words and numbers ("Mon, 30 Nov 2026", "Search 10,878 foods"), wrap it in `<Num>`, which sets only the digit runs in mono and leaves the words in the text face.
 
 **The True Small Caps Rule.** Section headers use the `smallcaps` utility. On iOS Safari, detected with `@supports (-webkit-touch-callout: none)`, it renders true `font-variant-caps: all-small-caps` at 13px, because SF Pro has real small caps. Elsewhere it falls back to 12px uppercase with 0.08em tracking, because other engines synthesise small caps inconsistently. Never hand-roll small caps with `font-variant` or `text-transform` outside this utility.
 
@@ -239,7 +239,7 @@ The scale is the iOS Dynamic Type default ramp.
 
 A single column, max 36rem wide (`max-w-xl`), centred, with a 16px gutter that grows to the safe-area inset when that is larger (`max(16px, env(safe-area-inset-left/right))`). Spacing is a 4px unit; observed steps are 4, 8, 12, 16, 24, 32 and 48px. Sections are separated by 24px above the header.
 
-Rows are full-width, at least 44px tall, and separated by a hairline bottom border. A result row is a fixed five-column grid: name (flexible, truncates), value (right-aligned), unit (2rem), range bar (6.5rem), flag (1rem). Fixed columns keep values and bars aligned down the whole report.
+Rows are full-width, at least 44px tall, and separated by a hairline bottom border. A result row is a fixed five-column grid: name (flexible, truncates), value (right-aligned), unit (2rem), range bar (`clamp(4rem, 22vw, 6.5rem)`, so a 320px phone keeps the names), flag (1rem). Fixed columns keep values and bars aligned down the whole report.
 
 The tab bar is fixed to the bottom: 49px tall plus `env(safe-area-inset-bottom)`, with left and right insets. `index.html` sets `viewport-fit=cover`, so every fixed or edge-touching element must pad for safe areas itself. Screen content must clear the tab bar height plus the bottom inset.
 
@@ -347,6 +347,19 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 - **Weight:** weigh-ins as ink-2 dots, the 7-day moving average (mean of weigh-ins in the trailing 7 days) as an ink line.
 - **Energy in vs out:** in (eaten) as a solid ink line with day dots; out (BMR × activity + exercise, no goal adjustment) as a dashed ink-2 line; an averages footnote ("in 1,876 · out 2,310 · balance −434 kcal a day").
 - **Validated colour (dataviz validator):** the two series colours are ink and ink-2, greys by design under the Meaning-Only Rule. They fail the categorical lightness and chroma checks on purpose but separate clearly (ΔE 28.0 light, 25.0 dark, all modes) and pass contrast; the dashed line and the legend are the secondary encoding. Amber vs red fails colour-blind separation (ΔE 2.1 deuteranopia light, 7.5 dark), which is why every flag carries its letter and chart markers differ in shape (▼ / ▲).
+
+### Settings, data and About (shipped, M8)
+- **Data section:** "Back up now" (a JSON file of every table and a schemaVersion, handed to the iOS share sheet; a download elsewhere) and "Restore from a backup" (a hidden file input inside a link row). A footnote gives the last backup ("Last backup 3 days ago."), turning to ink with the two-week advice when one is due, and the storage state (persistent, or may be cleared).
+- **Restore confirmation:** a sheet, not a native dialog, stating what the file holds (entries, days, custom foods, recipes, body-log days, export time) and that everything on the phone will be replaced. The one filled danger button in the system ("Replace all data") sits above an accent Cancel. A file that isn't a backup is refused with the reason, inline.
+- **Backup reminder:** on the Diary, once there are 5+ entries and no backup in 14 days, a hairline row under the report line: ink text with an accent "Back up".
+- **About:** version, then a Food data section of credit rows (an accent 44pt link per source with a footnote: SG FoodID with its terms link, as its terms require; USDA FoodData Central; Open Food Facts under the ODbL), then the sources of targets and formulas, and "not medical advice".
+- **Delete confirmations:** deleting a custom food or recipe asks with the native confirm dialog (logged entries keep their values). Diary entries use Undo instead.
+
+### Update prompt (shipped, M8)
+The service worker waits for consent: an inverse ink bar at the top (under the safe area) says "A new version of nutri is ready." with Later and a bold Reload. Same anatomy as the toast.
+
+### Navigation focus (shipped, M8)
+Changing screens scrolls to the top and moves focus to the new screen's large title (focusable, no outline), so screen readers announce where they landed.
 
 ### Toast (shipped)
 Transient feedback above the tab bar: inverse (ink fill, paper text), 9px radius, 44pt, with an optional bold "Undo". Used after delete (5 s, Undo restores) and copy (Undo removes the copies), and briefly after add/save. It is the `role="status"` live region, so it is also the screen-reader announcement. It is the one inverse surface in the system.

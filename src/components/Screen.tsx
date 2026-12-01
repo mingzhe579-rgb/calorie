@@ -17,6 +17,12 @@ export function Screen({
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [collapsed, setCollapsed] = useState(false)
 
+  // A new screen starts at the top, and screen readers land on its title.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    titleRef.current?.focus({ preventScroll: true })
+  }, [title])
+
   useEffect(() => {
     const el = titleRef.current
     if (!el) return
@@ -45,7 +51,7 @@ export function Screen({
             {back.label}
           </a>
         )}
-        <h1 ref={titleRef} className={`${back ? 'pt-0' : 'pt-3'} pb-2 text-large-title font-bold tracking-[-0.01em]`}>
+        <h1 ref={titleRef} tabIndex={-1} className={`outline-none ${back ? 'pt-0' : 'pt-3'} pb-2 text-large-title font-bold tracking-[-0.01em]`}>
           {title}
         </h1>
         {children}
