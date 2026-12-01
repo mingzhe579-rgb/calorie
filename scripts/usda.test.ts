@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildUsdaFoods, pickNutrients, portionLabel, readCsv, type UsdaTables } from './usda'
+import { readCsv } from './csv'
+import { buildUsdaFoods, pickNutrients, portionLabel, type UsdaTables } from './usda'
 import { NUTRIENTS, OMEGA_3 } from '../src/nutrients'
 
 // Fixtures use the real FoodData Central CSV layout (every field quoted).

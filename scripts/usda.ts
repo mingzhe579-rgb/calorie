@@ -1,11 +1,7 @@
 // Pure parsing for USDA FoodData Central CSVs (SR Legacy + Foundation).
 // build-usda.ts does the file I/O; this module is what the tests exercise.
-import { parse } from 'csv-parse/sync'
 import { NUTRIENTS, OMEGA_3, type Food, type Per100g, type Serving } from '../src/nutrients'
-
-export type Row = Record<string, string>
-
-export const readCsv = (text: string | Buffer): Row[] => parse(text, { columns: true, skip_empty_lines: true, bom: true })
+import type { Row } from './csv'
 
 export type UsdaTables = {
   /** sr_legacy_food.csv or foundation_food.csv: the dataset's current food list. */

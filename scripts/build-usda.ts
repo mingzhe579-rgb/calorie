@@ -11,7 +11,8 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { buildUsdaFoods, readCsv, type UsdaTables } from './usda'
+import { readCsv } from './csv'
+import { buildUsdaFoods, type UsdaTables } from './usda'
 
 const RAW = 'data-raw'
 const OUT = 'public/data/usda.json'

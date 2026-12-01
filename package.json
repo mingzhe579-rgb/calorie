@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "icons": "node scripts/build-icons.mjs",
     "data:usda": "tsx scripts/build-usda.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "data:sg": "tsx scripts/build-sgfoodid.ts"
   },
   "dependencies": {
     "lucide-react": "^1.85.0",
