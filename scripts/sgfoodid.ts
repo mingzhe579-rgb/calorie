@@ -68,7 +68,9 @@ export function parsePortions(text: string, ediblePct: number): Serving[] {
     const amount = Number(m[2])
     const grams = round((amount * ediblePct) / 100)
     if (!(grams > 0)) return []
-    return [{ label: m[3].toLowerCase() === 'ml' ? `${label} (${amount} ml)` : label, grams }]
+    // Add the volume to drink labels unless the label already states it: '1 glass (250ml)'.
+    const statesVolume = new RegExp(`\\b${amount}\\s*ml\\b`, 'i').test(label)
+    return [{ label: m[3].toLowerCase() === 'ml' && !statesVolume ? `${label} (${amount} ml)` : label, grams }]
   })
 }
 

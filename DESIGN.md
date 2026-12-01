@@ -12,6 +12,7 @@ colors:
   accent: "#1b5ead"
   flag-low: "#9a5800"
   flag-high: "#b42318"
+  danger: "#b42318"
   paper-dark: "#0e0f11"
   paper-2-dark: "#1a1c1f"
   paper-raised-dark: "#2c2e33"
@@ -22,6 +23,7 @@ colors:
   accent-dark: "#6fa8f5"
   flag-low-dark: "#e3a43b"
   flag-high-dark: "#f2776b"
+  danger-dark: "#f2776b"
 typography:
   display:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
@@ -156,11 +158,13 @@ Tokens live in `src/styles/tokens.css` (light, dark, and `[data-theme]` override
 - Small-caps section headers over a hairline rule.
 - Native iOS behaviour: large titles, safe areas, 44pt targets, 0.97 press, sheets, springs.
 
-### Status of the system (M0)
+### Status of the system (M2)
+
+Shipped in M2: the Diary (energy-first report header, swipeable date bar, meal sections, swipe-to-delete rows with Motion layout animation, copy a past meal to today), Vaul bottom sheets for add-food and edit, the amount form, the undo toast, filled input fields, the collapsing large title, and the `Num` helper.
 
 Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / `smallcaps` / `pressable` utilities, base styles (selection, caret, focus ring, 16px+ inputs, reduced motion), tab bar with safe-area padding, Screen with large title and optional 44pt back row, Section header, ResultRow + RangeBar + flag logic, the Appearance segmented control (System / Light / Dark), the styleguide route, `viewport-fit=cover` and Apple web-app metas, theme-color sync, and the app icon.
 
-Specified by SPEC.md but not yet built (later milestones must build them to this system): Vaul bottom sheets, Motion springs, collapsing large titles (M2), swipe gestures (M2), the lab-report header on the Diary (M2), the "no data" display and coverage notes (M3), the periodic-table tile view (M3), Trends charts (M7).
+Specified by SPEC.md but not yet built (later milestones must build them to this system): reference ranges and L/H flags on the Diary, nutrient panel and coverage notes (M3), the periodic-table tile view (M3), the barcode sheet (M5), Trends charts (M7).
 
 ## Colors
 
@@ -174,6 +178,9 @@ Contrast against paper, measured: light ink 17.0:1, ink-2 6.0:1, accent 6.2:1, f
 ### Secondary
 - **Specimen Amber** (flag-low): the L flag and the intake tick when a value is under target (below RDA/AI).
 - **Report Red** (flag-high): the H flag and the intake tick when a value is over the upper limit (UL).
+
+### Destructive
+- **Delete Red** (danger): destructive actions only (the swipe Delete, the edit sheet's Delete). It shares flag-high's value on purpose, iOS's red, but is a separate token so the two meanings can diverge. Never use it for a state.
 
 ### Neutral
 - **Report Paper** (paper): page ground, tab bar ground, sheet ground.
@@ -212,7 +219,7 @@ The scale is the iOS Dynamic Type default ramp.
 - **Section label** (600, small caps, 0.08em tracking, ink-2): report section headers such as MACRONUTRIENTS.
 
 ### Named Rules
-**The Every-Number-Mono Rule.** Every number on screen (values, units next to values, dates, report numbers, percentages, chart tick labels, token values) is set with the `num` utility: monospace with tabular figures. No proportional digits anywhere.
+**The Every-Number-Mono Rule.** Every number on screen (values, units next to values, dates, report numbers, percentages, chart tick labels, token values) is set with the `num` utility: monospace with tabular figures. No proportional digits anywhere. In a string that mixes words and numbers ("Mon, 30 Nov 2026", "Search 10,878 foods"), wrap it in `<Num>`, which sets only the digit runs in mono and leaves the words in the text face.
 
 **The True Small Caps Rule.** Section headers use the `smallcaps` utility. On iOS Safari, detected with `@supports (-webkit-touch-callout: none)`, it renders true `font-variant-caps: all-small-caps` at 13px, because SF Pro has real small caps. Elsewhere it falls back to 12px uppercase with 0.08em tracking, because other engines synthesise small caps inconsistently. Never hand-roll small caps with `font-variant` or `text-transform` outside this utility.
 
@@ -274,16 +281,32 @@ The iOS control for mutually exclusive choices (Appearance now; the Trends range
 ### Link Row (shipped)
 A full-width 44pt row, body text in accent, hairline bottom border, with a 20px chevron in ink-2 on the right. `pressable`.
 
-### Inputs (base styles shipped; fields specified)
-Every input, textarea and select renders at 16px or larger so iOS does not zoom on focus. The caret is accent. No field component exists yet; when built, it follows the hairline language (no boxed card) and these base rules.
+### Inputs (shipped)
+Every input, textarea and select renders at 16px or larger so iOS does not zoom on focus. The caret is accent. Two field styles:
+- **Filled control field:** search, quantity and the serving `<select>` are iOS-style filled fields: paper-2 fill, 9px radius, 44pt, no border. They are controls, so radius is allowed; they sit inside a hairline-ruled section, never in a card.
+- **Inline row field:** settings-style fields (Name) are a 44pt hairline row with the label left and a borderless right-aligned input; placeholder in ink-2 ("Not set").
+Native `<select>` is used for serving pickers so iOS shows its own wheel.
 
 ### Press, Focus and Motion (shipped)
 - **Press:** `pressable` scales to 0.97 on `:active` over 120ms with `cubic-bezier(0.2, 0, 0, 1)` and removes the tap highlight. Apply it to every tappable row, link and tab.
 - **Focus:** 2px accent outline, 2px offset, on `:focus-visible`.
 - **Reduced motion:** under `prefers-reduced-motion: reduce`, all transitions and animations collapse to 0.01ms. Motion springs (M2, M3) must check the same preference and jump to the end state.
 
-### Bottom Sheets (specified, M2)
-Vaul sheets for add-food, amount and barcode. Paper ground, 14px top corners, drag-to-dismiss, and the background scales back behind the sheet as on iOS. Content inside follows the same hairline and small-caps rules.
+### Bottom Sheets (shipped)
+Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground, 14px top corners, a hairline-colour grab handle, the scrim token behind, drag-to-dismiss, and the app (`[vaul-drawer-wrapper]`) scales back behind the sheet as on iOS. Content follows the hairline and small-caps rules. Sheet height 94dvh with its own scroll area and a sticky footer padded for the home indicator.
+- **Add flow:** "Add food" in a meal → search (focused on open; iOS needs a stand-in input focused inside the tap) with All / Recent → tap a food → amount → "Add to <Meal>". Three taps for a repeat, three plus typing for a new food. Result rows lead with energy for the default serving ("643 kcal · 1 plate · SG FoodID").
+- **Amount form:** quantity + serving `<select>` (or grams), "= 361 g", the meal as a single "Meal  Lunch ›" row that expands to the segmented control (always expanded when editing), and a live preview of six nutrients. Invalid amounts blank the preview rather than showing 0.
+- **Edit:** Cancel (left) and Delete in danger (right).
+
+### Diary (shipped, M2)
+- **Date bar:** chevrons (44pt), swipe left/right to change day, tap the date to return to today. The date is `<Num>`.
+- **Report header:** the result first: "Energy" with the day total in title-size mono, then one footnote line: "Report 2026-335 · Specimen: daily intake · Last logged 09:42 · <name if set>". A coverage note appears when some entries lack energy data.
+- **Meal sections:** small-caps meal name with the kcal subtotal in subhead mono; rows of food name, amount footnote in mono ("1 plate · 361 g"), and kcal right-aligned; an accent "+ Add food" row; on past days, "Copy to today", which turns into a disabled "Copied to today" once today holds the same entries.
+- **Rows:** tap to edit; swipe left to reveal an 88px danger Delete; swipe past 200px or flick to delete. Rows enter and leave with Motion layout animation (off under reduced motion).
+- **Collapsed bar:** on days other than today it reads "Diary · Mon, 30 Nov", so the day is never lost on scroll.
+
+### Toast (shipped)
+Transient feedback above the tab bar: inverse (ink fill, paper text), 9px radius, 44pt, with an optional bold "Undo". Used after delete (5 s, Undo restores) and copy (Undo removes the copies), and briefly after add/save. It is the `role="status"` live region, so it is also the screen-reader announcement. It is the one inverse surface in the system.
 
 ### Energy Ring and Summary (specified, M3/M6)
 SPEC.md asks for a "summary card (energy ring, macro bars)". Build it inside the report language: a ruled section with a small-caps header, not a card; the ring is a hairline-weight track with an ink arc and a `num` value, taking flag colour only when out of range. The direction contract refuses rings as a category default, so this is the one ring the system allows.

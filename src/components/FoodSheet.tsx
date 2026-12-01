@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, Search } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Food } from '../nutrients'
@@ -8,6 +8,7 @@ import { scaleNutrients } from '../nutrition'
 import { Segmented } from './Segmented'
 import { Sheet } from './Sheet'
 import { AmountForm, fmt, type AmountValue } from './AmountForm'
+import { Num } from './Num'
 
 type FoodDb = Awaited<ReturnType<typeof loadFoods>>
 
@@ -36,19 +37,17 @@ function useRecent(foods: FoodDb | undefined) {
 }
 
 function FoodRow({ food, onPick }: { food: Food; onPick: () => void }) {
-  const kcal = food.per100g[1008]
+  // Energy for the default serving, which is how hawker food is thought of ('643 kcal · 1 plate').
+  const per100 = food.per100g[1008]
+  const serving = food.servings[0] ?? { label: '100 g', grams: 100 }
+  const kcal = per100 == null ? null : (per100 * serving.grams) / 100
   return (
     <li>
       <button type="button" onClick={onPick} className="pressable flex min-h-tap w-full flex-col items-start border-b border-hairline py-2 text-left">
         <span className="line-clamp-2 text-body">{food.name}</span>
         <span className="text-footnote text-ink-2">
-          {SOURCE_LABEL[food.source]} ·{' '}
-          {kcal == null ? 'no energy data' : <span className="num">{fmt(kcal, 0)} kcal/100 g</span>}
-          {food.servings[0] && (
-            <>
-              {' '}· {food.servings[0].label}
-            </>
-          )}
+          {kcal == null ? 'no energy data' : <span className="num">{fmt(kcal, 0)} kcal</span>} · <Num>{serving.label}</Num> ·{' '}
+          {SOURCE_LABEL[food.source]}
         </span>
       </button>
     </li>
@@ -61,6 +60,10 @@ function SearchStep({ meal, onPick }: { meal: Meal; onPick: (f: Food) => void })
   const foods = useFoodDb()
   const recent = useRecent(foods.db)
   const [query, setQuery] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+  // Focus search as the sheet opens. Diary also focuses a stand-in input inside the
+  // tap itself, because iOS only raises the keyboard for focus within a user gesture.
+  useEffect(() => inputRef.current?.focus({ preventScroll: true }), [])
   const [tab, setTab] = useState<Tab | null>(null)
   const active: Tab = tab ?? (recent?.length ? 'recent' : 'all')
 
@@ -81,6 +84,7 @@ function SearchStep({ meal, onPick }: { meal: Meal; onPick: (f: Food) => void })
           <Search size={18} strokeWidth={1.75} className="shrink-0 text-ink-2" aria-hidden />
           <span className="sr-only">Search foods</span>
           <input
+            ref={inputRef}
             type="search"
             enterKeyHint="search"
             autoComplete="off"
@@ -127,8 +131,8 @@ function SearchStep({ meal, onPick }: { meal: Meal; onPick: (f: Food) => void })
                 ? 'No recent food matches.'
                 : 'Foods you log appear here.'
               : query
-                ? `No foods match “${query.trim()}”.`
-                : `Search ${foods.db.byId.size.toLocaleString('en-SG')} foods from USDA and SG FoodID.`}
+                ? `No foods match “${query.trim()}”. Try fewer or shorter words, e.g. “chicken rice”.`
+                : <Num>{`Search ${foods.db.byId.size.toLocaleString('en-SG')} foods from USDA and SG FoodID.`}</Num>}
           </p>
         )}
       </div>
@@ -142,7 +146,17 @@ export type SheetState =
   | null
 
 /** Add-food (search → amount) and edit-entry sheet. */
-export function FoodSheet({ state, onClose }: { state: SheetState; onClose: () => void }) {
+export function FoodSheet({
+  state,
+  onClose,
+  onSaved,
+  onDelete,
+}: {
+  state: SheetState
+  onClose: () => void
+  onSaved: (message: string) => void
+  onDelete: (entry: DiaryEntry) => void
+}) {
   const [picked, setPicked] = useState<Food | null>(null)
   const [editFood, setEditFood] = useState<Food | null>(null)
   const open = state !== null
@@ -172,6 +186,7 @@ export function FoodSheet({ state, onClose }: { state: SheetState; onClose: () =
     const nutrients = scaleNutrients(food.per100g, v.grams)
     if (state?.mode === 'edit') {
       await db.diary.update(state.entry.id!, { meal: v.meal, quantity: v.quantity, serving: v.serving, grams: v.grams, nutrients })
+      onSaved(`Saved ${food.name}`)
     } else if (state?.mode === 'add') {
       await db.diary.add({
         date: state.date,
@@ -184,6 +199,7 @@ export function FoodSheet({ state, onClose }: { state: SheetState; onClose: () =
         nutrients,
         loggedAt: Date.now(),
       })
+      onSaved(`Added ${food.name} to ${MEAL_LABEL[v.meal]}`)
     }
     onClose()
   }
@@ -214,8 +230,8 @@ export function FoodSheet({ state, onClose }: { state: SheetState; onClose: () =
             </button>
             <button
               type="button"
-              onClick={async () => {
-                await db.diary.delete(state.entry.id!)
+              onClick={() => {
+                onDelete(state.entry)
                 onClose()
               }}
               className="pressable -mr-1 min-h-tap px-1 text-body text-danger"
@@ -227,6 +243,7 @@ export function FoodSheet({ state, onClose }: { state: SheetState; onClose: () =
             <AmountForm
               food={editFood}
               initial={{ meal: state.entry.meal, quantity: state.entry.quantity, serving: state.entry.serving }}
+              mealPicker="segments"
               submitLabel={() => 'Save'}
               onSubmit={(v) => save(editFood, v)}
             />

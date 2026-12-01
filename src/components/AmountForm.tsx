@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import type { Food, Serving } from '../nutrients'
 import { MEALS, MEAL_LABEL, type Meal } from '../db'
 import { scaleNutrients } from '../nutrition'
@@ -29,11 +30,14 @@ export const fmtGrams = (g: number) => fmt(g, Math.round(g * 10) % 10 ? 1 : 0)
 export function AmountForm({
   food,
   initial,
+  mealPicker = 'line',
   submitLabel,
   onSubmit,
 }: {
   food: Food
   initial: { meal: Meal; quantity?: number; serving?: Serving | null }
+  /** 'line': the meal was chosen by the entry point, so show it as one row that expands. */
+  mealPicker?: 'line' | 'segments'
   submitLabel: (meal: Meal) => string
   onSubmit: (v: AmountValue) => void
 }) {
@@ -47,6 +51,7 @@ export function AmountForm({
   const [servingIndex, setServingIndex] = useState(startIndex)
   const [qtyText, setQtyText] = useState(String(initial.quantity ?? (startIndex === GRAMS ? 100 : 1)))
   const [meal, setMeal] = useState<Meal>(initial.meal)
+  const [showMeals, setShowMeals] = useState(mealPicker === 'segments')
 
   const quantity = Number(qtyText.replace(',', '.'))
   const valid = Number.isFinite(quantity) && quantity > 0
@@ -86,6 +91,7 @@ export function AmountForm({
               onChange={(e) => setQtyText(e.target.value)}
               onFocus={(e) => e.target.select()}
               aria-invalid={!valid}
+              aria-describedby={`${ids}-grams`}
               className="num min-h-tap w-24 rounded-md bg-paper-2 px-3 text-right text-body outline-none focus-visible:outline-2"
             />
             <label htmlFor={`${ids}-unit`} className="sr-only">
@@ -105,22 +111,38 @@ export function AmountForm({
               <option value={GRAMS}>grams</option>
             </select>
           </div>
-          <p className="num py-2 text-footnote text-ink-2">{valid ? `= ${fmtGrams(grams)} g` : 'Enter an amount above 0'}</p>
+          <p id={`${ids}-grams`} className="py-2 text-footnote text-ink-2">
+            {valid ? <span className="num">= {fmtGrams(grams)} g</span> : 'Enter an amount above 0'}
+          </p>
         </Section>
 
-        <Section label="Meal">
-          <div className="mt-3">
-            <Segmented label="Meal" options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} value={meal} onChange={setMeal} />
-          </div>
-        </Section>
+        {showMeals ? (
+          <Section label="Meal">
+            <div className="mt-3">
+              <Segmented label="Meal" options={MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))} value={meal} onChange={setMeal} />
+            </div>
+          </Section>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowMeals(true)}
+            className="pressable flex min-h-tap w-full items-center justify-between border-b border-hairline text-left"
+          >
+            <span className="text-body">Meal</span>
+            <span className="flex items-center gap-0.5 text-body text-accent">
+              {MEAL_LABEL[meal]}
+              <ChevronRight size={20} strokeWidth={1.5} className="text-ink-2" aria-hidden />
+            </span>
+          </button>
+        )}
 
         <Section label="This amount">
           {PREVIEW.map((n) => {
-            const v = preview[n.id]
+            const v = valid ? preview[n.id] : undefined
             return (
               <div key={n.id} className="flex min-h-tap items-center justify-between border-b border-hairline">
                 <span className="text-body">{n.name}</span>
-                {v == null ? (
+                {v === undefined ? null : v === null ? (
                   <span className="text-footnote text-ink-2">no data</span>
                 ) : (
                   <span>

@@ -3,7 +3,17 @@ import { ChevronLeft } from 'lucide-react'
 
 // A screen with an iOS large title that collapses into a top bar on scroll.
 // `back` renders a 44pt nav row above the title, where iOS puts the back button.
-export function Screen({ title, back, children }: { title: string; back?: { href: string; label: string }; children: ReactNode }) {
+export function Screen({
+  title,
+  collapsedTitle,
+  back,
+  children,
+}: {
+  title: string
+  collapsedTitle?: ReactNode // shown in the top bar once the large title scrolls away
+  back?: { href: string; label: string }
+  children: ReactNode
+}) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [collapsed, setCollapsed] = useState(false)
 
@@ -25,7 +35,7 @@ export function Screen({ title, back, children }: { title: string; back?: { href
         }`}
       >
         <p className="flex h-11 items-center justify-center px-16 text-headline font-semibold">
-          <span className="truncate">{title}</span>
+          <span className="truncate">{collapsedTitle ?? title}</span>
         </p>
       </div>
       <div className="mx-auto max-w-xl px-gutter pl-[max(var(--gutter),env(safe-area-inset-left))] pr-[max(var(--gutter),env(safe-area-inset-right))]">

@@ -4,44 +4,216 @@
   "title": "Design System: nutri",
   "extensions": {
     "colorMeta": {
-      "accent": { "role": "primary", "displayName": "Clinical Blue", "canonical": "#1b5ead", "dark": "#6fa8f5", "tonalRamp": ["#0b2440", "#123a6b", "#1b5ead", "#3a78c4", "#6fa8f5", "#9cc4f8", "#c9defb", "#eaf2fd"] },
-      "flag-low": { "role": "secondary", "displayName": "Specimen Amber", "canonical": "#9a5800", "dark": "#e3a43b", "tonalRamp": ["#3a2200", "#653b00", "#9a5800", "#c27a12", "#e3a43b", "#efc47e", "#f7e0b8", "#fcf3e4"] },
-      "flag-high": { "role": "secondary", "displayName": "Report Red", "canonical": "#b42318", "dark": "#f2776b", "tonalRamp": ["#430d09", "#7a1810", "#b42318", "#d94d40", "#f2776b", "#f7a59d", "#fbd1cc", "#fdeeec"] },
-      "paper": { "role": "neutral", "displayName": "Report Paper", "canonical": "#fafaf7", "dark": "#0e0f11" },
-      "paper-2": { "role": "neutral", "displayName": "Pressed Paper", "canonical": "#f0efe9", "dark": "#1a1c1f" },
-      "paper-raised": { "role": "neutral", "displayName": "Raised Paper", "canonical": "#ffffff", "dark": "#2c2e33" },
-      "ink": { "role": "neutral", "displayName": "Report Ink", "canonical": "#16181b", "dark": "#ecedee", "tonalRamp": ["#16181b", "#2b2e33", "#44474d", "#5d6066", "#83868b", "#aeb0b4", "#d6d7d9", "#f1f1f2"] },
-      "ink-2": { "role": "neutral", "displayName": "Faded Ink", "canonical": "#5d6066", "dark": "#9a9da3" },
-      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#dcdbd4", "dark": "#2b2d31" },
-      "band": { "role": "neutral", "displayName": "Reference Band", "canonical": "#d3d0c4", "dark": "#3e4248" }
+      "accent": {
+        "role": "primary",
+        "displayName": "Clinical Blue",
+        "canonical": "#1b5ead",
+        "dark": "#6fa8f5",
+        "tonalRamp": [
+          "#0b2440",
+          "#123a6b",
+          "#1b5ead",
+          "#3a78c4",
+          "#6fa8f5",
+          "#9cc4f8",
+          "#c9defb",
+          "#eaf2fd"
+        ]
+      },
+      "flag-low": {
+        "role": "secondary",
+        "displayName": "Specimen Amber",
+        "canonical": "#9a5800",
+        "dark": "#e3a43b",
+        "tonalRamp": [
+          "#3a2200",
+          "#653b00",
+          "#9a5800",
+          "#c27a12",
+          "#e3a43b",
+          "#efc47e",
+          "#f7e0b8",
+          "#fcf3e4"
+        ]
+      },
+      "flag-high": {
+        "role": "secondary",
+        "displayName": "Report Red",
+        "canonical": "#b42318",
+        "dark": "#f2776b",
+        "tonalRamp": [
+          "#430d09",
+          "#7a1810",
+          "#b42318",
+          "#d94d40",
+          "#f2776b",
+          "#f7a59d",
+          "#fbd1cc",
+          "#fdeeec"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Report Paper",
+        "canonical": "#fafaf7",
+        "dark": "#0e0f11"
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Pressed Paper",
+        "canonical": "#f0efe9",
+        "dark": "#1a1c1f"
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "canonical": "#ffffff",
+        "dark": "#2c2e33"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Report Ink",
+        "canonical": "#16181b",
+        "dark": "#ecedee",
+        "tonalRamp": [
+          "#16181b",
+          "#2b2e33",
+          "#44474d",
+          "#5d6066",
+          "#83868b",
+          "#aeb0b4",
+          "#d6d7d9",
+          "#f1f1f2"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Faded Ink",
+        "canonical": "#5d6066",
+        "dark": "#9a9da3"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dcdbd4",
+        "dark": "#2b2d31"
+      },
+      "band": {
+        "role": "neutral",
+        "displayName": "Reference Band",
+        "canonical": "#d3d0c4",
+        "dark": "#3e4248"
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Delete Red",
+        "canonical": "#b42318",
+        "dark": "#f2776b",
+        "tonalRamp": [
+          "#430d09",
+          "#7a1810",
+          "#b42318",
+          "#d94d40",
+          "#f2776b",
+          "#f7a59d",
+          "#fbd1cc",
+          "#fdeeec"
+        ]
+      }
     },
     "contrastVsPaper": {
-      "light": { "ink": 17.0, "ink-2": 6.0, "accent": 6.2, "flag-low": 5.3, "flag-high": 6.3, "band": "below 3:1; boundary carried by 1px ink-2 edge marks" },
-      "dark": { "ink": 16.4, "ink-2": 7.1, "accent": 7.9, "flag-low": 8.8, "flag-high": 7.0 }
+      "light": {
+        "ink": 17.0,
+        "ink-2": 6.0,
+        "accent": 6.2,
+        "flag-low": 5.3,
+        "flag-high": 6.3,
+        "band": "below 3:1; boundary carried by 1px ink-2 edge marks"
+      },
+      "dark": {
+        "ink": 16.4,
+        "ink-2": 7.1,
+        "accent": 7.9,
+        "flag-low": 8.8,
+        "flag-high": 7.0
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Large Title", "purpose": "One per screen, the screen name. Collapses into the top bar on scroll (M2, not yet built)." },
-      "title": { "displayName": "Title", "purpose": "Report-level headings such as the Diary report header." },
-      "headline": { "displayName": "Headline", "purpose": "Emphasised row titles, e.g. a food name." },
-      "body": { "displayName": "Body", "purpose": "Row names, values, link rows." },
-      "subhead": { "displayName": "Subhead", "purpose": "Secondary lines, segment labels, the flag letter (bold)." },
-      "footnote": { "displayName": "Footnote", "purpose": "Units, dates, coverage notes, in ink-2." },
-      "caption": { "displayName": "Caption", "purpose": "Tab-bar labels." },
-      "label": { "displayName": "Section Label (fallback)", "purpose": "Tracked 12px uppercase section headers on non-iOS engines." },
-      "label-ios": { "displayName": "Section Label (iOS)", "purpose": "True all-small-caps at 13px on iOS Safari, via @supports (-webkit-touch-callout: none)." },
-      "numeric": { "displayName": "Numeric", "purpose": "Every number: ui-monospace with tabular-nums." }
+      "display": {
+        "displayName": "Large Title",
+        "purpose": "One per screen, the screen name. Collapses into the top bar on scroll (M2, not yet built)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Report-level headings such as the Diary report header."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Emphasised row titles, e.g. a food name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Row names, values, link rows."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "Secondary lines, segment labels, the flag letter (bold)."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Units, dates, coverage notes, in ink-2."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Tab-bar labels."
+      },
+      "label": {
+        "displayName": "Section Label (fallback)",
+        "purpose": "Tracked 12px uppercase section headers on non-iOS engines."
+      },
+      "label-ios": {
+        "displayName": "Section Label (iOS)",
+        "purpose": "True all-small-caps at 13px on iOS Safari, via @supports (-webkit-touch-callout: none)."
+      },
+      "numeric": {
+        "displayName": "Numeric",
+        "purpose": "Every number: ui-monospace with tabular-nums."
+      }
     },
     "shadows": [
-      { "name": "shadow-raised", "value": "var(--shadow-raised)", "purpose": "Selected segment of the iOS segmented control only. The only shadow in the system." }
+      {
+        "name": "shadow-raised",
+        "value": "var(--shadow-raised)",
+        "purpose": "Selected segment of the iOS segmented control only. The only shadow in the system."
+      }
     ],
     "motion": [
-      { "name": "press", "value": "transform 120ms cubic-bezier(0.2, 0, 0, 1); scale(0.97) on :active", "purpose": "Press feedback on every tappable element, standing in for haptics. Shipped." },
-      { "name": "reduced-motion", "value": "transition/animation-duration 0.01ms under prefers-reduced-motion: reduce", "purpose": "Global collapse of motion. Shipped." },
-      { "name": "spring", "value": "Motion spring (parameters to be set in M2/M3)", "purpose": "Range ticks, tile fills, diary row layout. Specified, not yet built; must honour reduced motion." },
-      { "name": "sheet", "value": "Vaul drag-to-dismiss with background scale", "purpose": "Add-food, amount and barcode sheets. Specified, not yet built." }
+      {
+        "name": "press",
+        "value": "transform 120ms cubic-bezier(0.2, 0, 0, 1); scale(0.97) on :active",
+        "purpose": "Press feedback on every tappable element, standing in for haptics. Shipped."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition/animation-duration 0.01ms under prefers-reduced-motion: reduce",
+        "purpose": "Global collapse of motion. Shipped."
+      },
+      {
+        "name": "spring",
+        "value": "Motion spring (parameters to be set in M2/M3)",
+        "purpose": "Range ticks, tile fills, diary row layout. Specified, not yet built; must honour reduced motion."
+      },
+      {
+        "name": "sheet",
+        "value": "Vaul drag-to-dismiss with background scale",
+        "purpose": "Add-food, amount and barcode sheets. Specified, not yet built."
+      }
     ],
     "breakpoints": [
-      { "name": "column-max", "value": "36rem" }
+      {
+        "name": "column-max",
+        "value": "36rem"
+      }
     ],
     "layout": {
       "gutter": "max(16px, env(safe-area-inset-left/right))",
@@ -118,14 +290,46 @@
       "Native iOS behaviour: large titles, safe areas, 44pt targets, 0.97 press, sheets, springs."
     ],
     "rules": [
-      { "name": "The Meaning-Only Rule", "body": "Colour appears only where it carries meaning. In-range values stay plain ink. Accent means tappable; amber means under target; red means over the upper limit. No decorative colour, no gradients, no tinted backgrounds for sections.", "section": "colors" },
-      { "name": "The Tokens-Only Rule", "body": "Screens use token utilities, never raw hex, rgb or named colours. The only hex outside tokens.css is where a token cannot reach: the theme-color metas in index.html, their mirror in src/theme.ts, and the app icon artwork. Those must be updated together with --paper.", "section": "colors" },
-      { "name": "The Flag Pairing Rule", "body": "A flag colour never appears without its letter (L or H) and a screen-reader status. Colour alone never carries a state.", "section": "colors" },
-      { "name": "The Every-Number-Mono Rule", "body": "Every number on screen is set with the num utility: monospace with tabular figures. No proportional digits anywhere.", "section": "typography" },
-      { "name": "The True Small Caps Rule", "body": "Section headers use the smallcaps utility: true all-small-caps at 13px on iOS Safari via @supports (-webkit-touch-callout: none); 12px uppercase with 0.08em tracking elsewhere, because other engines synthesise small caps inconsistently.", "section": "typography" },
-      { "name": "The 44pt Rule", "body": "Every tappable element has a hit area of at least 44 x 44px.", "section": "layout" },
-      { "name": "The Safe-Area Rule", "body": "Anything fixed to an edge pads with the matching env(safe-area-inset-*).", "section": "layout" },
-      { "name": "The Hairline-Not-Card Rule", "body": "Group content with a small-caps header and 1px hairline rules. Never wrap content in a card, a shadowed box or a tinted panel.", "section": "elevation" }
+      {
+        "name": "The Meaning-Only Rule",
+        "body": "Colour appears only where it carries meaning. In-range values stay plain ink. Accent means tappable; amber means under target; red means over the upper limit. No decorative colour, no gradients, no tinted backgrounds for sections.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tokens-Only Rule",
+        "body": "Screens use token utilities, never raw hex, rgb or named colours. The only hex outside tokens.css is where a token cannot reach: the theme-color metas in index.html, their mirror in src/theme.ts, and the app icon artwork. Those must be updated together with --paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flag Pairing Rule",
+        "body": "A flag colour never appears without its letter (L or H) and a screen-reader status. Colour alone never carries a state.",
+        "section": "colors"
+      },
+      {
+        "name": "The Every-Number-Mono Rule",
+        "body": "Every number on screen is set with the num utility: monospace with tabular figures. No proportional digits anywhere.",
+        "section": "typography"
+      },
+      {
+        "name": "The True Small Caps Rule",
+        "body": "Section headers use the smallcaps utility: true all-small-caps at 13px on iOS Safari via @supports (-webkit-touch-callout: none); 12px uppercase with 0.08em tracking elsewhere, because other engines synthesise small caps inconsistently.",
+        "section": "typography"
+      },
+      {
+        "name": "The 44pt Rule",
+        "body": "Every tappable element has a hit area of at least 44 x 44px.",
+        "section": "layout"
+      },
+      {
+        "name": "The Safe-Area Rule",
+        "body": "Anything fixed to an edge pads with the matching env(safe-area-inset-*).",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline-Not-Card Rule",
+        "body": "Group content with a small-caps header and 1px hairline rules. Never wrap content in a card, a shadowed box or a tinted panel.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do use token utilities only; add a new colour to tokens.css (light and dark) before using it.",

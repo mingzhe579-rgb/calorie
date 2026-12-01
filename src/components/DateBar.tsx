@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { addDays, formatDay, today } from '../date'
+import { Num } from './Num'
 
 /** Day navigation: chevrons, swipe left/right, tap the date to jump to today. */
 export function DateBar({ date, onChange }: { date: string; onChange: (d: string) => void }) {
@@ -30,7 +31,9 @@ export function DateBar({ date, onChange }: { date: string; onChange: (d: string
         aria-label={isToday ? undefined : 'Go to today'}
         className="pressable min-h-tap flex-1 text-center disabled:active:scale-100"
       >
-        <span className="num text-body">{formatDay(date)}</span>
+        <span className="text-body">
+          <Num>{formatDay(date)}</Num>
+        </span>
         <span className={`block text-footnote ${isToday ? 'text-ink-2' : 'text-accent'}`}>{isToday ? 'Today' : 'Go to today'}</span>
       </button>
       <button type="button" onClick={() => step(1)} aria-label="Next day" className="pressable -mr-2 grid size-11 place-items-center text-accent">
