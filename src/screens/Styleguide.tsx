@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Screen, Section } from '../components/Screen'
-import { ResultRow } from '../components/ResultRow'
+import { AnalyteRow } from '../components/LabReport'
+import { RangeBar } from '../components/RangeBar'
 import { Num } from '../components/Num'
 
 const colours = [
@@ -72,10 +73,16 @@ export function Styleguide() {
     <Screen title="Styleguide" back={{ href: '#/settings', label: 'Settings' }}>
 
       <Section label="Sample result">
-        <ResultRow name="Calcium" unit="mg" decimals={0} total={{ value: 642, withData: 3, entries: 4 }} range={{ min: 1000, max: 2500 }} final />
+        <AnalyteRow id={1087} total={{ value: 642, withData: 4, entries: 4 }} range={{ min: 1000, max: 2500 }} />
+        <AnalyteRow id={1089} total={{ value: 12.4, withData: 4, entries: 4 }} range={{ min: 8, max: 45 }} />
+        <AnalyteRow id={1004} total={{ value: 61.2, withData: 4, entries: 4 }} range={{ min: 50, max: 88 }} parent />
+        <AnalyteRow id={1258} total={{ value: 18.3, withData: 3, entries: 4 }} range={{ max: 25 }} child />
         <p className="pt-2 text-footnote text-ink-2">
-          <Num>Synthetic value. Band = RDA 1,000 mg to UL 2,500 mg, edges marked; tick = intake. Tap the row for target and %.</Num>
+          <Num>Synthetic values. Lab-report rows: calcium out of range (asterisk, bold underlined result), iron in range, a parent with an indented sub-item showing ND. Range bars (Trends):</Num>
         </p>
+        <div className="w-32 py-2">
+          <RangeBar value={642} range={{ min: 1000, max: 2500 }} flag="L" />
+        </div>
       </Section>
 
       <Section label="Colour · light / dark">

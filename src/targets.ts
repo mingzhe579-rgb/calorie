@@ -4,7 +4,9 @@
 // Upper limits are applied only where the DRI UL covers total intake from food.
 // The ULs for vitamin A (preformed retinol), folate (folic acid), magnesium, niacin
 // and vitamin E cover supplements/fortificants only, so food totals are not flagged
-// against them. Sodium uses the CDRR (2,300 mg) as its upper limit.
+// against them. Limits for sodium, saturated fat, sugars and cholesterol follow
+// Singapore's Health Promotion Board: sodium < 2,000 mg, saturated fat and sugars
+// < 10% of energy, cholesterol < 300 mg.
 import type { NutrientId } from './nutrients'
 import { OMEGA_3 } from './nutrients'
 
@@ -85,7 +87,8 @@ export function driTargets(sex: Sex, age: number): Targets {
     1005: { min: 130 }, // carbohydrate RDA
     1079: { min: m ? by([[50, 38], [Infinity, 30]]) : by([[50, 25], [Infinity, 21]]) }, // fibre AI
     [OMEGA_3]: { min: m ? 1.6 : 1.1 }, // ALA AI
-    1093: { min: 1500, max: 2300 }, // sodium AI, CDRR
+    1093: { max: 2000 }, // sodium: HPB limit
+    1253: { max: 300 }, // cholesterol: HPB limit
     1092: { min: m ? 3400 : 2600 }, // potassium AI (2019)
     1087: {
       min: m ? by([[70, 1000], [Infinity, 1200]]) : by([[50, 1000], [Infinity, 1200]]),
@@ -126,7 +129,8 @@ export function targetsFor(p: Profile, now = new Date(), day: { weightKg?: numbe
   }
   if (energy !== null) {
     ranges[1004] = { min: Math.round((0.2 * energy) / 9), max: Math.round((0.35 * energy) / 9) } // fat AMDR 20–35%
-    ranges[1258] = { max: Math.round((0.1 * energy) / 9) } // saturated fat < 10% of energy
+    ranges[1258] = { max: Math.round((0.1 * energy) / 9) } // saturated fat < 10% of energy (HPB)
+    ranges[2000] = { max: Math.round((0.1 * energy) / 4) } // sugars < 10% of energy (HPB; applied to total sugars)
   }
   for (const [id, o] of Object.entries(p.targetOverrides ?? {})) ranges[Number(id)] = o
   return { energy, ranges, complete }
@@ -146,29 +150,3 @@ export function percentOf(value: number, range: Range | undefined): number | nul
   const ref = range?.min ?? range?.max
   return ref ? (value / ref) * 100 : null
 }
-
-/**
- * How a total reads against its range. H shows as soon as it happens (an upper
- * limit can't be un-exceeded). Under target is only a flag once the day is over;
- * on today it is "low so far". With data for under half the foods, a low reading
- * is "thin" rather than a flag. Values are compared as displayed, so 55.96 g shown
- * as "56.0" against a 56 g target is not low.
- */
-export type Judgement = 'H' | 'L' | 'low' | 'thin' | 'ok' | 'none'
-
-export function judge(
-  value: number,
-  range: Range | undefined,
-  { decimals, final, withData, entries }: { decimals: number; final: boolean; withData: number; entries: number },
-): Judgement {
-  if (!range || (range.min === undefined && range.max === undefined)) return 'none'
-  const shown = Number(value.toFixed(decimals))
-  if (range.max !== undefined && shown > range.max) return 'H'
-  if (range.min !== undefined && shown < range.min) {
-    if (entries > 0 && withData / entries < 0.5) return 'thin'
-    return final ? 'L' : 'low'
-  }
-  return 'ok'
-}
-
-export const flagOf = (j: Judgement): Flag => (j === 'H' || j === 'L' ? j : null)

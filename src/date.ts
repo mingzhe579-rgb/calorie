@@ -18,12 +18,13 @@ export function addDays(date: string, days: number): string {
   return toISODate(d)
 }
 
-/** Lab-style report number: year and day of year, e.g. '2026-335'. */
-export function reportNumber(date: string): string {
-  const d = parseISODate(date)
-  const start = new Date(d.getFullYear(), 0, 1)
-  const day = Math.round((d.getTime() - start.getTime()) / 86_400_000) + 1
-  return `${d.getFullYear()}-${String(day).padStart(3, '0')}`
+/** Lab number for a day's report: 'YY-MMDD', e.g. '26-1202' for 2 Dec 2026. */
+export const labNumber = (date: string) => `${date.slice(2, 4)}-${date.slice(5, 7)}${date.slice(8, 10)}`
+
+/** Printed-report timestamp: 'DD/MM/YY HH:MM'. */
+export function printedStamp(ms: number): string {
+  const d = new Date(ms)
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 export const formatDay = (date: string) =>

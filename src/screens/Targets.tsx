@@ -7,7 +7,7 @@ import { targetsFor, type Range } from '../targets'
 import { Screen, Section } from '../components/Screen'
 import { Sheet } from '../components/Sheet'
 import { Num } from '../components/Num'
-import { rangeText } from '../components/ResultRow'
+import { rangeText } from '../components/RangeBar'
 
 const GROUPS = [
   { group: 'macro', label: 'Macronutrients' },
@@ -130,7 +130,7 @@ export function TargetsScreen() {
       ))}
       <p className="py-4 text-footnote text-ink-2">
         <Num>
-          Defaults are US Dietary Reference Intakes (RDA or AI as the target, UL as the upper limit). Upper limits for vitamin A, folate, magnesium, niacin and vitamin E apply only to supplements, so they are not set here. Sodium uses the 2,300 mg chronic-disease limit. Fat (20–35% of energy) and saturated fat (under 10%) follow your energy target.
+          Defaults are US Dietary Reference Intakes (RDA or AI as the target, UL as the upper limit). Upper limits for vitamin A, folate, magnesium, niacin and vitamin E apply only to supplements, so they are not set here. Limits for sodium (under 2,000 mg), saturated fat and sugars (each under 10% of energy) and cholesterol (under 300 mg) follow Singapore's Health Promotion Board; the sugars limit is applied to total sugars. Fat (20–35% of energy) follows your energy target.
         </Num>
       </p>
       <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} title="Edit target">

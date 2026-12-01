@@ -9,7 +9,6 @@ colors:
   ink-2: "#5d6066"
   hairline: "#dcdbd4"
   band: "#d3d0c4"
-  level: "#ebe9e1"
   accent: "#1b5ead"
   flag-low: "#9a5800"
   flag-high: "#b42318"
@@ -21,7 +20,6 @@ colors:
   ink-2-dark: "#9a9da3"
   hairline-dark: "#2b2d31"
   band-dark: "#3e4248"
-  level-dark: "#24272b"
   accent-dark: "#6fa8f5"
   flag-low-dark: "#e3a43b"
   flag-high-dark: "#f2776b"
@@ -145,7 +143,7 @@ components:
 
 **Creative North Star: "The Lab Report"**
 
-Each day reads as a clinical lab printout: measured values set against reference ranges, with flags only where intake is out of range. The page is off-white paper with near-black ink, ruled by 1px hairlines. Labels are set in the system face (SF Pro on iPhone); every number is set in the system monospace (SF Mono) with tabular figures, so columns line up like a printed report. Section headers are small caps, tracked wide. The system rejects the nutrition-app defaults of rings as decoration, cards and cheerful colour; the one ring it allows is the energy ring SPEC.md specifies, drawn in report language (see Components). Colour is reserved for meaning.
+Each day reads as a clinical lab printout, modelled on a Malaysian or Singapore pathology report: a letterhead, patient details, a column header (ANALYTES | RESULTS | UNITS | REF. RANGES), a bold underlined panel title, and analyte rows with bracketed reference ranges, with out-of-range results marked the way a printer marks them, an asterisk and a bold underline. The page is off-white paper with near-black ink, ruled by 1px hairlines. Labels are set in the system face (SF Pro on iPhone); every number is set in the system monospace (SF Mono) with tabular figures, so columns line up like a printed report. Section headers are small caps, tracked wide. The system rejects the nutrition-app defaults of rings as decoration, cards and cheerful colour; the one ring it allows is the energy ring SPEC.md specifies, drawn in report language (see Components). Colour is reserved for meaning.
 
 It behaves like a native iPhone app rather than a web page: large titles, a tab bar padded for the home indicator, 44pt targets, a 0.97 press scale in place of haptics, bottom sheets and springs. The report look is the content layer; iOS is the interaction layer. Density is report-like: one row per measurement, full-bleed hairlines, no decorative spacing.
 
@@ -156,7 +154,7 @@ Tokens live in `src/styles/tokens.css` (light, dark, and `[data-theme]` override
 **Key Characteristics:**
 - Paper, ink and hairlines; no cards, no content shadows, no gradients.
 - Every number in monospace tabular figures (`num`).
-- Colour only for meaning: blue = tappable, amber L = under target, red H = over the upper limit.
+- Colour only for meaning: blue = tappable, amber L = under target, red H = over the upper limit. The lab report itself is colourless: its flags are typographic.
 - Small-caps section headers over a hairline rule.
 - Native iOS behaviour: large titles, safe areas, 44pt targets, 0.97 press, sheets, springs.
 
@@ -164,9 +162,9 @@ Tokens live in `src/styles/tokens.css` (light, dark, and `[data-theme]` override
 
 Shipped in M2: the Diary (energy-first report header, swipeable date bar, meal sections, swipe-to-delete rows with Motion layout animation, copy a past meal to today), Vaul bottom sheets for add-food and edit, the amount form, the undo toast, filled input fields, the collapsing large title, and the `Num` helper.
 
-Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / `smallcaps` / `pressable` utilities, base styles (selection, caret, focus ring, 16px+ inputs, reduced motion), tab bar with safe-area padding, Screen with large title and optional 44pt back row, Section header, ResultRow + RangeBar + flag logic, the Appearance segmented control (System / Light / Dark), the styleguide route, `viewport-fit=cover` and Apple web-app metas, theme-color sync, and the app icon.
+Shipped in M0: tokens (light, dark, manual override), Tailwind mapping, `num` / `smallcaps` / `pressable` utilities, base styles (selection, caret, focus ring, 16px+ inputs, reduced motion), tab bar with safe-area padding, Screen with large title and optional 44pt back row, Section header, RangeBar + flag logic, the Appearance segmented control (System / Light / Dark), the styleguide route, `viewport-fit=cover` and Apple web-app metas, theme-color sync, and the app icon.
 
-Shipped in M3: DRI targets and overrides (Targets screen), the Settings profile, the Summary (energy ring, out-of-range line, macro rows), the nutrient panel (Report, flagged-first, and Elements tiles), and the judgement rules below.
+Shipped in M3: DRI targets and overrides (Targets screen), the Settings profile and the energy ring. The M3 nutrient panel (result rows with range bars, the out-of-range line and the periodic-table tiles) was replaced after M8 by the printed lab report (see Components).
 
 Shipped in M5: barcode scanning inside the add-food sheet. Shipped in M6: the Body tab. Shipped in M7: the Trends tab. Shipped in M8: backup and restore, persistent storage, the backup reminder, the About screen with data credits, the update prompt, and the final accessibility and polish pass. Every part of SPEC.md's UI direction is now built.
 
@@ -193,24 +191,24 @@ Contrast against paper, measured: light ink 17.0:1, ink-2 6.0:1, accent 6.2:1, f
 - **Report Ink** (ink): text, values, in-range intake ticks.
 - **Faded Ink** (ink-2): secondary text, units, section headers, inactive tabs, the band's edge marks, and "no data".
 - **Hairline** (hairline): every 1px rule and the range-bar track.
-- **Level Paper** (level): the element-tile fill. Pale on purpose so every label on it stays ≥4.5:1 (ink-2 5.2:1, amber 4.6:1, red 5.4:1 light; 5.5 / 6.9 / 5.5 dark). Its edge is carried by a 1px ink-2 line, never by the fill.
 - **Reference Band** (band): the range-bar fill from target to upper limit. Its fill is below 3:1 against paper, so the band's boundaries are carried by 1px ink-2 edge marks, not the fill. Never rely on the band fill alone to show where a range starts or ends.
 
 Dark values are the `-dark` keys in the frontmatter. Dark applies under `prefers-color-scheme: dark` unless `data-theme="light"` is set, and always under `data-theme="dark"`; any element can carry `data-theme` to preview a theme locally (the styleguide swatches do this).
 
 ### Named Rules
-**The Meaning-Only Rule.** Colour appears only where it carries meaning. In-range values stay plain ink. Accent means tappable; amber means under target; red means over the upper limit. No decorative colour, no gradients, no tinted backgrounds for sections.
+**The Meaning-Only Rule.** Colour appears only where it carries meaning. In-range values stay plain ink. Accent means tappable; amber means under target; red means over the upper limit. No decorative colour, no gradients, no tinted backgrounds for sections. The Diary's lab report uses no flag colour at all: out of range is an asterisk and a bold underlined result, as on a printout. Amber and red remain on the energy ring and in Trends.
 
 **The Tokens-Only Rule.** Screens use token utilities (`bg-paper`, `text-ink-2`, `border-hairline`, ...), never raw hex, rgb or named colours. The only hex outside `tokens.css` is where a token cannot reach: the `theme-color` metas in `index.html`, their mirror in `src/theme.ts`, and the app icon artwork. Those must be updated together with `--paper`.
 
-**The Flag Pairing Rule.** A flag colour never appears without its letter (L or H) and a screen-reader status ("below target", "above upper limit", "in range"). Colour alone never carries a state.
+**The Flag Pairing Rule.** A flag colour never appears without its letter (L or H) or a distinct shape, and a screen-reader status. Colour alone never carries a state. In the lab report the asterisk and bold underline carry it, with "(out of range)" for screen readers.
 
-**The Judgement Rule.** How a total reads (`judge` in `src/targets.ts`):
-- **H** shows as soon as a total passes its upper limit, on any day: an upper limit can't be un-exceeded.
-- **L** shows only on past days. On today, under target is "low so far" in ink-2 text with an ink tick: a day in progress is expected to be under.
-- **Too little data:** when under half the day's foods had a value for the nutrient, a low total is "too little data to judge", never L.
-- **Compare what is shown:** values are judged as displayed (55.96 g shown as 56.0 against a 56 g target is in range).
-- **Nothing logged** reads "nothing logged", not "no data" (which means logged foods lacked values).
+**The Judgement Rule.**
+- **Lab report** (`analyte` in `src/labReport.ts`):
+  - Anything outside its range is marked at once, all day, as a printed result would be.
+  - A result is **ND** whenever any food logged that day lacked the nutrient, so a partial sum never reads as complete.
+  - A day with nothing logged leaves results blank and says so once.
+  - Values are judged as displayed (55.96 g shown as 56.0 against 56 g is in range).
+- **Trends:** under target on today is not flagged (a day in progress); past days are.
 
 ## Typography
 
@@ -263,23 +261,40 @@ Square by default. The report itself is square: rows, sections and the range-bar
 
 ## Components
 
-### Result Row (signature, shipped)
-The unit of the report: `Name · value + unit · reference-range bar · flag`.
-- **Layout:** five-column grid, min 44px, hairline bottom border.
-- **Value:** body size, `num`, right-aligned, formatted with locale grouping (`en-SG`) and a fixed number of decimals per nutrient.
-- **Unit:** footnote, `num`, ink-2.
-- **Flag:** subhead bold `num`; L in flag-low under target, H in flag-high over the upper limit, empty when in range. A visually hidden status string always accompanies it.
-- **No data:** when the value is `null`, show "no data" in ink-2 in place of the value, no flag and no tick. Never render 0.
+### Lab report (signature, shipped)
+The Diary's nutrient report (`LabReport.tsx`), modelled on a Malaysian/Singapore pathology printout. No real lab's name, logo or accreditation marks: the letterhead says "nutri" and "Nutrient Report".
+- **Letterhead:** a 1px ink rule, "nutri" (headline bold) over "Nutrient Report" (footnote, ink-2), centred.
+- **Report header:** two columns between hairlines, caption size, `label : value` pairs.
+  - Left, under "Patient Details" (footnote semibold): Name, Sex, Age, and Collected (time of the last logged food, DD/MM/YY HH:MM).
+  - Right: Lab No (the day as YY-MMDD, e.g. 26-1202) and Report Printed (now, refreshed every 30 s).
+  - The two blocks are content-sized and wrap under each other on narrow phones.
+  - The right column starts level with Name.
+- **Column header:** between two hairlines, caption semibold uppercase, 0.04em tracking, ink-2: ANALYTES | RESULTS | UNITS | REF. RANGES. RESULTS spans the % column so the labels never collide. This and the section headers are the report's exception to the True Small Caps Rule, matching the printed form.
+- **Panel title:** DAILY INTAKE PROFILE, subhead bold, underlined.
+- **Sections:**
+  - Bold uppercase headers (footnote): ENERGY & MACRONUTRIENTS, MINERALS, VITAMINS.
+  - Sub-items sit under a semibold parent and are indented 12px, like a haematology panel: Fat → Saturated fat, Omega-3; Carbohydrate → Sugars, Fibre.
+- **Analyte row:** a seven-column grid: margin (0.625rem) | analyte (footnote, wraps; soft hyphen in Carbo-hydrate) | % of target (caption, ink-2, "44 %") | result (footnote `num`, right-aligned, 3rem) | L/H (footnote `num` bold ink, 0.625rem) | unit (caption `num`, left, 2.375rem) | ref. range (caption `num`, left, 5.5rem). Rows are static (no tap), 4px vertical padding, one line height for flagged and plain rows. Under 360px the % column drops (kept for screen readers) so names keep room on a 320px phone.
+- **% column:** derived from the displayed value and never contradicts the flag: a low result reads at most 99 %, a high one at least 101 %. It is % of the RDA, or of the limit for "(< …)" rows, or of the energy target.
+- **Reference ranges:** "(RDA–UL)" when both exist, "(≥ RDA)" with no UL, "(< limit)" for limits (sodium, saturated fat, sugars, cholesterol), "(≈ 1,714)" for energy.
+- **Out of range:** an asterisk in the margin, the result in bold with a 1px underline (2px offset), and a printed **L** (below) or **H** (above) after it, all in ink. No colour. Screen readers hear "(below reference range)" or "(above reference range)".
+- **ND:** "ND (1/2)" (no data for 1 of the 2 foods logged), spanning the empty % cell so the count fits; coverage stays visible, as PRODUCT.md requires.
+- **Footer:** a hairline, "* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.", the reference sources (US DRIs; HPB Singapore for the four limits), "Page 1 of 1" right-aligned, then a 1px ink rule and END OF REPORT (caption uppercase), so the sheet has an end before the meals. Footer text uses 16px leading and pretty wrapping.
+- **Empty day:** the letterhead, header, column header, title and "No food logged for this day yet.", then the footer; no blank analyte rows.
+- **Motion:** results spring to their new value (the number counts; the layout never moves); under reduced motion the number snaps.
 
 ### Range wording
-`rangeText`: "Target 1,500 mg · limit 2,300 mg", "Target 56 g or more", "Limit 25 g". Never merge a target and a limit into one "target" range. Limit-only nutrients (saturated fat) draw the band from 0 to the limit: the allowed headroom.
+- **Lab report:** bracketed `refRange` ("(1,000–2,500)", "(≥ 56)", "(< 2,000)").
+- **Elsewhere (Targets, Trends):** `rangeText` ("Target 18 mg · limit 45 mg", "Target 56 g or more", "Limit 2,000 mg").
+- **Never** merge a target and a limit into one "target" range.
+- **Limit-only nutrients** (sodium, saturated fat, sugars, cholesterol; HPB Singapore limits) draw a range-bar band from 0 to the limit: the allowed headroom.
 
-### Range Bar (shipped)
+### Range Bar (shipped; used in Trends)
 - **Track:** 1px hairline line across the full width.
 - **Band:** 8px tall, band fill, from target (RDA/AI) to upper limit (UL), with 1px ink-2 edge marks on both ends. With no UL, the band runs to the right edge.
 - **Tick:** 2px wide, full bar height (14px). Ink in range, flag-low under target, flag-high over the UL.
 - **Scale:** the bar maps 0 to 1.2 × UL (or 1.2 × 1.6 × target with no UL); the tick clamps at the right edge.
-- **Motion (specified, M3):** the tick slides to its new value with a Motion spring when totals change.
+- **Motion:** the tick slides to its new value with a Motion spring.
 
 ### Section Header (shipped)
 Small-caps label in ink-2 over a hairline rule, 6px below the text, 24px above the section.
@@ -319,7 +334,7 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 
 ### Diary (shipped, M2)
 - **Date bar:** chevrons (44pt), swipe left/right to change day, tap the date to return to today. The date is `<Num>`.
-- **Report header:** the result first: "Energy" with the day total in title-size mono, then one footnote line: "Report 2026-335 · Specimen: daily intake · Last logged 09:42 · <name if set>". A coverage note appears when some entries lack energy data.
+- **Order:** the energy ring, then the meals (so Add food stays near the top), then the lab report as the day's printout (see Lab report). The old one-line report header is replaced by the lab report's header.
 - **Meal sections:** small-caps meal name with the kcal subtotal in subhead mono; rows of food name, amount footnote in mono ("1 plate · 361 g"), and kcal right-aligned; an accent "+ Add food" row; on past days, "Copy to today", which turns into a disabled "Copied to today" once today holds the same entries.
 - **Rows:** tap to edit; swipe left to reveal an 88px danger Delete; swipe past 200px or flick to delete. Rows enter and leave with Motion layout animation (off under reduced motion).
 - **Collapsed bar:** on days other than today it reads "Diary · Mon, 30 Nov", so the day is never lost on scroll.
@@ -364,33 +379,23 @@ Changing screens scrolls to the top and moves focus to the new screen's large ti
 ### Toast (shipped)
 Transient feedback above the tab bar: inverse (ink fill, paper text), 9px radius, 44pt, with an optional bold "Undo". Used after delete (5 s, Undo restores) and copy (Undo removes the copies), and briefly after add/save. It is the `role="status"` live region, so it is also the screen-reader announcement. It is the one inverse surface in the system.
 
-### Energy Ring and Summary (specified, M3/M6)
-SPEC.md asks for a "summary card (energy ring, macro bars)". Build it inside the report language: a ruled section with a small-caps header, not a card; the ring is a hairline-weight track with an ink arc and a `num` value, taking flag colour only when out of range. The direction contract refuses rings as a category default, so this is the one ring the system allows.
-
-### Summary and nutrient panel (shipped, M3)
-- **Summary:** the energy ring; "Out of range: Sodium H · Fibre L" (names with paired letters, H first; "none" when clean); protein, carbohydrate and fat as result rows with "% of energy" in their detail.
-- **Report view:** shows out-of-range rows only by default, with "Show all 23 nutrients" (remembered per browser). Rows show coverage and "low so far" without a tap; tap for target, % of target or limit, coverage and the top two contributing foods ("from Laksa 3,086 mg, Roasted chicken rice 1,061 mg").
-
-### Periodic Table Tiles (shipped, M3; the signature screen)
-A Report / Elements segmented control switches the panel to a 5-column grid of element tiles ruled by 1px hairlines (blank paper cells complete a row).
-- **Tile:** display-order number (caption, ink-2), flag letter top-right, symbol (Pr, Ft, Sf, Cb, Sg, Fb, Ch, ω3, Na, K, Ca, Fe, Mg, Zn, P, A, C, D, E, K₁, B1, B2, B3, B6, B12, B9) in title weight, and % of target (or the value with its unit when there is no target).
-- **Fill:** Level Paper with a 1px ink-2 top edge. The tile's scale tops out at 1.2 × limit (or 1.5 × target), and a dashed ink-2 line marks the target (or limit) height, so "at target", "well over" and "over the limit" look different. The fill springs with Motion.
-- **Selection:** a 2px accent outline drawn above the fill; the reading (status, target, %, coverage, top contributors) opens as a full-width cell directly under the tapped tile's row.
+### Energy ring (shipped)
+An "Energy" section above the lab report: the one ring the system allows, a 2px hairline track with a 4px ink arc (eaten ÷ target, capped), the total in title `num` "/ target kcal", "kcal left" (and "includes … kcal exercise"), turning red with an H only when over target.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** use token utilities only; add a new colour to `tokens.css` (light and dark) before using it.
 - **Do** set every number with `num`: monospace, tabular figures.
-- **Do** head every report section with `smallcaps` over a hairline rule.
-- **Do** keep in-range values in plain ink; use amber L for under target and red H for over the upper limit, always with the letter and a screen-reader status.
+- **Do** head app sections with `smallcaps` over a hairline rule; inside the lab report, use its printed forms (uppercase column header, bold uppercase sections).
+- **Do** keep in-range values in plain ink. In the lab report mark out of range with an asterisk and a bold underlined result; elsewhere use amber L / red H, always with the letter (or shape) and a screen-reader status.
 - **Do** reserve accent blue for things that respond to touch.
 - **Do** show "no data" in ink-2 for a missing value, and show coverage in a footnote.
 - **Do** give every tappable element a 44pt hit area and the `pressable` 0.97 press.
 - **Do** pad fixed and edge-touching elements with `env(safe-area-inset-*)`.
 - **Do** keep inputs at 16px or larger.
 - **Do** use Vaul sheets with drag-to-dismiss and background scale for add-food, amount and barcode.
-- **Do** animate ticks, tiles and diary rows with Motion springs, and honour `prefers-reduced-motion`.
+- **Do** animate report numbers, ticks and diary rows with Motion springs, and honour `prefers-reduced-motion`.
 - **Do** mark the range band's edges with 1px ink-2 lines; the fill alone is too faint to carry the boundary.
 
 ### Don't:

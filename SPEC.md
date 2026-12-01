@@ -107,21 +107,26 @@ BMR = 10 × weight(kg) + 6.25 × height(cm) − 5 × age + s
 
 ## UI direction: lab report, native iPhone feel
 
-The app looks like a clinical lab printout and behaves like a native iOS app. Each day's diary reads as a blood-test report: values, units, reference ranges, and L/H flags only where something is out of range.
+The app looks like a clinical lab printout and behaves like a native iOS app. Each day's diary reads as a printed pathology report, modelled on a Malaysian/Singapore lab report: values, units and bracketed reference ranges, with out-of-range results marked the way a printer marks them.
 
 **The look**
 
 - **Paper and ink:** off-white paper background (`#FAFAF7`) with near-black ink (`#16181B`). Dark mode is a near-black page (`#0E0F11`) with soft white ink. Hairline 1 px rules separate sections instead of cards and shadows.
 - **Type:** `system-ui` (SF Pro) for labels. All numbers in `ui-monospace` (SF Mono) with `font-variant-numeric: tabular-nums` so columns line up. Section headers in small caps with wide letter-spacing, e.g. MACRONUTRIENTS, VITAMINS, MINERALS.
-- **Report header:** today's date, "Specimen: daily intake", your name, last-logged time, and a small report number. It sits at the top of the Diary like a lab form.
-- **Result rows:** each nutrient row reads `Name · value + unit · reference-range bar · flag`. The range bar is a thin track with a shaded band from target (RDA/AI) to upper limit (UL), and a tick for your intake.
-- **Colour only for meaning:** in-range values stay plain ink. **L** in amber = under target, **H** in red = over the upper limit. One clinical-blue accent for anything you can tap. No gradients.
-- **Signature screen, periodic table:** a toggle switches the nutrient panel from the report table to a grid of element-style tiles (symbol like Fe, Ca, B12; % of target; tile fills as you approach target). It's your whole day at a glance.
+- **Signature screen, the lab report:** below the energy ring and the meals, the Diary shows a printed report of the day. It does not use any real lab's name, logo or accreditation marks; the letterhead says "nutri" and "Nutrient Report". Top to bottom:
+  1. **Report header** in two columns between hairline rules. Left, "Patient Details": Name, Sex, Age, and Collected (time of the last logged food). Right: Lab No (date-based, e.g. 26-1202) and Report Printed (now, DD/MM/YY HH:MM).
+  2. **Column header** between two hairline rules: ANALYTES | RESULTS | UNITS | REF. RANGES.
+  3. **Panel title**, bold and underlined: DAILY INTAKE PROFILE.
+  4. **Sections** as bold uppercase headers: ENERGY & MACRONUTRIENTS, MINERALS, VITAMINS. Sub-items are indented under a bold parent, like a haematology panel: Fat → Saturated fat, Omega-3; Carbohydrate → Sugars, Fibre.
+  5. **Analyte rows:** name, % of target in a narrow column ("44 %"), result (monospace, right-aligned), unit and reference range (left-aligned). Ranges read "(RDA–UL)" when both exist, "(≥ RDA)" with no UL, and "(< limit)" for sodium, saturated fat, sugars and cholesterol. Those four limits follow Singapore's HPB: sodium < 2,000 mg, saturated fat and sugars < 10% of energy, cholesterol < 300 mg.
+  6. **Out of range:** an asterisk in the left margin, the result in bold and underlined, and a printed L (below) or H (above) after it. No colour; in-range rows stay plain, and lows are marked all day. A result is "ND (1/2)" whenever any food logged lacked that nutrient (here 1 of 2 foods), explained in a footnote.
+  7. **Footer:** "Page 1 of 1" and the reference sources (US Dietary Reference Intakes; HPB limits).
+- **Colour only for meaning:** in-range values stay plain ink. Outside the lab report, **L** in amber = under target and **H** in red = over the upper limit (energy ring, Trends). One clinical-blue accent for anything you can tap. No gradients.
 
 **Native iPhone behaviour**
 
 - **Bottom sheets** (Vaul) for add-food, amount and barcode, with drag-to-dismiss and a background that scales back slightly, like iOS.
-- **Spring animation** (Motion): range-bar ticks slide to their new value after logging, tiles fill, and diary rows animate in and out with layout animations. Honour `prefers-reduced-motion`.
+- **Spring animation** (Motion): report results count to their new value after logging (the number animates, the layout doesn't), range-bar ticks slide in Trends, and diary rows animate in and out with layout animations. Honour `prefers-reduced-motion`.
 - **Gestures:** swipe a row left to delete, swipe the date bar to change day, pull down to dismiss sheets.
 - **Large titles** that shrink into the top bar as you scroll, and a tab bar padded for the home indicator (`env(safe-area-inset-bottom)`).
 - **Touch feel:** 44 pt minimum tap targets, a quick 0.97 scale-down on press (iPhone Safari has no vibration API, so motion stands in for haptics), and 16 px+ input text so iOS doesn't zoom.
