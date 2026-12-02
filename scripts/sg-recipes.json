@@ -1,0 +1,1957 @@
+{
+ "comment": "Hawker dishes as recipes of USDA FoodData Central ingredients (grams per typical serving). scripts/estimate-sg.ts fits each recipe's proportions so energy, protein, fat and carbohydrate match the SG FoodID values, then fills only the micronutrients SG FoodID lacks. JSON has no comments, so each dish carries a 'comment' field. Names must match SG FoodID exactly. Staples use USDA's unenriched rice, noodles, pasta and flour, since Singapore doesn't fortify them as US 'enriched' products are; white bread has no unenriched USDA entry.",
+ "ingredients": {
+  "rice": "usda:169757",
+  "rice_glut": "usda:169711",
+  "noodle_egg": "usda:168926",
+  "rice_noodle": "usda:168914",
+  "glass_noodle": "usda:174258",
+  "pasta": "usda:168928",
+  "bread_white": "usda:174924",
+  "flour": "usda:169761",
+  "chicken_roast": "usda:171450",
+  "chicken_breast": "usda:171477",
+  "chicken_fried": "usda:171448",
+  "chicken_wing": "usda:173630",
+  "pork_roast": "usda:167821",
+  "pork_belly": "usda:167812",
+  "pork_ground": "usda:167903",
+  "pork_liver": "usda:167863",
+  "beef_ground": "usda:174032",
+  "beef_braised": "usda:168665",
+  "mutton": "usda:172480",
+  "duck": "usda:172409",
+  "egg": "usda:173424",
+  "egg_fried": "usda:173423",
+  "fish_white": "usda:171956",
+  "fish_mackerel": "usda:175120",
+  "shrimp": "usda:175180",
+  "squid": "usda:171982",
+  "crab": "usda:174205",
+  "clam": "usda:171975",
+  "oyster": "usda:171979",
+  "fishcake": "usda:173702",
+  "tofu": "usda:172448",
+  "tofu_fried": "usda:172451",
+  "beansprout": "usda:168499",
+  "pakchoi": "usda:168517",
+  "spinach": "usda:168463",
+  "kangkong": "usda:169302",
+  "broccoli": "usda:169967",
+  "carrot": "usda:170394",
+  "onion": "usda:170001",
+  "potato": "usda:170440",
+  "sweetpotato": "usda:168484",
+  "tomato": "usda:170050",
+  "eggplant": "usda:169229",
+  "cucumber": "usda:168409",
+  "coconut_milk": "usda:170172",
+  "oil": "usda:172370",
+  "peanut": "usda:174261",
+  "anchovy": "usda:174183",
+  "soy_sauce": "usda:174278",
+  "sugar": "usda:169655",
+  "milk_cond": "usda:171275",
+  "milk": "usda:171265",
+  "butter": "usda:173410",
+  "cheese": "usda:173414",
+  "ham": "usda:167872",
+  "water": "usda:173647",
+  "broth": "usda:174536",
+  "mung": "usda:174257",
+  "chickpea": "usda:173757",
+  "lentil": "usda:172421",
+  "redbean": "usda:173728",
+  "sesame": "usda:170150",
+  "chili": "usda:170106",
+  "taro": "usda:168486",
+  "radish": "usda:168452",
+  "banana": "usda:173944",
+  "tapioca": "usda:169717",
+  "mushroom": "usda:168437",
+  "lettuce": "usda:169249"
+ },
+ "dishes": [
+  {
+   "name": "Roasted chicken rice",
+   "comment": "Chicken rice: rice cooked in chicken fat and stock, roasted chicken, cucumber.",
+   "grams": {
+    "rice": 250,
+    "chicken_roast": 100,
+    "oil": 10,
+    "broth": 30,
+    "cucumber": 20,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Steamed chicken rice",
+   "comment": "Hainanese chicken rice with poached chicken.",
+   "grams": {
+    "rice": 250,
+    "chicken_roast": 100,
+    "oil": 10,
+    "broth": 30,
+    "cucumber": 20,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Soya sauce chicken rice",
+   "comment": "Rice with soy-braised chicken.",
+   "grams": {
+    "rice": 250,
+    "chicken_roast": 100,
+    "oil": 8,
+    "soy_sauce": 15,
+    "sugar": 5,
+    "cucumber": 15
+   }
+  },
+  {
+   "name": "Roasted duck rice",
+   "comment": "Rice with roast duck and braising sauce.",
+   "grams": {
+    "rice": 250,
+    "duck": 100,
+    "soy_sauce": 10,
+    "sugar": 5,
+    "cucumber": 15
+   }
+  },
+  {
+   "name": "Char siew rice",
+   "comment": "Rice with barbecued pork and sweet sauce.",
+   "grams": {
+    "rice": 250,
+    "pork_roast": 90,
+    "sugar": 12,
+    "soy_sauce": 10,
+    "cucumber": 15
+   }
+  },
+  {
+   "name": "Roasted pork rice",
+   "comment": "Rice with roast pork belly (siew yoke).",
+   "grams": {
+    "rice": 250,
+    "pork_belly": 90,
+    "soy_sauce": 8,
+    "cucumber": 15
+   }
+  },
+  {
+   "name": "Nasi lemak (chicken wing set)",
+   "comment": "Coconut rice, fried chicken wing, egg, ikan bilis, peanuts, sambal.",
+   "grams": {
+    "rice": 200,
+    "coconut_milk": 40,
+    "chicken_fried": 80,
+    "egg_fried": 50,
+    "anchovy": 10,
+    "peanut": 10,
+    "chili": 10,
+    "sugar": 8,
+    "oil": 8,
+    "cucumber": 15
+   }
+  },
+  {
+   "name": "Nasi lemak (egg, ikan bilis, peanut set)",
+   "comment": "Coconut rice with fried egg, ikan bilis, peanuts and sambal.",
+   "grams": {
+    "rice": 200,
+    "coconut_milk": 40,
+    "egg_fried": 50,
+    "anchovy": 12,
+    "peanut": 12,
+    "chili": 10,
+    "sugar": 8,
+    "oil": 8,
+    "cucumber": 15
+   }
+  },
+  {
+   "name": "Nasi lemak (fish set)",
+   "comment": "Coconut rice with fried fish, egg and sambal.",
+   "grams": {
+    "rice": 200,
+    "coconut_milk": 40,
+    "fish_mackerel": 80,
+    "egg_fried": 50,
+    "anchovy": 8,
+    "peanut": 8,
+    "chili": 10,
+    "oil": 10
+   }
+  },
+  {
+   "name": "Nasi lemak (rice only)",
+   "comment": "Coconut rice cooked with pandan.",
+   "grams": {
+    "rice": 200,
+    "coconut_milk": 50
+   }
+  },
+  {
+   "name": "Nasi goreng",
+   "comment": "Fried rice with egg, chicken, chilli and kecap.",
+   "grams": {
+    "rice": 250,
+    "egg_fried": 50,
+    "chicken_breast": 40,
+    "oil": 15,
+    "soy_sauce": 10,
+    "chili": 10,
+    "onion": 15
+   }
+  },
+  {
+   "name": "Nasi briyani (chicken)",
+   "comment": "Spiced basmati rice with chicken curry and ghee.",
+   "grams": {
+    "rice": 250,
+    "chicken_roast": 120,
+    "butter": 12,
+    "oil": 10,
+    "onion": 30,
+    "tomato": 20,
+    "milk": 20
+   }
+  },
+  {
+   "name": "Nasi briyani (mutton)",
+   "comment": "Spiced rice with mutton curry and ghee.",
+   "grams": {
+    "rice": 250,
+    "mutton": 120,
+    "butter": 12,
+    "oil": 10,
+    "onion": 30,
+    "tomato": 20
+   }
+  },
+  {
+   "name": "Nasi padang (chicken set)",
+   "comment": "Rice with rendang-style chicken, vegetables and sambal.",
+   "grams": {
+    "rice": 200,
+    "chicken_roast": 100,
+    "coconut_milk": 30,
+    "pakchoi": 50,
+    "chili": 10,
+    "oil": 10
+   }
+  },
+  {
+   "name": "Egg fried rice",
+   "comment": "Fried rice with egg and spring onion.",
+   "grams": {
+    "rice": 250,
+    "egg": 60,
+    "oil": 15,
+    "soy_sauce": 5,
+    "onion": 10
+   }
+  },
+  {
+   "name": "Yang chow fried rice",
+   "comment": "Fried rice with egg, shrimp, char siew and peas.",
+   "grams": {
+    "rice": 250,
+    "egg": 50,
+    "shrimp": 30,
+    "pork_roast": 30,
+    "oil": 15,
+    "carrot": 15,
+    "onion": 10
+   }
+  },
+  {
+   "name": "Pineapple fried rice",
+   "comment": "Fried rice with pineapple, shrimp and egg.",
+   "grams": {
+    "rice": 250,
+    "egg": 40,
+    "shrimp": 40,
+    "oil": 15,
+    "banana": 30,
+    "onion": 10
+   }
+  },
+  {
+   "name": "Plain fried rice",
+   "comment": "Rice fried with oil, egg and soy sauce.",
+   "grams": {
+    "rice": 250,
+    "egg": 30,
+    "oil": 15,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Economic rice (1 vegetable, 2 meats)",
+   "comment": "Mixed rice: rice, one vegetable, two meat dishes.",
+   "grams": {
+    "rice": 250,
+    "pakchoi": 70,
+    "chicken_roast": 60,
+    "pork_ground": 50,
+    "oil": 15,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Economic rice (2 vegetables, 1 meat)",
+   "comment": "Mixed rice: rice, two vegetables, one meat.",
+   "grams": {
+    "rice": 250,
+    "pakchoi": 60,
+    "eggplant": 60,
+    "chicken_roast": 60,
+    "oil": 15,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Economic rice (1 vegetable, 1 fish)",
+   "comment": "Mixed rice: rice, one vegetable, steamed fish.",
+   "grams": {
+    "rice": 250,
+    "pakchoi": 70,
+    "fish_white": 80,
+    "oil": 10,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Economic rice (2 vegetables, 1 fried meat)",
+   "comment": "Mixed rice: rice, two vegetables, fried chicken.",
+   "grams": {
+    "rice": 250,
+    "pakchoi": 60,
+    "beansprout": 60,
+    "chicken_fried": 80,
+    "oil": 12
+   }
+  },
+  {
+   "name": "Fried carrot cake (black)",
+   "comment": "Radish cake fried with egg and sweet dark soy.",
+   "grams": {
+    "radish": 150,
+    "flour": 60,
+    "egg": 50,
+    "oil": 20,
+    "soy_sauce": 15,
+    "sugar": 15
+   }
+  },
+  {
+   "name": "Fried carrot cake (white)",
+   "comment": "Radish cake fried with egg and preserved radish.",
+   "grams": {
+    "radish": 160,
+    "flour": 60,
+    "egg": 60,
+    "oil": 20,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Chicken porridge",
+   "comment": "Rice congee with shredded chicken.",
+   "grams": {
+    "rice": 150,
+    "water": 250,
+    "chicken_breast": 50,
+    "soy_sauce": 5,
+    "onion": 5
+   }
+  },
+  {
+   "name": "Sliced fish porridge",
+   "comment": "Rice congee with sliced fish and ginger.",
+   "grams": {
+    "rice": 150,
+    "water": 250,
+    "fish_white": 60,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Minced pork porridge",
+   "comment": "Rice congee with minced pork.",
+   "grams": {
+    "rice": 150,
+    "water": 250,
+    "pork_ground": 50,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Century egg and pork porridge",
+   "comment": "Congee with century egg and lean pork.",
+   "grams": {
+    "rice": 150,
+    "water": 250,
+    "pork_ground": 40,
+    "egg": 40,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Teochew porridge (plain)",
+   "comment": "Plain watery rice porridge.",
+   "grams": {
+    "rice": 150,
+    "water": 250
+   }
+  },
+  {
+   "name": "Claypot chicken rice",
+   "comment": "Rice cooked in claypot with chicken, lap cheong and dark soy.",
+   "grams": {
+    "rice": 250,
+    "chicken_roast": 100,
+    "ham": 20,
+    "oil": 10,
+    "soy_sauce": 15,
+    "mushroom": 15
+   }
+  },
+  {
+   "name": "Chee cheong fun (plain)",
+   "comment": "Steamed rice rolls with sweet sauce and sesame.",
+   "grams": {
+    "rice_noodle": 200,
+    "sugar": 15,
+    "soy_sauce": 10,
+    "sesame": 5,
+    "oil": 5
+   }
+  },
+  {
+   "name": "Char siew chee cheong fun",
+   "comment": "Rice rolls filled with barbecued pork.",
+   "grams": {
+    "rice_noodle": 180,
+    "pork_roast": 40,
+    "sugar": 12,
+    "soy_sauce": 10,
+    "oil": 5
+   }
+  },
+  {
+   "name": "Lor mai kai (chicken)",
+   "comment": "Steamed glutinous rice with chicken and mushroom.",
+   "grams": {
+    "rice_glut": 180,
+    "chicken_roast": 50,
+    "mushroom": 15,
+    "soy_sauce": 10,
+    "oil": 8
+   }
+  },
+  {
+   "name": "Thai basil pork rice (with egg)",
+   "comment": "Rice with stir-fried basil minced pork and fried egg.",
+   "grams": {
+    "rice": 250,
+    "pork_ground": 90,
+    "egg_fried": 50,
+    "oil": 15,
+    "soy_sauce": 10,
+    "chili": 5
+   }
+  },
+  {
+   "name": "Chicken katsu curry rice",
+   "comment": "Rice, breaded chicken cutlet, Japanese curry.",
+   "grams": {
+    "rice": 250,
+    "chicken_fried": 120,
+    "potato": 40,
+    "carrot": 20,
+    "onion": 20,
+    "flour": 10,
+    "oil": 10
+   }
+  },
+  {
+   "name": "Lontong",
+   "comment": "Rice cakes in coconut vegetable curry with egg.",
+   "grams": {
+    "rice": 150,
+    "coconut_milk": 80,
+    "water": 150,
+    "carrot": 30,
+    "pakchoi": 40,
+    "egg": 40,
+    "tofu": 30
+   }
+  },
+  {
+   "name": "Yam rice",
+   "comment": "Rice cooked with yam, dried shrimp and pork.",
+   "grams": {
+    "rice": 220,
+    "taro": 60,
+    "shrimp": 10,
+    "pork_ground": 20,
+    "oil": 10,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Thunder tea rice",
+   "comment": "Brown-ish rice with chopped greens, tofu, peanuts and herbal tea soup.",
+   "grams": {
+    "rice": 200,
+    "spinach": 60,
+    "pakchoi": 40,
+    "tofu": 40,
+    "peanut": 15,
+    "radish": 20,
+    "water": 150
+   }
+  },
+  {
+   "name": "Braised duck rice set (with egg and tau kwa)",
+   "comment": "Rice with braised duck, egg and tau kwa in braising sauce.",
+   "grams": {
+    "rice": 250,
+    "duck": 90,
+    "egg": 50,
+    "tofu": 40,
+    "soy_sauce": 15,
+    "sugar": 5
+   }
+  },
+  {
+   "name": "Nasi rawon",
+   "comment": "Rice with black beef soup (rawon).",
+   "grams": {
+    "rice": 200,
+    "beef_braised": 80,
+    "water": 200,
+    "onion": 15,
+    "oil": 5
+   }
+  },
+  {
+   "name": "Laksa",
+   "comment": "Thick rice noodles in coconut curry gravy, fishcake, prawns, cockles, beansprouts.",
+   "grams": {
+    "rice_noodle": 200,
+    "coconut_milk": 100,
+    "broth": 200,
+    "fishcake": 30,
+    "shrimp": 20,
+    "clam": 15,
+    "beansprout": 30,
+    "egg": 25,
+    "oil": 10,
+    "chili": 8
+   }
+  },
+  {
+   "name": "Penang laksa",
+   "comment": "Rice noodles in sour tamarind fish broth.",
+   "grams": {
+    "rice_noodle": 200,
+    "fish_mackerel": 50,
+    "water": 250,
+    "cucumber": 20,
+    "onion": 10,
+    "sugar": 8,
+    "chili": 5
+   }
+  },
+  {
+   "name": "Char kway teow",
+   "comment": "Flat rice noodles fried with egg, cockles, lap cheong, beansprouts, dark soy and lard.",
+   "grams": {
+    "rice_noodle": 250,
+    "egg": 50,
+    "clam": 25,
+    "ham": 20,
+    "beansprout": 40,
+    "oil": 25,
+    "soy_sauce": 15,
+    "sugar": 8
+   }
+  },
+  {
+   "name": "Hokkien mee",
+   "comment": "Yellow noodles and beehoon braised in prawn stock with prawns, squid and egg.",
+   "grams": {
+    "noodle_egg": 150,
+    "rice_noodle": 100,
+    "shrimp": 40,
+    "squid": 20,
+    "egg": 40,
+    "broth": 60,
+    "oil": 15,
+    "beansprout": 30
+   }
+  },
+  {
+   "name": "Bak chor mee (dry)",
+   "comment": "Noodles tossed in vinegar chilli with minced pork, liver and mushroom.",
+   "grams": {
+    "noodle_egg": 200,
+    "pork_ground": 50,
+    "pork_liver": 15,
+    "mushroom": 15,
+    "fishcake": 20,
+    "oil": 10,
+    "soy_sauce": 8,
+    "chili": 5
+   }
+  },
+  {
+   "name": "Bak chor mee (soup)",
+   "comment": "Noodles in pork broth with minced pork, liver and mushroom.",
+   "grams": {
+    "noodle_egg": 200,
+    "pork_ground": 50,
+    "pork_liver": 15,
+    "mushroom": 15,
+    "fishcake": 20,
+    "broth": 250
+   }
+  },
+  {
+   "name": "Wanton noodles (dry)",
+   "comment": "Egg noodles with char siew, wantons and greens.",
+   "grams": {
+    "noodle_egg": 200,
+    "pork_roast": 40,
+    "pork_ground": 30,
+    "flour": 15,
+    "pakchoi": 40,
+    "oil": 8,
+    "soy_sauce": 10
+   }
+  },
+  {
+   "name": "Wanton noodles (soup)",
+   "comment": "Egg noodles in broth with char siew and wantons.",
+   "grams": {
+    "noodle_egg": 200,
+    "pork_roast": 40,
+    "pork_ground": 30,
+    "flour": 15,
+    "pakchoi": 40,
+    "broth": 250
+   }
+  },
+  {
+   "name": "Fishball noodles (dry)",
+   "comment": "Noodles with fishballs, fishcake and chilli.",
+   "grams": {
+    "noodle_egg": 200,
+    "fishcake": 80,
+    "oil": 10,
+    "soy_sauce": 8,
+    "chili": 5,
+    "pakchoi": 20
+   }
+  },
+  {
+   "name": "Fishball noodles (soup)",
+   "comment": "Noodles in clear broth with fishballs and fishcake.",
+   "grams": {
+    "noodle_egg": 200,
+    "fishcake": 80,
+    "broth": 250,
+    "pakchoi": 20
+   }
+  },
+  {
+   "name": "Prawn noodles (soup)",
+   "comment": "Yellow noodles and beehoon in prawn-pork broth with prawns and pork ribs.",
+   "grams": {
+    "noodle_egg": 120,
+    "rice_noodle": 80,
+    "shrimp": 50,
+    "pork_roast": 30,
+    "broth": 300,
+    "beansprout": 20
+   }
+  },
+  {
+   "name": "Prawn noodles (dry)",
+   "comment": "Noodles with prawns and chilli, broth on the side.",
+   "grams": {
+    "noodle_egg": 150,
+    "rice_noodle": 80,
+    "shrimp": 50,
+    "pork_roast": 30,
+    "oil": 10,
+    "chili": 5,
+    "beansprout": 20
+   }
+  },
+  {
+   "name": "Lor mee",
+   "comment": "Yellow noodles in thick starchy braising gravy with braised pork, egg, fishcake.",
+   "grams": {
+    "noodle_egg": 200,
+    "pork_belly": 40,
+    "egg": 30,
+    "fishcake": 20,
+    "flour": 15,
+    "water": 200,
+    "soy_sauce": 15
+   }
+  },
+  {
+   "name": "Mee goreng",
+   "comment": "Yellow noodles fried with tomato chilli sauce, egg, potato and tofu.",
+   "grams": {
+    "noodle_egg": 250,
+    "egg": 40,
+    "potato": 30,
+    "tofu": 20,
+    "tomato": 30,
+    "oil": 20,
+    "sugar": 10,
+    "chili": 8
+   }
+  },
+  {
+   "name": "Mee rebus",
+   "comment": "Yellow noodles in sweet potato gravy with egg and tau kwa.",
+   "grams": {
+    "noodle_egg": 200,
+    "sweetpotato": 60,
+    "egg": 40,
+    "tofu": 20,
+    "beansprout": 20,
+    "water": 200,
+    "sugar": 8
+   }
+  },
+  {
+   "name": "Mee siam",
+   "comment": "Rice vermicelli in sweet-sour tamarind gravy with egg and tau pok.",
+   "grams": {
+    "rice_noodle": 200,
+    "egg": 40,
+    "tofu_fried": 20,
+    "shrimp": 15,
+    "water": 200,
+    "sugar": 10,
+    "chili": 8
+   }
+  },
+  {
+   "name": "Mee soto",
+   "comment": "Yellow noodles in spiced chicken broth with shredded chicken.",
+   "grams": {
+    "noodle_egg": 200,
+    "chicken_breast": 50,
+    "broth": 300,
+    "beansprout": 20,
+    "potato": 20
+   }
+  },
+  {
+   "name": "Soto ayam",
+   "comment": "Spiced chicken soup with rice cakes or vermicelli.",
+   "grams": {
+    "rice_noodle": 150,
+    "chicken_breast": 60,
+    "broth": 300,
+    "beansprout": 20,
+    "egg": 25
+   }
+  },
+  {
+   "name": "Ban mian (soup)",
+   "comment": "Handmade wheat noodles in anchovy broth with minced pork, egg and greens.",
+   "grams": {
+    "pasta": 220,
+    "pork_ground": 40,
+    "egg": 50,
+    "spinach": 40,
+    "anchovy": 5,
+    "broth": 300
+   }
+  },
+  {
+   "name": "Ban mian (dry)",
+   "comment": "Handmade noodles tossed with sauce, minced pork and egg.",
+   "grams": {
+    "pasta": 220,
+    "pork_ground": 40,
+    "egg": 50,
+    "spinach": 40,
+    "anchovy": 5,
+    "oil": 8,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Chilli ban mian",
+   "comment": "Dry ban mian with chilli, minced pork, ikan bilis and egg.",
+   "grams": {
+    "pasta": 220,
+    "pork_ground": 50,
+    "egg": 50,
+    "anchovy": 12,
+    "chili": 15,
+    "oil": 12
+   }
+  },
+  {
+   "name": "Mee hoon kway (soup)",
+   "comment": "Flour dough pieces in anchovy broth with pork, egg and greens.",
+   "grams": {
+    "flour": 120,
+    "water": 300,
+    "pork_ground": 40,
+    "egg": 50,
+    "spinach": 40,
+    "anchovy": 8
+   }
+  },
+  {
+   "name": "Beef noodles (soup)",
+   "comment": "Noodles in beef broth with sliced beef and tripe.",
+   "grams": {
+    "rice_noodle": 200,
+    "beef_braised": 60,
+    "broth": 300,
+    "beansprout": 20
+   }
+  },
+  {
+   "name": "Beef hor fun",
+   "comment": "Flat rice noodles with beef in black bean gravy.",
+   "grams": {
+    "rice_noodle": 250,
+    "beef_braised": 70,
+    "flour": 10,
+    "oil": 15,
+    "soy_sauce": 10,
+    "onion": 10
+   }
+  },
+  {
+   "name": "Seafood hor fun",
+   "comment": "Flat rice noodles in egg gravy with prawns, squid and fishcake.",
+   "grams": {
+    "rice_noodle": 250,
+    "shrimp": 30,
+    "squid": 20,
+    "fishcake": 20,
+    "egg": 30,
+    "flour": 10,
+    "oil": 15,
+    "pakchoi": 30
+   }
+  },
+  {
+   "name": "Sliced fish hor fun",
+   "comment": "Flat rice noodles in egg gravy with sliced fish.",
+   "grams": {
+    "rice_noodle": 250,
+    "fish_white": 70,
+    "egg": 30,
+    "flour": 10,
+    "oil": 12,
+    "pakchoi": 30
+   }
+  },
+  {
+   "name": "Kway chap",
+   "comment": "Flat rice sheets in herbal soy broth with pork offal, egg and tau kwa.",
+   "grams": {
+    "rice_noodle": 200,
+    "pork_belly": 50,
+    "pork_liver": 20,
+    "egg": 50,
+    "tofu": 40,
+    "soy_sauce": 20,
+    "water": 200
+   }
+  },
+  {
+   "name": "Duck noodles (dry)",
+   "comment": "Egg noodles with braised duck.",
+   "grams": {
+    "noodle_egg": 200,
+    "duck": 80,
+    "soy_sauce": 12,
+    "oil": 5,
+    "pakchoi": 20
+   }
+  },
+  {
+   "name": "Char siew noodles",
+   "comment": "Egg noodles with barbecued pork.",
+   "grams": {
+    "noodle_egg": 200,
+    "pork_roast": 70,
+    "sugar": 8,
+    "oil": 8,
+    "soy_sauce": 10,
+    "pakchoi": 30
+   }
+  },
+  {
+   "name": "Soya sauce chicken noodles (dry)",
+   "comment": "Egg noodles with soy-braised chicken.",
+   "grams": {
+    "noodle_egg": 200,
+    "chicken_roast": 80,
+    "soy_sauce": 15,
+    "oil": 8,
+    "pakchoi": 30
+   }
+  },
+  {
+   "name": "Curry chicken noodles",
+   "comment": "Noodles in coconut curry with chicken, potato and tau pok.",
+   "grams": {
+    "noodle_egg": 150,
+    "rice_noodle": 60,
+    "chicken_roast": 80,
+    "potato": 40,
+    "tofu_fried": 15,
+    "coconut_milk": 80,
+    "broth": 150
+   }
+  },
+  {
+   "name": "Ipoh hor fun",
+   "comment": "Smooth rice noodles in chicken-prawn broth with shredded chicken.",
+   "grams": {
+    "rice_noodle": 220,
+    "chicken_breast": 60,
+    "shrimp": 15,
+    "broth": 250,
+    "beansprout": 20
+   }
+  },
+  {
+   "name": "Plain fried beehoon",
+   "comment": "Rice vermicelli fried with soy sauce and cabbage.",
+   "grams": {
+    "rice_noodle": 250,
+    "oil": 15,
+    "soy_sauce": 8,
+    "pakchoi": 30
+   }
+  },
+  {
+   "name": "Satay beehoon",
+   "comment": "Rice vermicelli in peanut satay gravy with cuttlefish, cockles and kangkong.",
+   "grams": {
+    "rice_noodle": 200,
+    "peanut": 40,
+    "sugar": 12,
+    "squid": 20,
+    "clam": 15,
+    "kangkong": 40,
+    "pork_roast": 20,
+    "water": 100
+   }
+  },
+  {
+   "name": "Sliced fish beehoon soup (no milk)",
+   "comment": "Rice vermicelli in fish broth with sliced fish and greens.",
+   "grams": {
+    "rice_noodle": 180,
+    "fish_white": 80,
+    "broth": 300,
+    "pakchoi": 40,
+    "tomato": 20
+   }
+  },
+  {
+   "name": "Fried fish beehoon soup (with milk)",
+   "comment": "Vermicelli in milky fish broth with fried fish.",
+   "grams": {
+    "rice_noodle": 180,
+    "fish_white": 70,
+    "flour": 10,
+    "oil": 10,
+    "milk": 60,
+    "broth": 250,
+    "pakchoi": 40
+   }
+  },
+  {
+   "name": "Economic beehoon with chicken wing and egg",
+   "comment": "Fried beehoon with fried chicken wing and fried egg.",
+   "grams": {
+    "rice_noodle": 200,
+    "chicken_fried": 80,
+    "egg_fried": 50,
+    "oil": 15,
+    "pakchoi": 20
+   }
+  },
+  {
+   "name": "Pad thai",
+   "comment": "Rice noodles fried with tamarind, egg, prawns, tofu, peanuts.",
+   "grams": {
+    "rice_noodle": 220,
+    "shrimp": 40,
+    "egg": 40,
+    "tofu": 20,
+    "peanut": 15,
+    "beansprout": 30,
+    "sugar": 12,
+    "oil": 15
+   }
+  },
+  {
+   "name": "Oyster meesua",
+   "comment": "Fine wheat vermicelli in thick broth with oysters and pork.",
+   "grams": {
+    "pasta": 150,
+    "oyster": 40,
+    "pork_ground": 20,
+    "flour": 10,
+    "water": 200,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Kolo mee",
+   "comment": "Springy egg noodles with char siew and minced pork, dry.",
+   "grams": {
+    "noodle_egg": 200,
+    "pork_roast": 40,
+    "pork_ground": 30,
+    "oil": 10,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Zha jiang mian",
+   "comment": "Noodles with fermented bean pork sauce and cucumber.",
+   "grams": {
+    "noodle_egg": 220,
+    "pork_ground": 60,
+    "soy_sauce": 15,
+    "sugar": 8,
+    "oil": 10,
+    "cucumber": 30
+   }
+  },
+  {
+   "name": "Mee bandung",
+   "comment": "Yellow noodles in prawn-chilli broth with egg and beef or prawns.",
+   "grams": {
+    "noodle_egg": 200,
+    "shrimp": 30,
+    "beef_braised": 20,
+    "egg": 50,
+    "water": 200,
+    "chili": 10,
+    "sugar": 8
+   }
+  },
+  {
+   "name": "White bee hoon",
+   "comment": "Rice vermicelli braised in seafood stock with egg and clams.",
+   "grams": {
+    "rice_noodle": 220,
+    "egg": 40,
+    "clam": 25,
+    "shrimp": 20,
+    "broth": 100,
+    "oil": 12,
+    "pakchoi": 30
+   }
+  },
+  {
+   "name": "Seafood ee mee",
+   "comment": "Ee fu noodles braised with seafood and greens.",
+   "grams": {
+    "noodle_egg": 180,
+    "shrimp": 30,
+    "squid": 20,
+    "fishcake": 20,
+    "oil": 15,
+    "pakchoi": 40,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Curry puff (potato)",
+   "comment": "Fried pastry with curried potato filling.",
+   "grams": {
+    "flour": 40,
+    "oil": 15,
+    "potato": 40,
+    "onion": 5
+   }
+  },
+  {
+   "name": "Curry puff (chicken)",
+   "comment": "Fried pastry with curried chicken and potato.",
+   "grams": {
+    "flour": 40,
+    "oil": 15,
+    "potato": 30,
+    "chicken_breast": 15,
+    "onion": 5
+   }
+  },
+  {
+   "name": "Popiah",
+   "comment": "Fresh spring roll with braised turnip, egg, lettuce and sweet sauce.",
+   "grams": {
+    "flour": 30,
+    "radish": 80,
+    "carrot": 20,
+    "egg": 15,
+    "lettuce": 10,
+    "peanut": 8,
+    "sugar": 8,
+    "shrimp": 5
+   }
+  },
+  {
+   "name": "Kaya and butter toast",
+   "comment": "Toasted bread with kaya (coconut egg jam) and butter.",
+   "grams": {
+    "bread_white": 60,
+    "sugar": 15,
+    "coconut_milk": 8,
+    "egg": 6,
+    "butter": 10
+   }
+  },
+  {
+   "name": "Char siew pau",
+   "comment": "Steamed bun with barbecued pork filling.",
+   "grams": {
+    "flour": 50,
+    "sugar": 10,
+    "pork_roast": 20,
+    "oil": 3,
+    "soy_sauce": 3
+   }
+  },
+  {
+   "name": "Chicken pau",
+   "comment": "Steamed bun with chicken, egg and mushroom.",
+   "grams": {
+    "flour": 60,
+    "sugar": 6,
+    "chicken_breast": 25,
+    "egg": 10,
+    "mushroom": 5,
+    "oil": 3
+   }
+  },
+  {
+   "name": "Big pau (pork)",
+   "comment": "Large steamed bun with pork, egg and mushroom.",
+   "grams": {
+    "flour": 90,
+    "sugar": 8,
+    "pork_ground": 40,
+    "egg": 15,
+    "mushroom": 8,
+    "oil": 4
+   }
+  },
+  {
+   "name": "Plain prata (2 pc, with curry)",
+   "comment": "Two pieces of flaky griddle bread with dhal or fish curry.",
+   "grams": {
+    "flour": 120,
+    "oil": 25,
+    "butter": 5,
+    "water": 20,
+    "lentil": 40,
+    "coconut_milk": 20
+   }
+  },
+  {
+   "name": "Prata (egg)",
+   "comment": "Flaky griddle bread with egg.",
+   "grams": {
+    "flour": 70,
+    "oil": 15,
+    "egg": 40,
+    "water": 10
+   }
+  },
+  {
+   "name": "Murtabak (mutton)",
+   "comment": "Stuffed pan-fried bread with spiced minced mutton, egg and onion.",
+   "grams": {
+    "flour": 120,
+    "oil": 30,
+    "mutton": 100,
+    "egg": 60,
+    "onion": 40
+   }
+  },
+  {
+   "name": "Roti john",
+   "comment": "Baguette omelette with minced meat, onion and chilli sauce.",
+   "grams": {
+    "bread_white": 120,
+    "egg": 80,
+    "beef_ground": 50,
+    "onion": 30,
+    "oil": 20,
+    "sugar": 8,
+    "chili": 10
+   }
+  },
+  {
+   "name": "Chwee kueh",
+   "comment": "Steamed rice cakes with preserved radish topping.",
+   "grams": {
+    "rice": 100,
+    "flour": 20,
+    "radish": 30,
+    "oil": 12,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Png kueh",
+   "comment": "Rice-flour dumpling filled with glutinous rice and peanuts.",
+   "grams": {
+    "rice_glut": 60,
+    "flour": 30,
+    "peanut": 10,
+    "mushroom": 5,
+    "oil": 5,
+    "soy_sauce": 3
+   }
+  },
+  {
+   "name": "Soon kueh",
+   "comment": "Steamed dumpling filled with jicama, carrot and dried shrimp.",
+   "grams": {
+    "flour": 40,
+    "radish": 50,
+    "carrot": 10,
+    "shrimp": 5,
+    "oil": 5
+   }
+  },
+  {
+   "name": "Yam cake",
+   "comment": "Steamed taro and rice-flour cake with dried shrimp.",
+   "grams": {
+    "taro": 60,
+    "flour": 40,
+    "shrimp": 5,
+    "oil": 8,
+    "water": 20
+   }
+  },
+  {
+   "name": "Goreng pisang",
+   "comment": "Banana fritters.",
+   "grams": {
+    "banana": 80,
+    "flour": 30,
+    "oil": 15
+   }
+  },
+  {
+   "name": "You tiao",
+   "comment": "Deep-fried dough sticks.",
+   "grams": {
+    "flour": 50,
+    "oil": 20,
+    "water": 20
+   }
+  },
+  {
+   "name": "Ondeh ondeh",
+   "comment": "Glutinous rice balls with palm sugar and grated coconut.",
+   "grams": {
+    "rice_glut": 40,
+    "sugar": 12,
+    "coconut_milk": 8
+   }
+  },
+  {
+   "name": "Kueh lopes pulut",
+   "comment": "Glutinous rice with palm sugar syrup and grated coconut.",
+   "grams": {
+    "rice_glut": 60,
+    "sugar": 15,
+    "coconut_milk": 10
+   }
+  },
+  {
+   "name": "Ang ku kueh (peanut)",
+   "comment": "Glutinous skin with sweetened peanut filling.",
+   "grams": {
+    "rice_glut": 30,
+    "sugar": 10,
+    "peanut": 12,
+    "sweetpotato": 10
+   }
+  },
+  {
+   "name": "Tutu kueh (peanut)",
+   "comment": "Steamed rice-flour cake with peanut filling.",
+   "grams": {
+    "flour": 15,
+    "rice": 10,
+    "peanut": 6,
+    "sugar": 6
+   }
+  },
+  {
+   "name": "Vadai",
+   "comment": "Fried lentil fritters.",
+   "grams": {
+    "lentil": 50,
+    "flour": 10,
+    "oil": 15,
+    "onion": 10,
+    "chili": 3
+   }
+  },
+  {
+   "name": "Fried spring roll",
+   "comment": "Fried roll with vegetables and pork.",
+   "grams": {
+    "flour": 20,
+    "oil": 12,
+    "carrot": 15,
+    "pakchoi": 15,
+    "pork_ground": 10,
+    "glass_noodle": 5
+   }
+  },
+  {
+   "name": "Thosai",
+   "comment": "Fermented rice and lentil crepe.",
+   "grams": {
+    "rice": 60,
+    "lentil": 25,
+    "oil": 8,
+    "water": 30
+   }
+  },
+  {
+   "name": "Masala thosai",
+   "comment": "Thosai with spiced potato filling.",
+   "grams": {
+    "rice": 60,
+    "lentil": 25,
+    "oil": 12,
+    "potato": 60,
+    "onion": 15,
+    "water": 30
+   }
+  },
+  {
+   "name": "Idli",
+   "comment": "Steamed rice and lentil cakes.",
+   "grams": {
+    "rice": 60,
+    "lentil": 20,
+    "water": 20
+   }
+  },
+  {
+   "name": "Appam",
+   "comment": "Fermented rice and coconut pancake.",
+   "grams": {
+    "rice": 60,
+    "coconut_milk": 25,
+    "sugar": 5
+   }
+  },
+  {
+   "name": "Samosa",
+   "comment": "Fried pastry with spiced potato and peas.",
+   "grams": {
+    "flour": 30,
+    "oil": 15,
+    "potato": 40,
+    "onion": 5
+   }
+  },
+  {
+   "name": "Ngoh hiang",
+   "comment": "Five-spice pork and prawn roll in beancurd skin, fried.",
+   "grams": {
+    "pork_ground": 50,
+    "shrimp": 15,
+    "tofu": 15,
+    "flour": 10,
+    "oil": 15,
+    "onion": 10
+   }
+  },
+  {
+   "name": "Fried wanton (pork & prawn)",
+   "comment": "Deep-fried wantons with pork and prawn.",
+   "grams": {
+    "flour": 25,
+    "pork_ground": 20,
+    "shrimp": 10,
+    "oil": 12
+   }
+  },
+  {
+   "name": "Gyoza",
+   "comment": "Pan-fried pork and cabbage dumplings.",
+   "grams": {
+    "flour": 30,
+    "pork_ground": 30,
+    "pakchoi": 20,
+    "oil": 8
+   }
+  },
+  {
+   "name": "Siew mai",
+   "comment": "Steamed pork and prawn dumplings.",
+   "grams": {
+    "pork_ground": 40,
+    "shrimp": 20,
+    "flour": 10,
+    "mushroom": 5
+   }
+  },
+  {
+   "name": "Har gao",
+   "comment": "Steamed prawn dumplings with translucent skin.",
+   "grams": {
+    "shrimp": 40,
+    "flour": 20,
+    "tapioca": 8,
+    "oil": 3
+   }
+  },
+  {
+   "name": "Xiao long bao",
+   "comment": "Soup dumplings with pork.",
+   "grams": {
+    "flour": 35,
+    "pork_ground": 35,
+    "broth": 15,
+    "oil": 3
+   }
+  },
+  {
+   "name": "Chicken satay",
+   "comment": "Grilled marinated chicken skewers.",
+   "grams": {
+    "chicken_roast": 100,
+    "sugar": 8,
+    "oil": 5,
+    "onion": 5
+   }
+  },
+  {
+   "name": "Beef satay",
+   "comment": "Grilled marinated beef skewers.",
+   "grams": {
+    "beef_braised": 100,
+    "sugar": 8,
+    "oil": 5,
+    "onion": 5
+   }
+  },
+  {
+   "name": "Mutton satay",
+   "comment": "Grilled marinated mutton skewers.",
+   "grams": {
+    "mutton": 100,
+    "sugar": 8,
+    "oil": 5,
+    "onion": 5
+   }
+  },
+  {
+   "name": "Chicken curry",
+   "comment": "Chicken and potato in coconut curry.",
+   "grams": {
+    "chicken_roast": 150,
+    "potato": 60,
+    "coconut_milk": 80,
+    "onion": 20,
+    "oil": 10,
+    "water": 80
+   }
+  },
+  {
+   "name": "Mutton curry",
+   "comment": "Mutton in spiced curry gravy.",
+   "grams": {
+    "mutton": 150,
+    "potato": 40,
+    "onion": 30,
+    "tomato": 20,
+    "oil": 15,
+    "water": 80
+   }
+  },
+  {
+   "name": "Beef rendang",
+   "comment": "Beef slow-cooked in spiced coconut until dry.",
+   "grams": {
+    "beef_braised": 150,
+    "coconut_milk": 60,
+    "onion": 20,
+    "chili": 10,
+    "sugar": 5,
+    "oil": 8
+   }
+  },
+  {
+   "name": "Chicken rendang",
+   "comment": "Chicken cooked in spiced coconut until dry.",
+   "grams": {
+    "chicken_roast": 150,
+    "coconut_milk": 60,
+    "onion": 20,
+    "chili": 10,
+    "sugar": 5,
+    "oil": 8
+   }
+  },
+  {
+   "name": "Ayam masak merah",
+   "comment": "Chicken in spicy tomato chilli gravy.",
+   "grams": {
+    "chicken_fried": 150,
+    "tomato": 60,
+    "chili": 15,
+    "onion": 20,
+    "sugar": 10,
+    "oil": 10
+   }
+  },
+  {
+   "name": "Sambal chicken",
+   "comment": "Chicken pieces fried without batter, tossed in sambal chilli.",
+   "grams": {
+    "chicken_roast": 150,
+    "chili": 20,
+    "onion": 15,
+    "oil": 12
+   }
+  },
+  {
+   "name": "Fried chicken wing",
+   "comment": "Deep-fried marinated chicken wing.",
+   "grams": {
+    "chicken_fried": 100
+   }
+  },
+  {
+   "name": "Char siew",
+   "comment": "Chinese barbecued pork.",
+   "grams": {
+    "pork_roast": 100,
+    "sugar": 12,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Roasted pork belly",
+   "comment": "Crispy roast pork belly (siew yoke).",
+   "grams": {
+    "pork_belly": 100,
+    "soy_sauce": 3
+   }
+  },
+  {
+   "name": "Bak kut teh (soup)",
+   "comment": "Pork rib soup with garlic and pepper.",
+   "grams": {
+    "pork_roast": 150,
+    "water": 350,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Sweet and sour pork",
+   "comment": "Battered pork in sweet and sour sauce with peppers and pineapple.",
+   "grams": {
+    "pork_roast": 100,
+    "flour": 25,
+    "oil": 20,
+    "sugar": 20,
+    "tomato": 30,
+    "onion": 20,
+    "banana": 20
+   }
+  },
+  {
+   "name": "Braised pork belly",
+   "comment": "Pork belly braised in dark soy and spices.",
+   "grams": {
+    "pork_belly": 120,
+    "soy_sauce": 15,
+    "sugar": 8,
+    "water": 30
+   }
+  },
+  {
+   "name": "Fish head curry",
+   "comment": "Fish head with vegetables in spiced curry.",
+   "grams": {
+    "fish_white": 150,
+    "eggplant": 60,
+    "tomato": 30,
+    "coconut_milk": 50,
+    "oil": 15,
+    "water": 100,
+    "onion": 15
+   }
+  },
+  {
+   "name": "Assam fish",
+   "comment": "Fish in sour tamarind chilli gravy.",
+   "grams": {
+    "fish_mackerel": 120,
+    "tomato": 40,
+    "eggplant": 30,
+    "chili": 10,
+    "sugar": 8,
+    "water": 80,
+    "oil": 8
+   }
+  },
+  {
+   "name": "Sambal sotong",
+   "comment": "Squid stir-fried in sambal.",
+   "grams": {
+    "squid": 100,
+    "chili": 15,
+    "onion": 15,
+    "sugar": 8,
+    "oil": 12
+   }
+  },
+  {
+   "name": "Chilli crab",
+   "comment": "Crab in sweet-spicy tomato and egg gravy.",
+   "grams": {
+    "crab": 150,
+    "tomato": 50,
+    "egg": 30,
+    "sugar": 15,
+    "chili": 10,
+    "oil": 15,
+    "flour": 8
+   }
+  },
+  {
+   "name": "Cereal prawn",
+   "comment": "Fried prawns tossed with buttery cereal crumbs.",
+   "grams": {
+    "shrimp": 100,
+    "flour": 20,
+    "butter": 15,
+    "sugar": 8,
+    "oil": 15
+   }
+  },
+  {
+   "name": "Sambal kangkong",
+   "comment": "Water spinach stir-fried with sambal belacan.",
+   "grams": {
+    "kangkong": 150,
+    "chili": 10,
+    "shrimp": 5,
+    "oil": 12,
+    "onion": 10
+   }
+  },
+  {
+   "name": "Fishball soup (no noodles)",
+   "comment": "Fishballs and fishcake in clear broth.",
+   "grams": {
+    "fishcake": 100,
+    "broth": 300,
+    "pakchoi": 30
+   }
+  },
+  {
+   "name": "Sliced fish soup (no milk)",
+   "comment": "Sliced fish in clear broth with tomato and greens.",
+   "grams": {
+    "fish_white": 100,
+    "broth": 350,
+    "tomato": 30,
+    "pakchoi": 50
+   }
+  },
+  {
+   "name": "Oyster omelette",
+   "comment": "Starchy egg omelette with oysters.",
+   "grams": {
+    "oyster": 50,
+    "egg": 80,
+    "tapioca": 25,
+    "oil": 25
+   }
+  },
+  {
+   "name": "Fried egg",
+   "comment": "Egg fried in oil.",
+   "grams": {
+    "egg_fried": 50
+   }
+  },
+  {
+   "name": "Braised egg",
+   "comment": "Hard-boiled egg braised in soy sauce.",
+   "grams": {
+    "egg": 50,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Steamed egg",
+   "comment": "Silky steamed egg custard.",
+   "grams": {
+    "egg": 60,
+    "water": 60,
+    "soy_sauce": 3
+   }
+  },
+  {
+   "name": "Hong shao tofu",
+   "comment": "Pan-fried tofu braised with mushroom and greens in soy gravy.",
+   "grams": {
+    "tofu": 120,
+    "mushroom": 15,
+    "pakchoi": 30,
+    "oil": 12,
+    "soy_sauce": 10
+   }
+  },
+  {
+   "name": "Tahu goreng",
+   "comment": "Fried tofu with cucumber, beansprouts and peanut sauce.",
+   "grams": {
+    "tofu_fried": 100,
+    "cucumber": 30,
+    "beansprout": 30,
+    "peanut": 25,
+    "sugar": 10
+   }
+  },
+  {
+   "name": "Chinese rojak (mixed)",
+   "comment": "Fruit and vegetable salad with you tiao, tau pok and prawn paste sauce.",
+   "grams": {
+    "cucumber": 50,
+    "banana": 40,
+    "flour": 20,
+    "oil": 10,
+    "tofu_fried": 15,
+    "peanut": 15,
+    "sugar": 15
+   }
+  },
+  {
+   "name": "Gado gado",
+   "comment": "Vegetables, potato, egg and tofu with peanut sauce.",
+   "grams": {
+    "potato": 60,
+    "beansprout": 40,
+    "pakchoi": 40,
+    "egg": 40,
+    "tofu": 40,
+    "peanut": 30,
+    "sugar": 10
+   }
+  },
+  {
+   "name": "Nonya chap chye",
+   "comment": "Braised cabbage with glass noodles, mushroom and beancurd skin.",
+   "grams": {
+    "pakchoi": 120,
+    "glass_noodle": 15,
+    "mushroom": 15,
+    "tofu": 15,
+    "oil": 10,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Stir fried kailan",
+   "comment": "Chinese kale stir-fried with garlic and oyster sauce.",
+   "grams": {
+    "broccoli": 150,
+    "oil": 10,
+    "soy_sauce": 8
+   }
+  },
+  {
+   "name": "Stir fried beansprouts",
+   "comment": "Beansprouts stir-fried with garlic.",
+   "grams": {
+    "beansprout": 150,
+    "oil": 10,
+    "soy_sauce": 5
+   }
+  },
+  {
+   "name": "Curry vegetables",
+   "comment": "Cabbage, long beans and tofu in coconut curry.",
+   "grams": {
+    "pakchoi": 80,
+    "carrot": 30,
+    "eggplant": 30,
+    "tofu_fried": 20,
+    "coconut_milk": 50,
+    "water": 60,
+    "oil": 8
+   }
+  },
+  {
+   "name": "Yong tau foo (clear soup, 7 pieces, mixed)",
+   "comment": "Seven stuffed tofu, vegetable and fishpaste pieces in clear soup.",
+   "grams": {
+    "fishcake": 80,
+    "tofu": 60,
+    "tofu_fried": 20,
+    "eggplant": 30,
+    "pakchoi": 50,
+    "broth": 300,
+    "oil": 5
+   }
+  },
+  {
+   "name": "Yong tau foo (laksa, 7 pieces, mixed)",
+   "comment": "Seven yong tau foo pieces in laksa gravy.",
+   "grams": {
+    "fishcake": 80,
+    "tofu": 60,
+    "tofu_fried": 20,
+    "eggplant": 30,
+    "pakchoi": 50,
+    "coconut_milk": 80,
+    "broth": 200,
+    "oil": 8
+   }
+  },
+  {
+   "name": "Dhal curry",
+   "comment": "Lentils cooked with spices and tomato.",
+   "grams": {
+    "lentil": 150,
+    "tomato": 30,
+    "onion": 20,
+    "oil": 10,
+    "water": 80
+   }
+  },
+  {
+   "name": "Sambar",
+   "comment": "Lentil and vegetable tamarind stew.",
+   "grams": {
+    "lentil": 80,
+    "eggplant": 40,
+    "carrot": 20,
+    "tomato": 30,
+    "onion": 20,
+    "oil": 8,
+    "water": 120
+   }
+  },
+  {
+   "name": "Cheng tng",
+   "comment": "Clear sweet soup with longan, barley, gingko and white fungus.",
+   "grams": {
+    "sugar": 30,
+    "water": 250,
+    "mung": 20,
+    "banana": 20,
+    "tapioca": 10
+   }
+  },
+  {
+   "name": "Red bean soup",
+   "comment": "Sweet adzuki bean soup.",
+   "grams": {
+    "redbean": 80,
+    "sugar": 30,
+    "water": 200
+   }
+  },
+  {
+   "name": "Green bean soup",
+   "comment": "Sweet mung bean soup.",
+   "grams": {
+    "mung": 80,
+    "sugar": 30,
+    "water": 200
+   }
+  },
+  {
+   "name": "Pulut hitam",
+   "comment": "Black glutinous rice porridge with coconut milk.",
+   "grams": {
+    "rice_glut": 80,
+    "sugar": 30,
+    "coconut_milk": 30,
+    "water": 120
+   }
+  },
+  {
+   "name": "Bo bo cha cha",
+   "comment": "Sweet potato, yam and sago in coconut milk.",
+   "grams": {
+    "sweetpotato": 40,
+    "taro": 40,
+    "tapioca": 15,
+    "coconut_milk": 60,
+    "sugar": 25,
+    "water": 100
+   }
+  },
+  {
+   "name": "Tau suan",
+   "comment": "Split mung beans in thick sweet syrup with you tiao.",
+   "grams": {
+    "mung": 70,
+    "sugar": 30,
+    "tapioca": 10,
+    "water": 150,
+    "flour": 10,
+    "oil": 5
+   }
+  },
+  {
+   "name": "Orh nee",
+   "comment": "Sweet mashed yam paste with gingko and coconut.",
+   "grams": {
+    "taro": 120,
+    "sugar": 30,
+    "oil": 10,
+    "coconut_milk": 20
+   }
+  },
+  {
+   "name": "Black sesame paste",
+   "comment": "Sweet ground black sesame soup.",
+   "grams": {
+    "sesame": 30,
+    "rice": 20,
+    "sugar": 25,
+    "water": 150
+   }
+  }
+ ]
+}

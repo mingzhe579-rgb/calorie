@@ -51,6 +51,14 @@ USDA and SG FoodID get bundled into the app as compact JSON at build time. Open 
 
 **Missing vs zero:** store a missing value as `null`, never `0`. A laksa with no vitamin C data must show "no data", not 0 mg. Daily totals should show how much of the day's intake had data for each nutrient (Cronometer does this too).
 
+**Estimates for SG FoodID gaps:** SG FoodID gives macros and a few minerals, so one hawker dish used to blank most vitamin rows. `npm run data:sg` runs `scripts/estimate-sg.ts` after `build-sgfoodid.ts` to fill the gaps at build time:
+
+1. **Recipes** (`scripts/sg-recipes.json`, one comment per dish): ~165 common hawker dishes are written as USDA ingredients with gram weights. `scripts/estimate.ts` scales the recipe (ingredient proportions, free water and oil, a cooking-loss factor of 1–1.6) so its energy, protein, fat and carbohydrate match the SG FoodID values, then takes the missing micronutrients from the scaled mix. A fit whose worst macro error is over 15% is rejected and the dish falls through to step 2. Staples use unenriched USDA entries (rice, noodles, flour), since local ones aren't fortified.
+2. **Food-group median:** every other dish, and any nutrient its recipe lacks, gets the median nutrient-per-kcal of USDA foods in matching food groups, times the dish's energy.
+3. **Never overwrite a measured value.** `per100g` stays measured-only; estimates go in a separate `est100g` that never shares a key with `per100g`, so the source of every number is known. A diary entry snapshots both (`nutrients` and `estimated`); a custom recipe whose total leans on any ingredient estimate stores that nutrient in `est100g`.
+4. **Totals** (`dayTotals`): each entry contributes its measured value, else its estimate. A total records whether any estimate went in.
+5. **Display:** the lab report prints "~" before a result that includes an estimate, with the footnote "~ includes values estimated from similar foods"; the amount preview does the same. L/H flags apply as usual. ND appears only when a logged food has neither a measured nor an estimated value.
+
 ## Data model
 
 There are six Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.

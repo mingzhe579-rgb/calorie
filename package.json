@@ -10,7 +10,7 @@
     "icons": "node scripts/build-icons.mjs",
     "data:usda": "tsx scripts/build-usda.ts",
     "test": "vitest run",
-    "data:sg": "tsx scripts/build-sgfoodid.ts"
+    "data:sg": "tsx scripts/build-sgfoodid.ts && tsx scripts/estimate-sg.ts"
   },
   "dependencies": {
     "@zxing/browser": "^0.2.1",
