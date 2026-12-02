@@ -56,6 +56,7 @@ export type Food = {
   id: string // 'usda:171705', 'sg:1234'
   name: string
   source: 'usda' | 'sg' | 'off' | 'custom' | 'recipe'
-  per100g: Per100g
+  per100g: Per100g // measured values only
+  est100g?: Per100g // estimates for nutrients the source left blank; never overlaps per100g
   servings: Serving[]
 }

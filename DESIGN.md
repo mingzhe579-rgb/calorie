@@ -205,7 +205,8 @@ Dark values are the `-dark` keys in the frontmatter. Dark applies under `prefers
 **The Judgement Rule.**
 - **Lab report** (`analyte` in `src/labReport.ts`):
   - Anything outside its range is marked at once, all day, as a printed result would be.
-  - A result is **ND** whenever any food logged that day lacked the nutrient, so a partial sum never reads as complete.
+  - A result is **ND** whenever any food logged that day had neither a measured nor an estimated value, so a partial sum never reads as complete.
+  - A result that includes any estimated value (`est100g`, see SPEC.md Food data) is printed with a leading "~". It is still flagged L or H like any other result.
   - A day with nothing logged leaves results blank and says so once.
   - Values are judged as displayed (55.96 g shown as 56.0 against 56 g is in range).
 - **Trends:** under target on today is not flagged (a day in progress); past days are.
@@ -279,7 +280,8 @@ The Diary's nutrient report (`LabReport.tsx`), modelled on a Malaysian/Singapore
 - **Reference ranges:** "(RDA–UL)" when both exist, "(≥ RDA)" with no UL, "(< limit)" for limits (sodium, saturated fat, sugars, cholesterol), "(≈ 1,714)" for energy.
 - **Out of range:** an asterisk in the margin, the result in bold with a 1px underline (2px offset), and a printed **L** (below) or **H** (above) after it, all in ink. No colour. Screen readers hear "(below reference range)" or "(above reference range)".
 - **ND:** "ND (1/2)" (no data for 1 of the 2 foods logged), spanning the empty % cell so the count fits; coverage stays visible, as PRODUCT.md requires.
-- **Footer:** a hairline, "* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.", the reference sources (US DRIs; HPB Singapore for the four limits), "Page 1 of 1" right-aligned, then a 1px ink rule and END OF REPORT (caption uppercase), so the sheet has an end before the meals. Footer text uses 16px leading and pretty wrapping.
+- **Estimated:** "~" before the number, in the result cell, outside the bold underline so a flagged result underlines only its digits ("~<u>**15.7**</u> **L**"). Screen readers hear "estimated".
+- **Footer:** a hairline, "* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.", then "~ includes values estimated from similar foods.", the reference sources (US DRIs; HPB Singapore for the four limits), "Page 1 of 1" right-aligned, then a 1px ink rule and END OF REPORT (caption uppercase), so the sheet has an end before the meals. Footer text uses 16px leading and pretty wrapping.
 - **Empty day:** the letterhead, header, column header, title and "No food logged for this day yet.", then the footer; no blank analyte rows.
 - **Motion:** results spring to their new value (the number counts; the layout never moves); under reduced motion the number snaps.
 
@@ -325,7 +327,7 @@ Native `<select>` is used for serving pickers so iOS shows its own wheel.
 ### Bottom Sheets (shipped)
 Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground, 14px top corners, a hairline-colour grab handle, the scrim token behind, drag-to-dismiss, and the app (`[vaul-drawer-wrapper]`) scales back behind the sheet as on iOS. Content follows the hairline and small-caps rules. Sheet height 94dvh with its own scroll area and a sticky footer padded for the home indicator.
 - **Add flow:** "Add food" in a meal → search (focused on open; iOS needs a stand-in input focused inside the tap) with All / Recent → tap a food → amount → "Add to <Meal>". Three taps for a repeat, three plus typing for a new food. Result rows lead with energy for the default serving ("643 kcal · 1 plate · SG FoodID").
-- **Amount form:** quantity + serving `<select>` (or grams), "= 361 g", the meal as a single "Meal  Lunch ›" row that expands to the segmented control (always expanded when editing), and a live preview of six nutrients. Invalid amounts blank the preview rather than showing 0.
+- **Amount form:** quantity + serving `<select>` (or grams), "= 361 g", the meal as a single "Meal  Lunch ›" row that expands to the segmented control (always expanded when editing), and a live preview of six nutrients. Invalid amounts blank the preview rather than showing 0. A nutrient the source lacks but the build estimated shows "~" before its value; with neither, "no data".
 - **Edit:** Cancel (left) and Delete in danger (right).
 - **Search tabs (M4):** All / Recent / Custom / Recipes. All lists your custom foods and recipes first, then bundled foods. Custom and Recipes open with an accent "+ New custom food" / "+ New recipe" row, and each of their rows has a trailing accent "Edit". Saving a new food or recipe from the add flow goes straight on to its amount step.
 - **Custom food form (M4):** name; serving label + weight (optional); a Per 100 g / Per serving segmented control that converts what's typed; the eight label nutrients, then "More nutrients"; empty means no data. Stored per 100 g. Save in accent, Delete food in danger text.

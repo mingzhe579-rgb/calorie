@@ -5,7 +5,7 @@ import { dayTotals, type Nutrients } from './nutrition'
 import { addDays, parseISODate } from './date'
 import { ACTIVITY_LEVELS, bmr, targetsFor, type Profile, type Range } from './targets'
 
-export type DayInput = { date: string; nutrients: Nutrients }
+export type DayInput = { date: string; nutrients: Nutrients; estimated?: Nutrients }
 export type BodyInput = { date: string; weightKg?: number; exercise: { kcal: number }[] }
 
 export type DayPoint = {

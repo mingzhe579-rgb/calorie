@@ -17,7 +17,8 @@ export type DiaryEntry = {
   grams: number
   quantity: number
   serving: Serving | null // null = entered in grams
-  nutrients: Nutrients // snapshot at log time; later data updates never rewrite it
+  nutrients: Nutrients // measured values, snapshot at log time; later data updates never rewrite it
+  estimated?: Nutrients // estimates for nutrients the food's source left blank (snapshot too)
   loggedAt: number
 }
 

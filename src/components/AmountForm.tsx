@@ -61,6 +61,7 @@ export function AmountForm({
   const serving = servingIndex === GRAMS ? null : servings[servingIndex]
   const grams = valid ? Math.round((serving ? quantity * serving.grams : quantity) * 10) / 10 : 0
   const preview = scaleNutrients(food.per100g, grams)
+  const previewEst = food.est100g ? scaleNutrients(food.est100g, grams) : {}
 
   const changeUnit = (i: number) => {
     // Switching between grams and servings resets to a sensible amount.
@@ -141,7 +142,9 @@ export function AmountForm({
 
         <Section label="This amount">
           {PREVIEW.map((n) => {
-            const v = valid ? preview[n.id] : undefined
+            const measured = valid ? preview[n.id] : undefined
+            const est = measured === null ? (previewEst[n.id] ?? null) : null
+            const v = measured === null ? est : measured
             return (
               <div key={n.id} className="flex min-h-tap items-center justify-between border-b border-hairline">
                 <span className="text-body">{n.name}</span>
@@ -149,7 +152,14 @@ export function AmountForm({
                   <span className="text-footnote text-ink-2">no data</span>
                 ) : (
                   <span>
-                    <span className="num text-body">{fmt(v, n.decimals)}</span>{' '}
+                    <span className="num text-body">
+                      {est !== null && (
+                        <>
+                          ~<span className="sr-only">estimated </span>
+                        </>
+                      )}
+                      {fmt(v, n.decimals)}
+                    </span>{' '}
                     <span className="num inline-block w-8 text-footnote text-ink-2">{n.unit}</span>
                   </span>
                 )}

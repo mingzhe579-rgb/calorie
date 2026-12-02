@@ -21,17 +21,30 @@ export function sumNutrient(entries: { nutrients: Nutrients }[], id: number): nu
   return total === null ? null : round(total)
 }
 
-export type Total = { value: number | null; withData: number; entries: number }
+/**
+ * A day's total for one nutrient. `value` sums measured values and, where a food's
+ * value was missing, its estimate; `estimated` says whether any estimate went in.
+ * `withData` counts entries with a measured or estimated value.
+ */
+export type Total = { value: number | null; withData: number; entries: number; estimated: boolean }
 
-/** Per-nutrient day totals with data coverage: how many entries had a value. */
-export function dayTotals(entries: { nutrients: Nutrients }[], ids: number[]): Record<number, Total> {
+type Logged = { nutrients: Nutrients; estimated?: Nutrients }
+
+export function dayTotals(entries: Logged[], ids: number[]): Record<number, Total> {
   const out: Record<number, Total> = {}
   for (const id of ids) {
-    out[id] = {
-      value: sumNutrient(entries, id),
-      withData: entries.filter((e) => e.nutrients[id] != null).length,
-      entries: entries.length,
+    let value: number | null = null
+    let withData = 0
+    let estimated = false
+    for (const e of entries) {
+      const measured = e.nutrients[id]
+      const v = measured ?? e.estimated?.[id] ?? null
+      if (v == null) continue
+      if (measured == null) estimated = true
+      value = (value ?? 0) + v
+      withData++
     }
+    out[id] = { value: value === null ? null : round(value), withData, entries: entries.length, estimated }
   }
   return out
 }

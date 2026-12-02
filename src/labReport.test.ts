@@ -12,11 +12,11 @@ describe('refRange', () => {
 })
 
 describe('analyte', () => {
-  const full = (value: number) => ({ value, withData: 3, entries: 3 })
+  const full = (value: number) => ({ value, withData: 3, entries: 3, estimated: false })
   it('is blank when nothing is logged and ND when any food lacked data', () => {
-    expect(analyte({ value: null, withData: 0, entries: 0 }, { min: 8 }, 1)).toEqual({ kind: 'none' })
-    expect(analyte({ value: 4.1, withData: 2, entries: 3 }, { min: 8 }, 1)).toEqual({ kind: 'nd', missing: 1, entries: 3 })
-    expect(analyte({ value: null, withData: 0, entries: 3 }, { min: 8 }, 1)).toEqual({ kind: 'nd', missing: 3, entries: 3 })
+    expect(analyte({ value: null, withData: 0, entries: 0, estimated: false }, { min: 8 }, 1)).toEqual({ kind: 'none' })
+    expect(analyte({ value: 4.1, withData: 2, entries: 3, estimated: false }, { min: 8 }, 1)).toEqual({ kind: 'nd', missing: 1, entries: 3 })
+    expect(analyte({ value: null, withData: 0, entries: 3, estimated: false }, { min: 8 }, 1)).toEqual({ kind: 'nd', missing: 3, entries: 3 })
     expect(ndText({ missing: 1, entries: 2 })).toBe('ND (1/2)')
   })
   it('flags anything outside the range, all day', () => {
@@ -34,5 +34,28 @@ describe('analyte', () => {
   it('gives % of the target, or of the limit when there is only a limit', () => {
     expect(percentText((analyte(full(44), { min: 100 }, 0) as { percent: number }).percent)).toBe('44 %')
     expect(percentText((analyte(full(1500), { max: 2000 }, 0) as { percent: number }).percent)).toBe('75 %')
+  })
+})
+
+import { dayTotals } from './nutrition'
+
+describe('estimates in the report', () => {
+  // A hawker dish whose source lacks vitamin C (estimated), and a USDA food that measures it.
+  const laksa = { nutrients: { 1008: 417, 1162: null, 1087: 120 }, estimated: { 1162: 5.4 } }
+  const banana = { nutrients: { 1008: 105, 1162: 10.3, 1087: 6 } }
+
+  it('shows a "~" value, not ND, for a day with one SG dish and one USDA food', () => {
+    const t = dayTotals([laksa, banana], [1162, 1087])
+    const r = analyte(t[1162], { min: 75, max: 2000 }, 0)
+    expect(r).toMatchObject({ kind: 'value', estimated: true, flag: 'L' })
+    expect((r as { value: number }).value).toBeCloseTo(15.7)
+  })
+  it('keeps measured-only totals unmarked', () => {
+    const t = dayTotals([laksa, banana], [1162, 1087])
+    expect(analyte(t[1087], { min: 1000, max: 2500 }, 0)).toMatchObject({ kind: 'value', estimated: false })
+  })
+  it('is ND only when a food has neither a measured nor an estimated value', () => {
+    const t = dayTotals([{ nutrients: { 1162: null } }, banana], [1162])
+    expect(analyte(t[1162], { min: 75 }, 0)).toEqual({ kind: 'nd', missing: 1, entries: 2 })
   })
 })

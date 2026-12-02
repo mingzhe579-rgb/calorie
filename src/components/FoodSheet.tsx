@@ -80,6 +80,7 @@ export function FoodSheet({
         name: e.name,
         source: (e.foodId.split(':')[0] as Food['source']) ?? 'custom',
         per100g: scaleNutrients(e.nutrients, 10000 / e.grams),
+        est100g: e.estimated ? scaleNutrients(e.estimated, 10000 / e.grams) : undefined,
         servings: e.serving ? [e.serving] : [],
       })
       resolveFood(e.foodId).then((f) => setEditFood(f ?? fromSnapshot()))
@@ -88,8 +89,9 @@ export function FoodSheet({
 
   const log = async (food: Food, v: AmountValue) => {
     const nutrients = scaleNutrients(food.per100g, v.grams)
+    const estimated = food.est100g ? scaleNutrients(food.est100g, v.grams) : undefined
     if (state?.mode === 'edit') {
-      await db.diary.update(state.entry.id!, { meal: v.meal, quantity: v.quantity, serving: v.serving, grams: v.grams, nutrients })
+      await db.diary.update(state.entry.id!, { meal: v.meal, quantity: v.quantity, serving: v.serving, grams: v.grams, nutrients, estimated })
       onSaved(`Saved ${food.name}`)
     } else if (state?.mode === 'add') {
       await db.diary.add({
@@ -101,6 +103,7 @@ export function FoodSheet({
         serving: v.serving,
         grams: v.grams,
         nutrients,
+        estimated,
         loggedAt: Date.now(),
       })
       onSaved(`Added ${food.name} to ${MEAL_LABEL[v.meal]}`)

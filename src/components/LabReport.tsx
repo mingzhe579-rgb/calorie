@@ -69,8 +69,20 @@ export function AnalyteRow({ id, total, range, parent, child, refOverride }: { i
       ) : (
         <>
           <span className="num text-right text-caption text-ink-2 max-[359px]:sr-only">{r.kind === 'value' ? percentText(r.percent) : ''}</span>
-          <span className={`num text-right text-footnote ${flagged ? 'font-bold underline decoration-1 underline-offset-2' : ''}`}>
-            {r.kind === 'value' ? <AnimatedNumber value={r.value} decimals={n.decimals} /> : ''}
+          {/* "~" sits outside the underline: only the number is the flagged result */}
+          <span className="num text-right text-footnote whitespace-nowrap">
+            {r.kind === 'value' && (
+              <>
+                {r.estimated && (
+                  <>
+                    ~<span className="sr-only">estimated </span>
+                  </>
+                )}
+                <span className={flagged ? 'font-bold underline decoration-1 underline-offset-2' : ''}>
+                  <AnimatedNumber value={r.value} decimals={n.decimals} />
+                </span>
+              </>
+            )}
           </span>
         </>
       )}
@@ -190,7 +202,12 @@ export function LabReport({
 
       {/* Footer */}
       <div className="mt-3 border-t border-hairline pt-2 text-caption leading-4 text-ink-2 [text-wrap:pretty]">
-        {entries.length > 0 && <p>* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.</p>}
+        {entries.length > 0 && (
+          <>
+            <p>* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.</p>
+            <p>~ includes values estimated from similar foods.</p>
+          </>
+        )}
         <p className="mt-1">Reference ranges: US Dietary Reference Intakes; limits for sodium, saturated fat, sugars and cholesterol: HPB Singapore.</p>
         <p className="mt-1 text-right">
           Page <span className="num">1</span> of <span className="num">1</span>

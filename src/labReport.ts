@@ -15,13 +15,14 @@ export function refRange(r: Range | undefined): string {
 
 export type Result =
   | { kind: 'none' } // nothing logged that day
-  | { kind: 'nd'; missing: number; entries: number } // some food logged had no value for this nutrient
-  | { kind: 'value'; value: number; flag: 'L' | 'H' | null; percent: number | null }
+  | { kind: 'nd'; missing: number; entries: number } // some food logged had neither a measured nor an estimated value
+  | { kind: 'value'; value: number; flag: 'L' | 'H' | null; percent: number | null; estimated: boolean }
 
 /**
- * A row's result. ND whenever any logged food lacked the nutrient (a partial sum
- * would read as complete). Out of range is judged on the value as displayed, all
- * day: a printed report marks what it measures.
+ * A row's result. ND whenever a logged food has neither a measured nor an estimated
+ * value (a partial sum would read as complete). A total that includes an estimate is
+ * `estimated` (printed with "~"). Out of range is judged on the value as displayed, all
+ * day, estimates included: a printed report marks what it reports.
  */
 export function analyte(total: Total, range: Range | undefined, decimals: number): Result {
   if (total.entries === 0) return { kind: 'none' }
@@ -33,7 +34,7 @@ export function analyte(total: Total, range: Range | undefined, decimals: number
   let percent = ref ? (shown / ref) * 100 : null
   if (percent !== null && flag === 'L') percent = Math.min(percent, 99)
   if (percent !== null && flag === 'H') percent = Math.max(percent, 101)
-  return { kind: 'value', value: total.value, flag, percent }
+  return { kind: 'value', value: total.value, flag, percent, estimated: total.estimated }
 }
 
 export const percentText = (p: number | null) => (p === null ? '' : `${Math.round(p)} %`)

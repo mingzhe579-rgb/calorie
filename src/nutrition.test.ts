@@ -34,10 +34,14 @@ describe('dates', () => {
 import { dayTotals } from './nutrition'
 
 describe('dayTotals', () => {
+  it('adds estimates only where a measured value is missing, and says so', () => {
+    const t = dayTotals([{ nutrients: { 1106: 50 }, estimated: { 1106: 999 } }, { nutrients: { 1106: null }, estimated: { 1106: 20 } }], [1106])
+    expect(t[1106]).toEqual({ value: 70, withData: 2, entries: 2, estimated: true }) // 999 ignored: 50 was measured
+  })
   it('reports totals with coverage', () => {
     const t = dayTotals([{ nutrients: { 1114: 2, 1008: 100 } }, { nutrients: { 1114: null, 1008: 50 } }], [1114, 1008])
-    expect(t[1114]).toEqual({ value: 2, withData: 1, entries: 2 })
-    expect(t[1008]).toEqual({ value: 150, withData: 2, entries: 2 })
+    expect(t[1114]).toEqual({ value: 2, withData: 1, entries: 2, estimated: false })
+    expect(t[1008]).toEqual({ value: 150, withData: 2, entries: 2, estimated: false })
   })
 })
 

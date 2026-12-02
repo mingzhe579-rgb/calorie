@@ -73,12 +73,13 @@ export function Styleguide() {
     <Screen title="Styleguide" back={{ href: '#/settings', label: 'Settings' }}>
 
       <Section label="Sample result">
-        <AnalyteRow id={1087} total={{ value: 642, withData: 4, entries: 4 }} range={{ min: 1000, max: 2500 }} />
-        <AnalyteRow id={1089} total={{ value: 12.4, withData: 4, entries: 4 }} range={{ min: 8, max: 45 }} />
-        <AnalyteRow id={1004} total={{ value: 61.2, withData: 4, entries: 4 }} range={{ min: 50, max: 88 }} parent />
-        <AnalyteRow id={1258} total={{ value: 18.3, withData: 3, entries: 4 }} range={{ max: 25 }} child />
+        <AnalyteRow id={1087} total={{ value: 642, withData: 4, entries: 4, estimated: false }} range={{ min: 1000, max: 2500 }} />
+        <AnalyteRow id={1089} total={{ value: 12.4, withData: 4, entries: 4, estimated: false }} range={{ min: 8, max: 45 }} />
+        <AnalyteRow id={1004} total={{ value: 61.2, withData: 4, entries: 4, estimated: false }} range={{ min: 50, max: 88 }} parent />
+        <AnalyteRow id={1258} total={{ value: 18.3, withData: 3, entries: 4, estimated: false }} range={{ max: 25 }} child />
+        <AnalyteRow id={1162} total={{ value: 42, withData: 4, entries: 4, estimated: true }} range={{ min: 75, max: 2000 }} />
         <p className="pt-2 text-footnote text-ink-2">
-          <Num>Synthetic values. Lab-report rows: calcium out of range (asterisk, bold underlined result), iron in range, a parent with an indented sub-item showing ND. Range bars (Trends):</Num>
+          <Num>Synthetic values. Lab-report rows: calcium out of range (asterisk, bold underlined result), iron in range, a parent with an indented sub-item showing ND, and an estimated value (~). Range bars (Trends):</Num>
         </p>
         <div className="w-32 py-2">
           <RangeBar value={642} range={{ min: 1000, max: 2500 }} flag="L" />
