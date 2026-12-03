@@ -261,9 +261,11 @@ The Xiaomi app syncs to Apple Health, and a web app can't read Health directly, 
    - **Add to Variable** → `rows`
 5. Repeat steps 3–4 with Type: **Body Fat Percentage** and `bodyfat` instead of `weight`.
 6. **Combine Text** → `rows`, separator **New Lines**
-7. **Save File** → turn off "Ask Where to Save", path `nutri/scale.csv` (in iCloud Drive → Shortcuts), **Overwrite If File Exists** on.
+7. Either:
+   - **Copy to Clipboard** (simplest): then in nutri, Settings → **Paste from Health**. nutri reads the clipboard only when you tap that row (iOS asks you to allow the paste). If the clipboard is empty or isn't in this format, nutri says to run the Shortcut first.
+   - or **Save File** → turn off "Ask Where to Save", path `nutri/scale.csv` (in iCloud Drive → Shortcuts), **Overwrite If File Exists** on. Then in nutri, Settings → **Import scale data** → pick `scale.csv`. Optional: Shortcuts → Automation → **Time of Day**, Sunday 9 pm, run "nutri scale export", so the file is always fresh.
 
-Run it, then open the file in Files and check it looks like `2026-12-03T07:12:00+08:00,weight,68.4,kg`. Optional: Shortcuts → Automation → **Time of Day**, Sunday 9 pm, run "nutri scale export", so the file is always fresh. Importing in nutri is then Settings → Import scale data → pick `scale.csv`.
+Run it and check the output looks like `2026-12-03T07:12:00+08:00,weight,68.4,kg` (paste it into Notes, or open the file in Files). Both ways open the same preview sheet.
 
 ```
 Use the be-a-good-boy skill and follow DESIGN.md.

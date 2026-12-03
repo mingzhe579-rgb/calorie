@@ -19,23 +19,44 @@ function Row({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** Settings → Data: import the CSV the "nutri scale export" Shortcut saves from Apple Health. */
+/** Settings → Data: import the CSV the "nutri scale export" Shortcut makes from Apple Health, as a file or from the clipboard. */
 export function ScaleImport() {
   const [plan, setPlan] = useState<ImportPlan | null>(null)
   const [replace, setReplace] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
+  const preview = async (text: string) => {
+    setReplace(false)
+    setPlan(planImport(text, await db.bodyLog.toArray()))
+  }
+
   const pick = async (f: File | undefined) => {
     if (!f) return
     setMessage(null)
     try {
-      setReplace(false)
-      setPlan(planImport(await f.text(), await db.bodyLog.toArray()))
+      await preview(await f.text())
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'That file couldn’t be read.')
     } finally {
       if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  // Read the clipboard only on this tap (iOS shows its Paste confirmation).
+  const paste = async () => {
+    setMessage(null)
+    let text: string
+    try {
+      text = await navigator.clipboard.readText()
+    } catch {
+      setMessage('nutri couldn’t read the clipboard. Tap Paste when iOS asks, or use Import scale data with the saved file.')
+      return
+    }
+    try {
+      await preview(text)
+    } catch {
+      setMessage(`${text.trim() ? 'The clipboard doesn’t hold scale readings.' : 'The clipboard is empty.'} Run the “nutri scale export” Shortcut (it copies your readings), then tap Paste from Health.`)
     }
   }
 
@@ -55,6 +76,10 @@ export function ScaleImport() {
         <ChevronRight size={20} strokeWidth={1.5} className="text-ink-2" aria-hidden />
         <input ref={fileInput} type="file" accept="text/csv,.csv" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
+      <button type="button" onClick={paste} className="pressable flex min-h-tap w-full items-center justify-between border-b border-hairline text-left text-body text-accent">
+        Paste from Health
+        <ChevronRight size={20} strokeWidth={1.5} className="text-ink-2" aria-hidden />
+      </button>
       {message && (
         <p className="py-2 text-footnote text-ink" aria-live="polite">
           <Num>{message}</Num>
