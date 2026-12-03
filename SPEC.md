@@ -227,12 +227,12 @@ Done when: you export, delete the app, reinstall it, import, and everything is b
 
 ## v2 milestones
 
-v1 (M0–M8) is live. These are the next features, in suggested order. Same rules as before: one milestone per Claude Code session, test on the iPhone before starting the next. Tell Claude Code: *"Read SPEC.md and do M10."*
+v1 (M0–M8) is live. These are the next features, in suggested order. Same rules as before: one milestone per Claude Code session, test on the iPhone before starting the next. Tell Claude Code: *"Pull main, read SPEC.md and do M10."*
 
 | # | Feature | Status |
 | --- | --- | --- |
 | M9 | Estimates for missing nutrients (`~` instead of ND) | Done (PR #11) |
-| M10 | Xiaomi smart scale CSV import | Needs a sample export first |
+| M10 | Smart scale import via Apple Health + Shortcut | Ready (build the Shortcut first) |
 | M11 | Trend weight + measured maintenance calories | After M10 |
 | M12 | Weekly cumulative report + insights | Any time |
 | M13 | Picture log | Any time |
@@ -242,21 +242,38 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 
 SG FoodID dishes list mostly macros, so one hawker meal used to blank most vitamin rows as ND. Missing values are now estimated at build time (dish → USDA ingredient recipes for common dishes, food-group medians for the rest), shown with `~`, and never overwrite measured values.
 
-### M10 — Smart scale import
+### M10 — Smart scale import (via Apple Health)
 
-Before starting: export your data from the Xiaomi app (Mi Fitness or Zepp Life) and put the CSV in `data-raw/scale/` on your PC. `data-raw` is gitignored, so your body data never reaches the public repo.
+The Xiaomi app syncs to Apple Health, and a web app can't read Health directly, so an iOS Shortcut bridges the gap. It writes your readings to a CSV in a format we define, and nutri imports that file.
+
+**Check first:** open the Health app → Browse → Body Measurements. Confirm **Weight** and **Body Fat Percentage** both have recent readings from your scale's app. Health has no fields for visceral fat, water % or bone mass, so those don't come through. If Body Fat Percentage is missing, tell Claude Code to import weight only.
+
+**Build the Shortcut once** (Shortcuts app → +, name it "nutri scale export"):
+
+1. **Text** → type `date,type,value,unit`
+2. **Add to Variable** → name it `rows`
+3. **Find Health Samples** → Type: **Weight**; Start Date is in the last **90 days**; sort by Start Date, oldest first
+4. **Repeat with Each** (on those samples), inside it:
+   - **Format Date** → Repeat Item's **Start Date**, format **ISO 8601**, include time
+   - **Text** → `[Formatted Date],weight,[Repeat Item Value],[Repeat Item Unit]`
+   - **Add to Variable** → `rows`
+5. Repeat steps 3–4 with Type: **Body Fat Percentage** and `bodyfat` instead of `weight`.
+6. **Combine Text** → `rows`, separator **New Lines**
+7. **Save File** → turn off "Ask Where to Save", path `nutri/scale.csv` (in iCloud Drive → Shortcuts), **Overwrite If File Exists** on.
+
+Run it, then open the file in Files and check it looks like `2026-12-03T07:12:00+08:00,weight,68.4,kg`. Optional: Shortcuts → Automation → **Time of Day**, Sunday 9 pm, run "nutri scale export", so the file is always fresh. Importing in nutri is then Settings → Import scale data → pick `scale.csv`.
 
 ```
 Use the be-a-good-boy skill and follow DESIGN.md.
 
-Add an import for Xiaomi smart scale CSV exports.
-1. Read the sample in data-raw/scale/ to learn the real column names and formats (date/time, weight, body fat %, muscle, water %, visceral fat, bone mass). Do not copy real values into the repo; build test fixtures from made-up numbers.
-2. Settings → "Import scale data": pick a .csv with a file input, parse it, show a preview sheet (readings found, date range, duplicates skipped), confirm to save.
-3. Store one reading per day in bodyLog: the earliest (morning) reading. Add optional fields bodyFatPct, muscleKg, waterPct, visceralFat, boneKg with a Dexie version bump. Re-importing a newer export must only add new days. Never overwrite a manually entered weight without asking.
-4. Ignore the scale's "basal metabolism" and "metabolic age": they are formula outputs, and nutri computes its own.
-5. Body screen: show the latest weight, body fat %, fat mass (weight × fat %) and lean mass in the lab-report row style.
-6. Bump the backup schemaVersion; old backups must still import.
-7. Vitest: column mapping, earliest-per-day, dedupe on re-import, migration.
+Add an import for scale readings exported from Apple Health by the iOS Shortcut described in SPEC.md (M10).
+1. Format: CSV with header date,type,value,unit. date is ISO 8601 with offset. type is "weight" or "bodyfat". Be tolerant: weight may be in kg or lb (convert lb to kg); body fat may come as a fraction (0.182) or a percent (18.2), so normalise to percent; ignore unknown types and blank lines.
+2. Settings → "Import scale data": pick the .csv with a file input, parse it, show a preview sheet (readings found, date range, days already present, duplicates skipped), confirm to save.
+3. Store one reading per day in bodyLog, using Asia/Singapore dates: the earliest (morning) weight, and the body fat reading closest to that weight's time. Add an optional bodyFatPct field with a Dexie version bump. Re-importing the same or a newer file must only add new days. Never overwrite a manually entered weight without asking.
+4. Body screen: add a body fat % field next to weight for manual entry, and show the latest weight, body fat %, fat mass (weight × fat %) and lean mass in the lab-report row style.
+5. Bump the backup schemaVersion; old backups must still import.
+6. Vitest with made-up fixtures: lb→kg, fraction→percent, earliest-per-day in SGT, pairing body fat with weight, dedupe on re-import, migration.
+Do not commit any real health data.
 ```
 
 Done when: importing the same file twice adds nothing, and a newer export adds only the new days.
