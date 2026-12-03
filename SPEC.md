@@ -374,4 +374,6 @@ The biggest risk is losing data, so always use the home-screen app, never the Sa
 
 Later ideas: an iPad layout, sync via an exported file in iCloud Drive, supplements as their own category, and nutrient-dense food suggestions for the "consistently low" list. (Photo logging, scale import and the weekly report are now M10–M14 above.)
 
+**Parked: Garmin calories.** Instead of logging exercise by hand, import the watch's all-day Active Energy from Apple Health (Shortcut block: Find Health Samples → Active Energy, Source is Garmin Connect) and switch the target to resting burn × 1.1 + Garmin active energy, dropping the activity factor so nothing is counted twice. Before building: check that indoor rides uploaded to Garmin Connect reach Health without being doubled by the watch. Magene rides only reach Strava, so wear the watch outdoors. Best done after M11, which corrects any consistent watch over- or underestimate.
+
 Sources: [FoodData Central downloads](https://fdc.nal.usda.gov/download-datasets) · [SG FoodID](https://www.hpb.gov.sg/healthy-living/food-and-beverage/sgfoodid/) · [SG FoodID terms of use](https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf)
