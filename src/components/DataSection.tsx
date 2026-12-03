@@ -13,7 +13,7 @@ const DAY = 86_400_000
 export const daysSince = (ms: number, now = Date.now()) => Math.floor((now - ms) / DAY)
 
 /** Hand the file to the iOS share sheet (Save to Files, AirDrop, …), or download it elsewhere. */
-async function shareOrDownload(file: File): Promise<boolean> {
+export async function shareOrDownload(file: File): Promise<boolean> {
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: file.name })

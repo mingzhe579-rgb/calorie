@@ -17,6 +17,7 @@
     "@zxing/library": "^0.23.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^1.85.0",
     "minisearch": "^7.2.0",
     "motion": "^14.14.0",
