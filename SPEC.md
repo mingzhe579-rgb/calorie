@@ -69,7 +69,7 @@ There are six Dexie tables. Bundled foods are read-only JSON. Diary entries copy
 | `customFoods` | Same shape as `foods` + `barcode?`, `createdAt` | Also holds cached Open Food Facts products (`source: 'off'`) |
 | `recipes` | `id`, `name`, `ingredients: [{foodId, grams}]`, `totalCookedGrams?`, `servings` | Nutrients computed from ingredients, never stored by hand |
 | `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
-| `bodyLog` | `date`, `weightKg?`, `exercise: [{name, minutes, kcal}]` | One row per day |
+| `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
 | `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate) | Single row |
 
 Backup = one JSON file containing every Dexie table plus a `schemaVersion`. Import replaces everything after a confirm dialog.
@@ -232,7 +232,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | # | Feature | Status |
 | --- | --- | --- |
 | M9 | Estimates for missing nutrients (`~` instead of ND) | Done (PR #11) |
-| M10 | Smart scale import via Apple Health + Shortcut | Ready (build the Shortcut first) |
+| M10 | Smart scale import via Apple Health + Shortcut | Built (test on the iPhone with your Shortcut) |
 | M11 | Trend weight + measured maintenance calories | After M10 |
 | M12 | Weekly cumulative report + insights | Any time |
 | M13 | Picture log | Any time |
@@ -248,6 +248,8 @@ The Xiaomi app syncs to Apple Health, and a web app can't read Health directly, 
 
 **Check first:** open the Health app → Browse → Body Measurements. Confirm **Weight** and **Body Fat Percentage** both have recent readings from your scale's app. Health has no fields for visceral fat, water % or bone mass, so those don't come through. If Body Fat Percentage is missing, tell Claude Code to import weight only.
 
+**What nutri does with the file** (`src/scale.ts`): rows are parsed tolerantly (kg or lb; body fat as 0.182 or 18.2; `+0800` or `+08:00` offsets; header, blank lines, unknown types and unreadable rows skipped; identical readings counted once). Each Singapore day keeps its earliest weight and the body fat reading closest in time to it that same day. Only days with no weight yet are added; a day that already has a different, hand-entered weight is listed in the preview and kept unless you choose "Use the scale". Exercise on a day is never touched.
+
 **Build the Shortcut once** (Shortcuts app → +, name it "nutri scale export"):
 
 1. **Text** → type `date,type,value,unit`
@@ -259,9 +261,11 @@ The Xiaomi app syncs to Apple Health, and a web app can't read Health directly, 
    - **Add to Variable** → `rows`
 5. Repeat steps 3–4 with Type: **Body Fat Percentage** and `bodyfat` instead of `weight`.
 6. **Combine Text** → `rows`, separator **New Lines**
-7. **Save File** → turn off "Ask Where to Save", path `nutri/scale.csv` (in iCloud Drive → Shortcuts), **Overwrite If File Exists** on.
+7. Either:
+   - **Copy to Clipboard** (simplest): then in nutri, Settings → **Paste from Health**. nutri reads the clipboard only when you tap that row (iOS asks you to allow the paste). If the clipboard is empty or isn't in this format, nutri says to run the Shortcut first.
+   - or **Save File** → turn off "Ask Where to Save", path `nutri/scale.csv` (in iCloud Drive → Shortcuts), **Overwrite If File Exists** on. Then in nutri, Settings → **Import scale data** → pick `scale.csv`. Optional: Shortcuts → Automation → **Time of Day**, Sunday 9 pm, run "nutri scale export", so the file is always fresh.
 
-Run it, then open the file in Files and check it looks like `2026-12-03T07:12:00+08:00,weight,68.4,kg`. Optional: Shortcuts → Automation → **Time of Day**, Sunday 9 pm, run "nutri scale export", so the file is always fresh. Importing in nutri is then Settings → Import scale data → pick `scale.csv`.
+Run it and check the output looks like `2026-12-03T07:12:00+08:00,weight,68.4,kg` (paste it into Notes, or open the file in Files). Both ways open the same preview sheet.
 
 ```
 Use the be-a-good-boy skill and follow DESIGN.md.

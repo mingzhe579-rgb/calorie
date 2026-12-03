@@ -33,3 +33,10 @@ describe('backupFileName', () => {
     expect(backupFileName(new Date('2026-12-01T10:00:00Z'))).toBe('nutri-backup-2026-12-01.json')
   })
 })
+
+describe('older backups', () => {
+  it('still imports a schemaVersion 1 file', () => {
+    const v1 = { ...good, schemaVersion: 1, tables: { ...good.tables, bodyLog: [{ date: '2026-11-01', weightKg: 70, exercise: [] }] } }
+    expect(parseBackup(JSON.stringify(v1)).tables.bodyLog).toHaveLength(1)
+  })
+})

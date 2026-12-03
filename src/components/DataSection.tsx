@@ -6,6 +6,7 @@ import { backupFileName, makeBackup, parseBackup, restoreBackup, summarize, type
 import { Section } from './Screen'
 import { Sheet } from './Sheet'
 import { Num } from './Num'
+import { ScaleImport } from './ScaleImport'
 
 export const BACKUP_DUE_DAYS = 14
 const DAY = 86_400_000
@@ -102,6 +103,7 @@ export function DataSection() {
         <ChevronRight size={20} strokeWidth={1.5} className="text-ink-2" aria-hidden />
         <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
+      <ScaleImport />
       <p className={`py-2 text-footnote ${due && (counts?.diary ?? 0) > 0 ? 'text-ink' : 'text-ink-2'}`} aria-live="polite">
         <Num>{message ?? lastBackupText(settings?.lastBackupAt)}</Num>{' '}
         {!message && due && (counts?.diary ?? 0) > 0 && 'Back up every two weeks; deleting the app deletes its data.'}
