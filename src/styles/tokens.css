@@ -20,6 +20,10 @@
   --flag-high: #b42318; /* red H: over the upper limit */
   --danger: #b42318; /* destructive actions (delete), iOS red */
   --scrim: rgb(22 24 27 / 0.32); /* behind bottom sheets */
+  /* Full-screen photo viewer: black in both themes, as the Photos app */
+  --photo-ground: #000000;
+  --on-photo: #f2f2f2;
+  --on-photo-2: rgb(242 242 242 / 0.7);
 
   /* Type */
   --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

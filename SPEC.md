@@ -61,7 +61,7 @@ USDA and SG FoodID get bundled into the app as compact JSON at build time. Open 
 
 ## Data model
 
-There are six Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.
+There are seven Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -70,9 +70,10 @@ There are six Dexie tables. Bundled foods are read-only JSON. Diary entries copy
 | `recipes` | `id`, `name`, `ingredients: [{foodId, grams}]`, `totalCookedGrams?`, `servings` | Nutrients computed from ingredients, never stored by hand |
 | `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
 | `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
+| `photos` (M13) | `id`, `diaryId`, `date`, `blob` (JPEG ≤1280 px), `thumb` (JPEG ≤160 px), `createdAt` | Any number per diary entry, shown in `createdAt` order. Added in Dexie v3 / backup schemaVersion 3. Deleted with its entry (Undo brings both back) |
 | `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11) | Single row |
 
-Backup = one JSON file containing every Dexie table plus a `schemaVersion`. Import replaces everything after a confirm dialog.
+Backup = a `.zip` (M13): `data.json` holds every Dexie table plus a `schemaVersion`, with each photo row pointing at `photos/<id>.jpg` and `photos/<id>-thumb.jpg` in the zip. Older backups (a bare `.json`, schemaVersion 1–2, no photos) still import. Import replaces everything after a confirm dialog.
 
 ## v1 features
 
@@ -235,7 +236,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M10 | Smart scale import via Apple Health + Shortcut | Built (test on the iPhone with your Shortcut) |
 | M11 | Trend weight + measured maintenance calories | Built (check after 3–4 weeks of logging) |
 | M12 | Weekly cumulative report + insights | Built (check the Monday sheet) |
-| M13 | Picture log | Any time |
+| M13 | Picture log | Built (try the camera on the iPhone) |
 | M14 | AI food recognition from photos | Optional, after M13 |
 
 ### M9 — Estimates for missing nutrients (done)
@@ -370,6 +371,14 @@ Use the be-a-good-boy skill and follow DESIGN.md.
 ```
 
 Done when: a photo survives closing the app and a full backup → reinstall → import round trip.
+
+**As built** (`src/photos.ts`, `src/components/PhotoField.tsx`, `src/components/PhotoViewer.tsx`, `src/backup.ts`):
+- **Several photos per entry.** The amount sheet (adding or editing a diary entry, not recipe ingredients) has a Photos section: "Take photo" (`capture="environment"`, one at a time) and "Choose from library" (can pick several). Each photo shows as a thumbnail with a ✕ to remove it. Photos are saved with the entry, so closing the sheet without saving discards the changes.
+- **Resize:** the browser decodes the file (applying the camera's orientation), then a canvas draws it at ≤1280 px on the long side (never scaled up) and at ≤160 px, both JPEG at 0.75. A real phone photo should land near 200 KB; that's still to be checked on the iPhone (the test images were simple drawings, ~20 KB).
+- **Diary:** a row with photos shows the first one's thumbnail at the left (44 pt), with a count in the corner when there are more; tapping it opens the viewer at that entry's first photo, tapping the rest of the row still edits. Below the meals, "Photos of the day  N ›" opens the day gallery (a 3-column grid). The viewer is full screen on black, swipes sideways between all the day's photos in diary order (meal, then time logged, then order added), shows "2 of 5", the food and the meal, and closes with ✕ or Escape.
+- **Copy to today** copies entries without their photos.
+- **Settings → Photos:** storage used ("4.2 MB · 21 photos") and "Delete photos older than" 3 / 6 / 12 months. The button names what would go ("Delete 8 photos (1.6 MB)…") and opens a confirmation sheet; the diary entries stay. "Older than N months" goes by the diary date.
+- **Backups** are `nutri-backup-YYYY-MM-DD.zip`. Photos are stored in the zip uncompressed (JPEGs don't shrink); data.json is deflated. Restore reads a zip or an old `.json` and tells the two apart by the zip's "PK" header; the confirmation counts the photos too.
 
 ### M14 — AI food recognition (optional)
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight } from 'lucide-react'
 import { db, saveSettings } from '../db'
-import { backupFileName, makeBackup, parseBackup, restoreBackup, summarize, type Backup } from '../backup'
+import { backupFileName, backupToZip, makeBackup, readBackup, restoreBackup, summarize, type Backup } from '../backup'
 import { Section } from './Screen'
 import { Sheet } from './Sheet'
 import { Num } from './Num'
@@ -55,7 +55,7 @@ export function DataSection() {
     try {
       const now = new Date()
       const backup = await makeBackup(now)
-      const file = new File([JSON.stringify(backup)], backupFileName(now), { type: 'application/json' })
+      const file = new File([await backupToZip(backup)], backupFileName(now), { type: 'application/zip' })
       if (await shareOrDownload(file)) {
         await saveSettings({ lastBackupAt: now.getTime() })
         setMessage(`Saved ${file.name}.`)
@@ -71,7 +71,7 @@ export function DataSection() {
     if (!f) return
     setMessage(null)
     try {
-      setPending(parseBackup(await f.text()))
+      setPending(await readBackup(f))
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'That file couldn’t be read.')
     } finally {
@@ -101,7 +101,7 @@ export function DataSection() {
       <label className="pressable flex min-h-tap w-full cursor-pointer items-center justify-between border-b border-hairline text-body text-accent">
         Restore from a backup
         <ChevronRight size={20} strokeWidth={1.5} className="text-ink-2" aria-hidden />
-        <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={fileInput} type="file" accept=".zip,application/zip,application/json,.json" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
       <ScaleImport />
       <p className={`py-2 text-footnote ${due && (counts?.diary ?? 0) > 0 ? 'text-ink' : 'text-ink-2'}`} aria-live="polite">
@@ -122,7 +122,7 @@ export function DataSection() {
             <h2 className="text-title font-semibold">Replace all data?</h2>
             <p className="pt-2 text-subhead text-ink-2">
               <Num>
-                {`This backup from ${new Date(summary.exportedAt).toLocaleString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} has ${summary.diary} diary ${summary.diary === 1 ? 'entry' : 'entries'} over ${summary.days} ${summary.days === 1 ? 'day' : 'days'}, ${summary.customFoods} custom foods, ${summary.recipes} recipes and ${summary.bodyLog} body-log days.`}
+                {`This backup from ${new Date(summary.exportedAt).toLocaleString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} has ${summary.diary} diary ${summary.diary === 1 ? 'entry' : 'entries'} over ${summary.days} ${summary.days === 1 ? 'day' : 'days'}, ${summary.customFoods} custom foods, ${summary.recipes} recipes, ${summary.bodyLog} body-log days and ${summary.photos} ${summary.photos === 1 ? 'photo' : 'photos'}.`}
               </Num>
             </p>
             <p className="pt-2 text-subhead text-ink">Everything on this phone now is replaced. This can’t be undone, so back up first if you might need it.</p>

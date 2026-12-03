@@ -16,7 +16,7 @@ const good = {
 
 describe('parseBackup', () => {
   it('accepts a backup and summarises it', () => {
-    expect(summarize(parseBackup(JSON.stringify(good)))).toEqual({ diary: 3, customFoods: 1, recipes: 0, bodyLog: 1, days: 2, exportedAt: good.exportedAt })
+    expect(summarize(parseBackup(JSON.stringify(good)))).toEqual({ diary: 3, customFoods: 1, recipes: 0, bodyLog: 1, photos: 0, days: 2, exportedAt: good.exportedAt })
   })
   it('rejects files that are not nutri backups, with a reason', () => {
     expect(() => parseBackup('not json')).toThrow('isn’t valid JSON')
@@ -30,7 +30,7 @@ describe('parseBackup', () => {
 
 describe('backupFileName', () => {
   it('dates the file', () => {
-    expect(backupFileName(new Date('2026-12-01T10:00:00Z'))).toBe('nutri-backup-2026-12-01.json')
+    expect(backupFileName(new Date('2026-12-01T10:00:00Z'))).toBe('nutri-backup-2026-12-01.zip')
   })
 })
 

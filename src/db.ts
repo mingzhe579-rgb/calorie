@@ -3,7 +3,7 @@ import type { Food, Serving } from './nutrients'
 import type { Nutrients } from './nutrition'
 import type { Profile } from './targets'
 
-// The six storage tables from SPEC.md "Data model". Bundled foods are JSON, not Dexie.
+// The storage tables from SPEC.md "Data model". Bundled foods are JSON, not Dexie.
 
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const
 export type Meal = (typeof MEALS)[number]
@@ -40,6 +40,9 @@ export type BodyLog = {
   exercise: { name: string; minutes: number; kcal: number }[]
 }
 
+/** A diary entry's photo (M13): the resized JPEG and a 160 px thumbnail. An entry can have several. */
+export type Photo = { id?: number; diaryId: number; date: string; blob: Blob; thumb: Blob; createdAt: number }
+
 // Single row. Weight lives here until M6 adds the daily body log.
 export type Settings = { id: 'me'; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */ } & Profile
 
@@ -49,6 +52,7 @@ export const db = new Dexie('nutri') as Dexie & {
   recipes: EntityTable<Recipe, 'id'>
   bodyLog: EntityTable<BodyLog, 'date'>
   settings: EntityTable<Settings, 'id'>
+  photos: EntityTable<Photo, 'id'>
 }
 
 db.version(1).stores({
@@ -66,6 +70,16 @@ db.version(2).stores({
   recipes: 'id, name',
   bodyLog: 'date',
   settings: 'id',
+})
+
+// v3 (M13): a photos table, keyed to diary entries.
+db.version(3).stores({
+  diary: '++id, date, foodId, loggedAt',
+  customFoods: 'id, barcode, name',
+  recipes: 'id, name',
+  bodyLog: 'date',
+  settings: 'id',
+  photos: '++id, diaryId, date, createdAt',
 })
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }

@@ -24,6 +24,8 @@ colors:
   flag-low-dark: "#e3a43b"
   flag-high-dark: "#f2776b"
   danger-dark: "#f2776b"
+  photo-ground: "#000000"
+  on-photo: "#f2f2f2"
 typography:
   display:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
@@ -184,6 +186,9 @@ Contrast against paper, measured: light ink 17.0:1, ink-2 6.0:1, accent 6.2:1, f
 ### Destructive
 - **Delete Red** (danger): destructive actions only (the swipe Delete, the edit sheet's Delete). It shares flag-high's value on purpose, iOS's red, but is a separate token so the two meanings can diverge. Never use it for a state.
 
+### Photo viewer
+- **Photo Ground** (photo-ground, black in both themes) with **On Photo** text (on-photo, and on-photo-2 at 70% for the counter and meal): the full-screen photo viewer, as in the Photos app, so a photo is never judged against tinted paper; and the small marks that sit on top of photos (the count tab on a diary thumbnail, the remove ✕).
+
 ### Neutral
 - **Report Paper** (paper): page ground, tab bar ground, sheet ground.
 - **Pressed Paper** (paper-2): pressed rows and the segmented-control track.
@@ -339,6 +344,9 @@ Vaul sheets (`Sheet`) for add-food, amount, edit and later barcode. Paper ground
 - **Order:** the energy ring, then the meals (so Add food stays near the top), then the lab report as the day's printout (see Lab report). The old one-line report header is replaced by the lab report's header.
 - **Meal sections:** small-caps meal name with the kcal subtotal in subhead mono; rows of food name, amount footnote in mono ("1 plate · 361 g"), and kcal right-aligned; an accent "+ Add food" row; on past days, "Copy to today", which turns into a disabled "Copied to today" once today holds the same entries.
 - **Rows:** tap to edit; swipe left to reveal an 88px danger Delete; swipe past 200px or flick to delete. Rows enter and leave with Motion layout animation (off under reduced motion).
+- **Photos (M13):** a row with photos leads with the first one's 44pt thumbnail (6px radius, paper-2 while loading), with the count in caption mono on a photo-ground corner tab when there are two or more; tapping it opens the viewer, tapping the text still edits, and the row still swipes to delete. Rows without photos keep their text at the left edge. After the meals, a hairline link row "Photos of the day" with the count in mono and a chevron opens the gallery.
+- **Photo viewer:** full screen on photo-ground, above everything (portalled to `body`). A 44pt ✕ top left and "2 of 5" (mono, on-photo-2) top right; the photo fit to the screen; a caption with the food (body) and meal (footnote). Swipe sideways with scroll snap, one photo per page; Escape or ✕ closes.
+- **Day gallery:** a full-screen paper page titled "Photos · Thu, 3 Dec" with a semibold accent Done, then a square 3-column grid with 2px gaps, edge to edge. Tiles use the full photo (the 160px thumbnail is too soft at a third of the screen). Tap opens the viewer at that photo.
 - **Collapsed bar:** on days other than today it reads "Diary · Mon, 30 Nov", so the day is never lost on scroll.
 
 ### Body (shipped, M6)
@@ -390,9 +398,11 @@ The printed weekly cumulative report (`WeeklyReport.tsx`), the lab report's sibl
 
 ### Settings, data and About (shipped, M8)
 - **Use measured maintenance (M11):** a row under Goal/Deficit with an iOS-style switch (`input type=checkbox role=switch`, 51×31, paper-2 track with a hairline ring off, accent track on, paper knob). Under it, the same side-by-side FORMULA / MEASURED cells as on Body, then the energy-target footnote saying which one is in use.
-- **Data section:** "Back up now" (a JSON file of every table and a schemaVersion, handed to the iOS share sheet; a download elsewhere) and "Restore from a backup" (a hidden file input inside a link row). A footnote gives the last backup ("Last backup 3 days ago."), turning to ink with the two-week advice when one is due, and the storage state (persistent, or may be cleared).
+- **Data section:** "Back up now" (a .zip of data.json, every table and a schemaVersion, plus photos/ (M13), handed to the iOS share sheet; a download elsewhere) and "Restore from a backup" (a hidden file input inside a link row). A footnote gives the last backup ("Last backup 3 days ago."), turning to ink with the two-week advice when one is due, and the storage state (persistent, or may be cleared).
 - **Import scale data (M10):** a link row under Restore with a hidden CSV file input, then a "Paste from Health" link row that reads the clipboard on tap only and opens the same sheet. An empty or unrecognised clipboard gives an inline ink footnote saying to run the "nutri scale export" Shortcut first. The preview sheet ("Add scale readings?") gives the date range, then rows for weight readings, body fat readings, new days, days already present and duplicates skipped, and a footnote on the one-reading-a-day rule. If any day has a different hand-entered weight, a subhead sentence names it ("71.5 vs 69.9 kg") over a Keep mine / Use the scale segmented control (Keep mine by default). The primary button counts what will be written ("Add 13 days"), or reads "Nothing new to add", disabled. A file with no weights is refused inline with the reason.
-- **Restore confirmation:** a sheet, not a native dialog, stating what the file holds (entries, days, custom foods, recipes, body-log days, export time) and that everything on the phone will be replaced. The one filled danger button in the system ("Replace all data") sits above an accent Cancel. A file that isn't a backup is refused with the reason, inline.
+- **Restore confirmation:** a sheet, not a native dialog, stating what the file holds (entries, days, custom foods, recipes, body-log days, photos, export time) and that everything on the phone will be replaced. A filled danger button ("Replace all data") sits above an accent Cancel; filled danger appears only on these irreversible confirmations. A file that isn't a backup is refused with the reason, inline.
+- **Photos (M13):** a section after Data. "Storage used" with "43 KB · 2 photos" in ink-2 mono at the right. "Delete photos older than" (subhead ink-2) over a 3 / 6 / 12 months segmented control (6 by default), then a danger text button naming what goes ("Delete 8 photos (1.6 MB)…"), or "No photos that old" in ink-2, disabled. It opens a sheet like the restore confirmation: "Delete old photos?", the count and cut-off date, that entries stay and it can't be undone, then filled danger "Delete photos" over Cancel. A footnote confirms "Deleted 8 photos."
+- **Amount sheet photos (M13):** a Photos section between Meal and This amount. Two filled paper-2 buttons side by side (Lucide Camera "Take photo", Lucide Image "Choose from library", accent subhead). Above them, the entry's photos as wrapping 80px thumbnails (6px radius), each with a 24px photo-ground ✕ disc on its top-right corner inside a 44pt target ("Remove photo 2"). While resizing, a footnote says "Preparing photos…" and the submit button waits.
 - **Backup reminder:** on the Diary, once there are 5+ entries and no backup in 14 days, a hairline row under the report line: ink text with an accent "Back up".
 - **About:** version, then a Food data section of credit rows (an accent 44pt link per source with a footnote: SG FoodID with its terms link, as its terms require; USDA FoodData Central; Open Food Facts under the ODbL), then the sources of targets and formulas, and "not medical advice".
 - **Delete confirmations:** deleting a custom food or recipe asks with the native confirm dialog (logged entries keep their values). Diary entries use Undo instead.

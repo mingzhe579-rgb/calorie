@@ -11,6 +11,7 @@ import { SearchStep } from './SearchStep'
 import { CustomFoodForm } from './CustomFoodForm'
 import { RecipeForm } from './RecipeForm'
 import { lookupBarcode } from '../barcode'
+import { entryPhotos, savePhotos, type PhotoDraft } from '../photos'
 
 // The camera decoder is large, so it loads only when the scanner opens.
 const Scanner = lazy(() => import('./Scanner').then((m) => ({ default: m.Scanner })))
@@ -67,13 +68,17 @@ export function FoodSheet({
   const foods = useFoods()
   const [step, setStep] = useState<Step>({ k: 'search' })
   const [editFood, setEditFood] = useState<Food | null>(null)
+  const [editPhotos, setEditPhotos] = useState<PhotoDraft[]>([])
 
   // Reset the steps whenever the sheet opens for something new.
   useEffect(() => {
     setStep({ k: 'search' })
     setEditFood(null)
+    setEditPhotos([])
     if (state?.mode === 'edit') {
       const e = state.entry
+      // Load the photos before the form, so the form starts with them.
+      const photos = entryPhotos(e.id!)
       // If the food is gone, rebuild per-100 g values from the entry's own snapshot.
       const fromSnapshot = (): Food => ({
         id: e.foodId,
@@ -83,7 +88,10 @@ export function FoodSheet({
         est100g: e.estimated ? scaleNutrients(e.estimated, 10000 / e.grams) : undefined,
         servings: e.serving ? [e.serving] : [],
       })
-      resolveFood(e.foodId).then((f) => setEditFood(f ?? fromSnapshot()))
+      Promise.all([resolveFood(e.foodId), photos]).then(([f, p]) => {
+        setEditPhotos(p)
+        setEditFood(f ?? fromSnapshot())
+      })
     }
   }, [state])
 
@@ -92,9 +100,10 @@ export function FoodSheet({
     const estimated = food.est100g ? scaleNutrients(food.est100g, v.grams) : undefined
     if (state?.mode === 'edit') {
       await db.diary.update(state.entry.id!, { meal: v.meal, quantity: v.quantity, serving: v.serving, grams: v.grams, nutrients, estimated })
+      if (v.photos) await savePhotos(state.entry.id!, state.entry.date, v.photos)
       onSaved(`Saved ${food.name}`)
     } else if (state?.mode === 'add') {
-      await db.diary.add({
+      const id = await db.diary.add({
         date: state.date,
         meal: v.meal,
         foodId: food.id,
@@ -106,6 +115,7 @@ export function FoodSheet({
         estimated,
         loggedAt: Date.now(),
       })
+      if (v.photos) await savePhotos(id as number, state.date, v.photos)
       onSaved(`Added ${food.name} to ${MEAL_LABEL[v.meal]}`)
     }
     onClose()
@@ -159,7 +169,7 @@ export function FoodSheet({
       body = (
         <>
           <Back label="Search" onClick={toSearch} />
-          <AmountForm key={step.food.id} food={step.food} initial={{ meal }} submitLabel={(m) => `Add to ${MEAL_LABEL[m]}`} onSubmit={(v) => log(step.food, v)} />
+          <AmountForm key={step.food.id} food={step.food} initial={{ meal }} photos={[]} submitLabel={(m) => `Add to ${MEAL_LABEL[m]}`} onSubmit={(v) => log(step.food, v)} />
         </>
       )
     else if (step.k === 'custom')
@@ -238,6 +248,7 @@ export function FoodSheet({
             food={editFood}
             initial={{ meal: state.entry.meal, quantity: state.entry.quantity, serving: state.entry.serving }}
             mealPicker="segments"
+            photos={editPhotos}
             submitLabel={() => 'Save'}
             onSubmit={(v) => log(editFood, v)}
           />

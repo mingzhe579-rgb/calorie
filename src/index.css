@@ -16,6 +16,9 @@
   --color-flag-high: var(--flag-high);
   --color-danger: var(--danger);
   --color-scrim: var(--scrim);
+  --color-photo-ground: var(--photo-ground);
+  --color-on-photo: var(--on-photo);
+  --color-on-photo-2: var(--on-photo-2);
   --color-transparent: transparent;
   --color-current: currentColor;
 
