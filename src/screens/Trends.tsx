@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
-import { today } from '../date'
+import { addDays, today } from '../date'
 import { NUTRIENTS } from '../nutrients'
 import { buildDays, consistentlyLow, dateRange } from '../trends'
 import { Screen, Section } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
-import { EnergyTrend, NutrientTrend, WeightTrend } from '../components/Charts'
+import { CompositionTrend, EnergyTrend, NutrientTrend, WeightTrend } from '../components/Charts'
 import { RangeBar, fmtValue, rangeText } from '../components/RangeBar'
 import { Num } from '../components/Num'
 
@@ -21,7 +21,8 @@ export function Trends() {
   const dates = useMemo(() => dateRange(end, Number(span)), [end, span])
   const data = useLiveQuery(async () => {
     const [entries, body, settings] = await Promise.all([
-      db.diary.where('date').between(dates[0], end, true, true).toArray(),
+      // 29 days before the range too, for measured maintenance on its first days.
+      db.diary.where('date').between(addDays(dates[0], -29), end, true, true).toArray(),
       db.bodyLog.toArray(),
       db.settings.get('me'),
     ])
@@ -97,6 +98,12 @@ export function Trends() {
           <Section label="Weight">
             <WeightTrend days={days} />
           </Section>
+
+          {days.some((d) => d.fatTrend !== null) && (
+            <Section label="Body composition">
+              <CompositionTrend days={days} />
+            </Section>
+          )}
 
           <Section label="Energy in vs out">
             {inAvg !== null && outAvg !== null && (

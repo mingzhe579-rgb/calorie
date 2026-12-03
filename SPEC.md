@@ -70,7 +70,7 @@ There are six Dexie tables. Bundled foods are read-only JSON. Diary entries copy
 | `recipes` | `id`, `name`, `ingredients: [{foodId, grams}]`, `totalCookedGrams?`, `servings` | Nutrients computed from ingredients, never stored by hand |
 | `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
 | `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
-| `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate) | Single row |
+| `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11) | Single row |
 
 Backup = one JSON file containing every Dexie table plus a `schemaVersion`. Import replaces everything after a confirm dialog.
 
@@ -233,7 +233,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | --- | --- | --- |
 | M9 | Estimates for missing nutrients (`~` instead of ND) | Done (PR #11) |
 | M10 | Smart scale import via Apple Health + Shortcut | Built (test on the iPhone with your Shortcut) |
-| M11 | Trend weight + measured maintenance calories | After M10 |
+| M11 | Trend weight + measured maintenance calories | Built (check after 3–4 weeks of logging) |
 | M12 | Weekly cumulative report + insights | Any time |
 | M13 | Picture log | Any time |
 | M14 | AI food recognition from photos | Optional, after M13 |
@@ -296,6 +296,13 @@ Use the be-a-good-boy and dataviz skills, and follow DESIGN.md.
 ```
 
 Done when: after 3–4 weeks of logging, Body shows a measured maintenance number and it's within a few hundred kcal of the formula.
+
+**As built** (`src/weight.ts`):
+- **Trend weight** weights each weigh-in by 0.75^(days old) (α = 2 ÷ (7 + 1)) over every weigh-in on or before the day, so missed days need no filling. It drives BMR, exercise kcal and the protein target everywhere (Body, Diary, Settings, Trends). Days before the first weigh-in use that first weigh-in.
+- **Weekly rate:** least-squares slope of the weigh-ins in the last 28 days × 7. It needs readings at least a week apart.
+- **4-week change:** trend today − trend 28 days earlier, for weight and for fat and lean mass (each a trend of weight × body fat % on days with both). It needs a reading from 28 days back.
+- **Measured maintenance for a day** uses the days before it, since today is still in progress. The window is up to 28 days ending yesterday, and starts no earlier than the first weigh-in so the trend at its start is real. The value is mean intake on logged days − (trend at end − trend at start) × 7700 ÷ window days. It needs a window of ≥14 days, food logged on ≥80% of them and ≥10 weigh-ins. Otherwise it gives "about N more days", assuming food and a weigh-in every coming day.
+- **With the toggle on and enough data:** target = measured maintenance ± goal. Logged exercise is not added, because measured maintenance already includes your usual exercise. Trends' daily targets follow the same rule. Energy out on Trends stays the formula.
 
 ### M12 — Weekly report
 

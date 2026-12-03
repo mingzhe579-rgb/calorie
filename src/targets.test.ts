@@ -82,3 +82,11 @@ describe('exercise and the day', () => {
     expect(t.ranges[1003]).toEqual({ min: 58 })
   })
 })
+
+describe('energyTarget with measured maintenance', () => {
+  it('is measured maintenance ± goal, instead of the formula', () => {
+    const p = { sex: 'male' as const, birthYear: 1996, heightCm: 175, weightKg: 70, activityLevel: 1.375, goal: { kind: 'lose' as const, kcalPerDay: 300 } }
+    expect(energyTarget(p, new Date(2026, 11, 1), 0, 2450)).toBe(2150)
+    expect(energyTarget(p, new Date(2026, 11, 1))).not.toBe(2150)
+  })
+})

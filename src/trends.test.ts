@@ -1,23 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { buildDays, consistentlyLow, dateRange, movingAverage } from './trends'
+import { buildDays, consistentlyLow, dateRange } from './trends'
 
 const profile = { sex: 'male' as const, birthYear: 1996, heightCm: 175, activityLevel: 1.375 }
 
 describe('dateRange', () => {
   it('lists the days ending on a date', () => {
     expect(dateRange('2026-12-01', 3)).toEqual(['2026-11-29', '2026-11-30', '2026-12-01'])
-  })
-})
-
-describe('movingAverage', () => {
-  it('averages weigh-ins in the trailing 7 days and skips days without any', () => {
-    const dates = dateRange('2026-12-10', 10)
-    const w = new Map([['2026-12-01', 70], ['2026-12-03', 71], ['2026-12-09', 69]])
-    const avg = movingAverage(dates, w)
-    expect(avg[0]).toBe(70) // 1 Dec: only itself
-    expect(avg[2]).toBe(70.5) // 3 Dec: 70 and 71
-    expect(avg[8]).toBe(70) // 9 Dec: 71 (3 Dec) and 69
-    expect(avg[9]).toBe(69) // 10 Dec: 3 Dec has left the window
   })
 })
 
@@ -67,5 +55,37 @@ describe('niceCeil', () => {
     expect(niceCeil(2400)).toBe(2500)
     expect(niceCeil(18.75)).toBe(20)
     expect(niceCeil(0.55)).toBeCloseTo(0.6)
+  })
+})
+
+describe('buildDays body series', () => {
+  const dates = dateRange('2026-12-05', 5)
+  const body = [
+    { date: '2026-12-01', weightKg: 70, bodyFatPct: 20, exercise: [] },
+    { date: '2026-12-03', weightKg: 71, exercise: [] },
+  ]
+  const days = buildDays(dates, [], body, profile)
+  it('gives the trend weight on every day from the first weigh-in, and the raw weigh-ins as points', () => {
+    expect(days.map((d) => d.weight)).toEqual([70, null, 71, null, null])
+    expect(days[0].weightTrend).toBe(70)
+    expect(days[2].weightTrend).toBeCloseTo((0.5625 * 70 + 71) / 1.5625, 1) // 2 days back counts 0.75²
+    expect(days[4].weightTrend).toBe(days[2].weightTrend) // no new weigh-ins: the trend holds
+  })
+  it('gives fat and lean mass only for days with both weight and body fat', () => {
+    expect(days[0]).toMatchObject({ fat: 14, lean: 56, fatTrend: 14 })
+    expect(days[2].fat).toBeNull()
+  })
+})
+
+describe('buildDays with measured maintenance on', () => {
+  it('sets the energy target from measured maintenance once there is enough data', () => {
+    const dates = dateRange('2026-12-01', 1)
+    const month = dateRange('2026-11-30', 30)
+    const entries = month.map((date) => ({ date, nutrients: { 1008: 2000 } }))
+    const body = month.map((date) => ({ date, weightKg: 70, exercise: [] })) // steady weight: maintenance = intake
+    const on = buildDays(dates, entries, body, { ...profile, useMeasuredMaintenance: true })
+    const off = buildDays(dates, entries, body, profile)
+    expect(on[0].ranges[1004]).toEqual({ min: Math.round((0.2 * 2000) / 9), max: Math.round((0.35 * 2000) / 9) })
+    expect(off[0].ranges[1004]).not.toEqual(on[0].ranges[1004])
   })
 })
