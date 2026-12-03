@@ -43,8 +43,16 @@ export type BodyLog = {
 /** A diary entry's photo (M13): the resized JPEG and a 160 px thumbnail. An entry can have several. */
 export type Photo = { id?: number; diaryId: number; date: string; blob: Blob; thumb: Blob; createdAt: number }
 
+/** Device-only secrets (M14): never part of a backup, and kept when one is restored. */
+export type Secret = { id: 'anthropicKey'; value: string }
+
 // Single row. Weight lives here until M6 adds the daily body log.
-export type Settings = { id: 'me'; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */ } & Profile
+export type Settings = { id: 'me'; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */; recognition?: Recognition } & Profile
+
+/** Food recognition from photos (M14). The API key itself is in `secrets`, never here. */
+export type Recognition = { enabled: boolean; model: RecognitionModel }
+export const RECOGNITION_MODELS = ['claude-opus-5-5', 'claude-haiku-5-5'] as const
+export type RecognitionModel = (typeof RECOGNITION_MODELS)[number]
 
 export const db = new Dexie('nutri') as Dexie & {
   diary: EntityTable<DiaryEntry, 'id'>
@@ -53,6 +61,7 @@ export const db = new Dexie('nutri') as Dexie & {
   bodyLog: EntityTable<BodyLog, 'date'>
   settings: EntityTable<Settings, 'id'>
   photos: EntityTable<Photo, 'id'>
+  secrets: EntityTable<Secret, 'id'>
 }
 
 db.version(1).stores({
@@ -80,6 +89,17 @@ db.version(3).stores({
   bodyLog: 'date',
   settings: 'id',
   photos: '++id, diaryId, date, createdAt',
+})
+
+// v4 (M14): secrets, outside the backup's tables.
+db.version(4).stores({
+  diary: '++id, date, foodId, loggedAt',
+  customFoods: 'id, barcode, name',
+  recipes: 'id, name',
+  bodyLog: 'date',
+  settings: 'id',
+  photos: '++id, diaryId, date, createdAt',
+  secrets: 'id',
 })
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }

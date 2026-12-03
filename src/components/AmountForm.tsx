@@ -35,6 +35,7 @@ export function AmountForm({
   mealPicker = 'line',
   hideMeal = false,
   photos: initialPhotos,
+  onIdentify,
   submitLabel,
   onSubmit,
 }: {
@@ -46,6 +47,8 @@ export function AmountForm({
   hideMeal?: boolean
   /** Diary entries can carry photos; `photos` are the saved ones when editing. Omit for recipe ingredients. */
   photos?: PhotoDraft[]
+  /** Food recognition is on: identify the food from the photos, keeping them and the meal (M14). */
+  onIdentify?: (photos: PhotoDraft[], meal: Meal) => void
   submitLabel: (meal: Meal) => string
   onSubmit: (v: AmountValue) => void
 }) {
@@ -147,7 +150,7 @@ export function AmountForm({
           </button>
         )}
 
-        {photos && <PhotoField photos={photos} onChange={setPhotos} onBusy={setPreparing} />}
+        {photos && <PhotoField photos={photos} onChange={setPhotos} onBusy={setPreparing} onIdentify={onIdentify && (() => onIdentify(photos, meal))} />}
 
         <Section label="This amount">
           {PREVIEW.map((n) => {

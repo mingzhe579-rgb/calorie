@@ -61,7 +61,7 @@ USDA and SG FoodID get bundled into the app as compact JSON at build time. Open 
 
 ## Data model
 
-There are seven Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.
+There are eight Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -71,7 +71,8 @@ There are seven Dexie tables. Bundled foods are read-only JSON. Diary entries co
 | `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
 | `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
 | `photos` (M13) | `id`, `diaryId`, `date`, `blob` (JPEG ≤1280 px), `thumb` (JPEG ≤160 px), `createdAt` | Any number per diary entry, shown in `createdAt` order. Added in Dexie v3 / backup schemaVersion 3. Deleted with its entry (Undo brings both back) |
-| `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11) | Single row |
+| `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11), `recognition?: {enabled, model}` (M14) | Single row |
+| `secrets` (M14) | `id: 'anthropicKey'`, `value` | Device only: not in backups, and kept when a backup is restored. Dexie v4 |
 
 Backup = a `.zip` (M13): `data.json` holds every Dexie table plus a `schemaVersion`, with each photo row pointing at `photos/<id>.jpg` and `photos/<id>-thumb.jpg` in the zip. Older backups (a bare `.json`, schemaVersion 1–2, no photos) still import. Import replaces everything after a confirm dialog.
 
@@ -237,7 +238,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M11 | Trend weight + measured maintenance calories | Built (check after 3–4 weeks of logging) |
 | M12 | Weekly cumulative report + insights | Built (check the Monday sheet) |
 | M13 | Picture log | Built (try the camera on the iPhone) |
-| M14 | AI food recognition from photos | Optional, after M13 |
+| M14 | AI food recognition from photos | Built (try a real hawker photo with your key) |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -395,6 +396,16 @@ Use the be-a-good-boy skill and follow DESIGN.md.
 ```
 
 Done when: a photo of a common hawker dish suggests the right SG FoodID food in the top 3, and nothing is logged without your confirmation.
+
+**As built** (`src/recognize.ts`, `src/components/IdentifyStep.tsx`, `src/components/FoodRecognition.tsx`):
+- **Settings → Food recognition:** off by default. With it on: a password field to paste the key (then shown masked, "sk-ant-…wxyz", with Remove), a model choice (Opus 5.5, the default, or Haiku 5.5: cheaper, less accurate) and a footnote on the per-photo fee. The key lives in the Dexie `secrets` table, outside the backup's tables, so no backup contains it and restoring one keeps it.
+- **Two ways in:**
+  1. A camera button beside search in Add food. iOS offers Take Photo or Photo Library.
+  2. "Identify food from photo" under the photos in the amount sheet, adding or editing. With several photos, it uses the first.
+- **The request:** the official SDK (`@anthropic-ai/sdk`, loaded only when used) calls the Messages API from the browser with `dangerouslyAllowBrowser` (which sends `anthropic-dangerous-direct-browser-access: true`). It sends the resized 1280 px JPEG, asks for up to 3 guesses `{dishName, components[], estimatedGrams, confidence}` under a JSON schema (structured outputs), at low effort. On Opus 5.5 it also sets `fallbacks: "default"`, so a declined request is re-run on a fallback model in the same call. One request per photo; going back and forth doesn't ask again.
+- **Matching:** the reply is parsed defensively (malformed guesses dropped, grams clamped to 0–3000, at most 3). Each guess searches the bundled MiniSearch index for the dish name, then its components if that finds nothing. Of the top 10 hits, foods whose usual serving fits the portion come first (a 3 g laksa leaf isn't a 650 g bowl), then SG FoodID ahead of others; 3 foods per guess, no food twice. Nutrients always come from the matched food, never the model.
+- **Confirming:** tapping a food opens the amount sheet with the estimated grams filled in (unit: grams) and the photo attached. Nothing is written until Add or Save. Editing an entry this way replaces its food.
+- **Failures** (offline, a refused key, the service busy, a decline, a bad reply) go to search with a one-line reason and the photo kept for whatever food you pick. No food in the photo, or no database match, says so and offers search.
 
 ## iPhone gotchas
 
