@@ -6,6 +6,8 @@ import { Screen, Section } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { DataSection } from '../components/DataSection'
 import { PhotoStorage } from '../components/PhotoStorage'
+import { FoodRecognition } from '../components/FoodRecognition'
+import { SWITCH_CLASS } from '../components/Switch'
 import { FieldRow, NumberField } from '../components/Field'
 import { fmt } from '../components/AmountForm'
 import { getTheme, setTheme, type Theme } from '../theme'
@@ -117,7 +119,7 @@ function ProfileFields({ s }: { s: SettingsRow }) {
           role="switch"
           checked={Boolean(s.useMeasuredMaintenance)}
           onChange={(e) => saveSettings({ useMeasuredMaintenance: e.target.checked })}
-          className="relative h-[31px] w-[51px] shrink-0 cursor-pointer appearance-none rounded-full bg-paper-2 ring-1 ring-hairline transition-colors ring-inset before:absolute before:top-[2px] before:left-[2px] before:size-[27px] before:rounded-full before:bg-paper before:shadow-sm before:transition-transform checked:bg-accent checked:ring-accent checked:before:translate-x-[20px] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:before:transition-none"
+          className={SWITCH_CLASS}
         />
       </label>
       {body && <MaintenanceCompare formula={formula} maintenance={body.maintenance} measuredInUse={measured !== null} />}
@@ -162,6 +164,7 @@ export function Settings() {
 
       <DataSection />
       <PhotoStorage />
+      <FoodRecognition />
 
       <Section label="Appearance">
         <div className="mt-3">

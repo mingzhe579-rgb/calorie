@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, ScanBarcode, Search } from 'lucide-react'
+import { Camera, Plus, ScanBarcode, Search, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Food } from '../nutrients'
 import { db } from '../db'
@@ -8,16 +8,18 @@ import type { useFoods } from '../useFoods'
 import { Segmented } from './Segmented'
 import { fmt } from './AmountForm'
 import { Num } from './Num'
+import { useBlobUrl, type PhotoDraft } from '../photos'
 
 export type Tab = 'all' | 'recent' | 'custom' | 'recipes'
 const TAB_LABEL: Record<Tab, string> = { all: 'All', recent: 'Recent', custom: 'Custom', recipes: 'Recipes' }
 
 type Foods = ReturnType<typeof useFoods>
 
-function FoodRow({ food, onPick, onEdit }: { food: Food; onPick: () => void; onEdit?: () => void }) {
-  // Energy for the default serving, which is how hawker food is thought of ('643 kcal · 1 plate').
+export function FoodRow({ food, grams, onPick, onEdit }: { food: Food; grams?: number; onPick: () => void; onEdit?: () => void }) {
+  // Energy for the default serving, which is how hawker food is thought of ('643 kcal · 1 plate'),
+  // or for an estimated weight from a photo.
   const per100 = food.per100g[1008]
-  const serving = food.servings[0] ?? { label: '100 g', grams: 100 }
+  const serving = grams ? { label: `~${grams} g`, grams } : (food.servings[0] ?? { label: '100 g', grams: 100 })
   const kcal = per100 == null ? null : (per100 * serving.grams) / 100
   return (
     <li className="flex items-stretch border-b border-hairline">
@@ -45,6 +47,8 @@ export function SearchStep({
   onNew,
   onEdit,
   onScan,
+  onPhoto,
+  attached,
 }: {
   title: string
   foods: Foods
@@ -53,6 +57,10 @@ export function SearchStep({
   onNew?: (kind: 'custom' | 'recipe', name: string) => void
   onEdit?: (f: Food) => void
   onScan?: () => void
+  /** Food recognition is on: a camera button that identifies a photo (M14). */
+  onPhoto?: (file: File) => void
+  /** Photos that will go with whatever food is picked, and why we're here (M14). */
+  attached?: { photos: PhotoDraft[]; note?: string; onRemove: () => void }
 }) {
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -125,12 +133,28 @@ export function SearchStep({
             className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-ink-2"
           />
         </label>
+        {onPhoto && (
+          <label aria-label="Identify food from a photo" className="pressable grid size-11 shrink-0 cursor-pointer place-items-center rounded-md bg-paper-2 text-accent">
+            <Camera size={22} strokeWidth={1.75} aria-hidden />
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) onPhoto(f)
+              }}
+            />
+          </label>
+        )}
         {onScan && (
           <button type="button" onClick={onScan} aria-label="Scan a barcode" className="pressable grid size-11 shrink-0 place-items-center rounded-md bg-paper-2 text-accent">
             <ScanBarcode size={22} strokeWidth={1.75} aria-hidden />
           </button>
         )}
         </div>
+        {attached && attached.photos.length > 0 && <Attached {...attached} />}
         <Segmented label="Food list" options={tabs.map((t) => ({ value: t, label: TAB_LABEL[t] }))} value={active} onChange={setTab} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-[max(16px,env(safe-area-inset-bottom))]">
@@ -166,5 +190,23 @@ export function SearchStep({
         )}
       </div>
     </>
+  )
+}
+
+function Attached({ photos, note, onRemove }: { photos: PhotoDraft[]; note?: string; onRemove: () => void }) {
+  const url = useBlobUrl(photos[0].thumb)
+  return (
+    <div className="flex items-center gap-3 border-y border-hairline py-2">
+      {url && <img src={url} alt="" className="size-11 shrink-0 rounded-sm object-cover" />}
+      <p className="min-w-0 flex-1 text-footnote">
+        {note && <span className="block text-ink">{note}</span>}
+        <span className="text-ink-2">
+          <Num>{photos.length === 1 ? 'The photo is kept with the food you pick.' : `${photos.length} photos are kept with the food you pick.`}</Num>
+        </span>
+      </p>
+      <button type="button" onClick={onRemove} aria-label="Remove the photo" className="pressable grid size-tap shrink-0 place-items-center text-ink-2">
+        <X size={20} strokeWidth={1.75} aria-hidden />
+      </button>
+    </div>
   )
 }

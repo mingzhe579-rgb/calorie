@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Camera, ImageIcon, X } from 'lucide-react'
+import { Camera, ImageIcon, ScanSearch, X } from 'lucide-react'
 import { preparePhoto, useBlobUrl, type PhotoDraft } from '../photos'
 import { Section } from './Screen'
 
@@ -28,10 +28,13 @@ export function PhotoField({
   photos,
   onChange,
   onBusy,
+  onIdentify,
 }: {
   photos: PhotoDraft[]
   onChange: (photos: PhotoDraft[]) => void
   onBusy: (busy: boolean) => void
+  /** Food recognition is on: suggest foods from the first photo (M14). */
+  onIdentify?: () => void
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -80,6 +83,12 @@ export function PhotoField({
           <input type="file" accept="image/*" multiple className="sr-only" disabled={busy} onChange={(e) => pick(e.target)} />
         </label>
       </div>
+      {onIdentify && photos.length > 0 && !busy && (
+        <button type="button" onClick={onIdentify} className="pressable flex min-h-tap w-full items-center gap-1.5 border-t border-hairline text-body text-accent">
+          <ScanSearch size={20} strokeWidth={1.75} aria-hidden />
+          {photos.length > 1 ? 'Identify food from the first photo' : 'Identify food from photo'}
+        </button>
+      )}
       {(busy || error) && (
         <p className="pb-2 text-footnote text-ink-2" aria-live="polite">
           {busy ? 'Preparing photos…' : error}

@@ -17,13 +17,16 @@ export function loadFoods(): Promise<FoodDb> {
         return (await res.json()) as Food[]
       }),
     )
-    const foods = lists.flat()
-    const index = new MiniSearch<Food>({ fields: ['name'], idField: 'id', searchOptions: { prefix: true, combineWith: 'AND' } })
-    index.addAll(foods)
-    return { byId: new Map(foods.map((f) => [f.id, f])), index }
+    return buildFoodDb(lists.flat())
   })()
   loading.catch(() => (loading = null)) // allow a retry after a failed fetch
   return loading
+}
+
+export function buildFoodDb(foods: Food[]): FoodDb {
+  const index = new MiniSearch<Food>({ fields: ['name'], idField: 'id', searchOptions: { prefix: true, combineWith: 'AND' } })
+  index.addAll(foods)
+  return { byId: new Map(foods.map((f) => [f.id, f])), index }
 }
 
 export function searchFoods({ byId, index }: FoodDb, query: string, limit = 50): Food[] {
