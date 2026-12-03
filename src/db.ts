@@ -41,7 +41,7 @@ export type BodyLog = {
 }
 
 // Single row. Weight lives here until M6 adds the daily body log.
-export type Settings = { id: 'me'; name?: string; lastBackupAt?: number } & Profile
+export type Settings = { id: 'me'; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */ } & Profile
 
 export const db = new Dexie('nutri') as Dexie & {
   diary: EntityTable<DiaryEntry, 'id'>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
-import { addDays, today } from '../date'
+import { addDays, parseISODate, today } from '../date'
 import { NUTRIENTS } from '../nutrients'
 import { buildDays, consistentlyLow, dateRange } from '../trends'
 import { Screen, Section } from '../components/Screen'
@@ -9,6 +10,39 @@ import { Segmented } from '../components/Segmented'
 import { CompositionTrend, EnergyTrend, NutrientTrend, WeightTrend } from '../components/Charts'
 import { RangeBar, fmtValue, rangeText } from '../components/RangeBar'
 import { Num } from '../components/Num'
+import { useWeekList } from '../weeklyData'
+
+const dm = (d: string) => parseISODate(d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })
+
+/** Trends → Weekly reports: each Mon–Sun week with food logged, newest first. */
+function WeeklyReports() {
+  const weeks = useWeekList()
+  const [all, setAll] = useState(false)
+  if (!weeks?.length) return null
+  const shown = all ? weeks : weeks.slice(0, 3)
+  return (
+    <Section label="Weekly reports">
+      {shown.map((w) => (
+        <a key={w.start} href={`#/week/${w.start}`} className="pressable flex min-h-tap items-center justify-between gap-3 border-b border-hairline">
+          <span className="min-w-0">
+            <span className="block text-body">
+              <Num>{`${dm(w.start)} – ${dm(addDays(w.start, 6))}`}</Num>
+            </span>
+            <span className="block text-footnote text-ink-2">
+              <Num>{`${w.logged} of 7 days logged${w.inProgress ? ' · this week so far' : ''}`}</Num>
+            </span>
+          </span>
+          <ChevronRight size={20} strokeWidth={1.5} className="shrink-0 text-ink-2" aria-hidden />
+        </a>
+      ))}
+      {weeks.length > 3 && (
+        <button type="button" onClick={() => setAll(!all)} className="pressable min-h-tap text-body text-accent">
+          {all ? 'Show fewer' : <Num>{`Show all ${weeks.length} weeks`}</Num>}
+        </button>
+      )}
+    </Section>
+  )
+}
 
 const RANGES = [7, 30, 90] as const
 type Days = `${(typeof RANGES)[number]}`
@@ -45,6 +79,7 @@ export function Trends() {
 
   return (
     <Screen title="Trends">
+      <WeeklyReports />
       <Segmented label="Range" options={RANGES.map((r) => ({ value: `${r}` as Days, label: <Num>{`${r} days`}</Num> }))} value={span} onChange={setSpan} />
       <p className="py-2 text-footnote text-ink-2">
         <Num>{logged === 0 ? 'No days logged in this range yet.' : `${logged} of ${span} days logged. Days with nothing logged are gaps, not zeros.`}</Num>

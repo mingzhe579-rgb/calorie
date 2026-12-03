@@ -1,7 +1,7 @@
 // Daily series for the Trends screen. Days with nothing logged are gaps (null),
 // never zeros, and averages only count logged days.
 import { NUTRIENTS } from './nutrients'
-import { dayTotals, type Nutrients } from './nutrition'
+import { dayTotals, type Nutrients, type Total } from './nutrition'
 import { addDays, parseISODate } from './date'
 import { ACTIVITY_LEVELS, bmr, targetsFor, type Profile, type Range } from './targets'
 import { massSeries, measuredMaintenance, trendOn, type Point } from './weight'
@@ -13,7 +13,9 @@ export type DayPoint = {
   date: string
   logged: boolean
   values: Record<number, number | null> // null: nothing logged that day, or no data
+  totals: Record<number, Total> // with coverage and estimates, for report cells
   ranges: Record<number, Range>
+  energyTarget: number | null // the day's energy target (formula or measured, as on the Diary)
   energyIn: number | null
   energyOut: number | null // estimated burn: BMR × activity + exercise (no goal adjustment)
   weight: number | null // weigh-in that day
@@ -60,7 +62,8 @@ export function buildDays(dates: string[], entries: DayInput[], body: BodyInput[
       date,
       logged: day.length > 0,
       values,
-      ranges: targetsFor(p, parseISODate(date), energyInput).ranges,
+      totals,
+      ...(({ ranges, energy }) => ({ ranges, energyTarget: energy }))(targetsFor(p, parseISODate(date), energyInput)),
       energyIn: day.length ? (totals[1008].value ?? 0) : null,
       energyOut: base === null || !level ? null : Math.round(base * level + exercise),
       weight: weights.get(date) ?? null,

@@ -13,10 +13,10 @@ import { analyte, ndText, percentText, refRange } from '../labReport'
 
 const byId = new Map(NUTRIENTS.map((n) => [n.id, n]))
 // Soft hyphen, so a long name breaks properly on a 320px phone.
-const displayName = (name: string) => name.replace('Carbohydrate', 'Carbo\u00ADhydrate')
+export const displayName = (name: string) => name.replace('Carbohydrate', 'Carbo\u00ADhydrate')
 
 type Line = { id: number; children?: number[] }
-const SECTIONS: { title: string; lines: Line[] }[] = [
+export const SECTIONS: { title: string; lines: Line[] }[] = [
   {
     title: 'Energy & macronutrients',
     lines: [{ id: 1008 }, { id: 1003 }, { id: 1004, children: [1258, 9001] }, { id: 1005, children: [2000, 1079] }, { id: 1253 }],
@@ -95,7 +95,7 @@ export function AnalyteRow({ id, total, range, parent, child, refOverride }: { i
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-1.5">
       <dt className="text-ink-2">{label}</dt>

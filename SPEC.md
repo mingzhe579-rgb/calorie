@@ -234,7 +234,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M9 | Estimates for missing nutrients (`~` instead of ND) | Done (PR #11) |
 | M10 | Smart scale import via Apple Health + Shortcut | Built (test on the iPhone with your Shortcut) |
 | M11 | Trend weight + measured maintenance calories | Built (check after 3–4 weeks of logging) |
-| M12 | Weekly cumulative report + insights | Any time |
+| M12 | Weekly cumulative report + insights | Built (check the Monday sheet) |
 | M13 | Picture log | Any time |
 | M14 | AI food recognition from photos | Optional, after M13 |
 
@@ -333,6 +333,28 @@ Vitest: week boundaries in Asia/Singapore, contributor percentages sum correctly
 ```
 
 Done when: the Monday sheet appears once, past weeks are browsable, and Share produces a readable image.
+
+**As built** (`src/weekly.ts`, `src/components/WeeklyReport.tsx`):
+- **Weeks** run Mon–Sun on Singapore dates (`sgtToday`); the week turns at midnight SGT.
+- **Day cells** use the daily report's rules (`analyte`): "~" for estimates, "ND (1/2)" for a food without data, and blank for a day with nothing logged.
+- **WK AVG** is the mean over logged days. It is ND ("ND (1/5)" = no data on 1 of 5 logged days) when any logged day is ND, and "~" when any day used an estimate. It is flagged against the week's daily ranges averaged; energy is shown against the averaged target.
+- **Interpretation** lists nutrients below or above range on ≥4 days, then "N of 7 days logged".
+- **Insights** that come from food logs need ≥3 logged days, and say "Based on N of 7 days" when fewer than 7 are logged. Each one also has its own rule:
+  - **Top sources:** the most out-of-range nutrient (by distance from the bound it crossed) and its top 3 foods, as % of the weekly total. Shares under 0.5 % show as "< 1 %".
+  - **Unsung hero:** among ≥3 foods, the one whose average share of vitamins, minerals and fibre is ≥1.5× its share of kcal. Foods under 2 % of kcal don't count.
+  - **What was logged:**
+    - Drinks are counted by name keyword: kopi, teh, coffee, tea, milo, juice, soda, drink, latte, beverage, bubble tea, smoothie, beer, wine.
+    - Hawker dishes are `sg:` foods; home and custom foods are `custom:` and `recipe:`.
+    - New foods are those never logged before the week.
+  - **Weekdays and weekend:** shown when the week has at least one of each.
+  - **Protein by meal.**
+  - **Latest food logged:** the latest clock time, ignoring backfills (an entry logged more than 4 hours after its day ended).
+  - **Best day:** the most nutrients in range, shown when at least one is in range.
+  - **Compared with last week:** top 2 up and top 2 down, by daily average, when last week also has ≥3 days.
+- **Logging streak** (≥2 days, up to the week's last day) and **Trend weight** (trend at Sunday vs the Sunday before, with the fat and lean split) don't depend on food days.
+- **The sheet** shows on the first open of a new week (usually Monday) for the week just ended, once, and only if that week has food logged. `settings.weeklyReportShownFor` stores its Monday.
+- **Trends → Weekly reports** lists weeks with food logged, newest first, including this week so far. A week opens at `#/week/YYYY-MM-DD`.
+- **Share** renders both pages flat (no scroll, light theme, as wide as the table) to a 2× PNG with html-to-image, then opens the iOS share sheet (a download elsewhere). If iOS refuses because preparing took too long, the button becomes "Share image" and the next tap shares at once.
 
 ### M13 — Picture log
 

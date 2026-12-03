@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
-import { useRoute } from './route'
+import { useRoute, weekParam } from './route'
 import { loadFoods } from './foods'
 import { TabBar } from './components/TabBar'
 import { Diary } from './screens/Diary'
@@ -13,6 +13,9 @@ import { UpdatePrompt } from './components/UpdatePrompt'
 
 // Charts are heavy, so Trends loads when first opened.
 const Trends = lazy(() => import('./screens/Trends').then((m) => ({ default: m.Trends })))
+// The weekly report (and its PNG renderer) also loads on demand.
+const Week = lazy(() => import('./screens/Week').then((m) => ({ default: m.Week })))
+const WeeklyPrompt = lazy(() => import('./components/WeeklyPrompt').then((m) => ({ default: m.WeeklyPrompt })))
 
 export default function App() {
   const route = useRoute()
@@ -36,9 +39,17 @@ export default function App() {
           {route === 'styleguide' && <Styleguide />}
           {route === 'targets' && <TargetsScreen />}
           {route === 'about' && <About />}
+          {route === 'week' && (
+            <Suspense fallback={null}>
+              <Week key={weekParam()} start={weekParam()} />
+            </Suspense>
+          )}
         </main>
-        <TabBar active={route === 'styleguide' || route === 'targets' || route === 'about' ? 'settings' : route} />
+        <TabBar active={route === 'styleguide' || route === 'targets' || route === 'about' ? 'settings' : route === 'week' ? 'trends' : route} />
         <UpdatePrompt />
+        <Suspense fallback={null}>
+          <WeeklyPrompt />
+        </Suspense>
       </div>
     </MotionConfig>
   )
