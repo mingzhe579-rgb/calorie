@@ -2,7 +2,8 @@
 // Import replaces everything (after a confirm in the UI).
 import { db } from './db'
 
-export const SCHEMA_VERSION = 1
+// 2 (M10): bodyLog rows may carry weightAt and bodyFatPct. Version 1 files import as they are.
+export const SCHEMA_VERSION = 2
 const TABLES = ['diary', 'customFoods', 'recipes', 'bodyLog', 'settings'] as const
 type TableName = (typeof TABLES)[number]
 

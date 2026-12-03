@@ -32,7 +32,13 @@ export type Recipe = {
   servings: number
 }
 
-export type BodyLog = { date: string; weightKg?: number; exercise: { name: string; minutes: number; kcal: number }[] }
+export type BodyLog = {
+  date: string
+  weightKg?: number
+  weightAt?: number // time of the scale reading, when the weight was imported (absent = typed in)
+  bodyFatPct?: number
+  exercise: { name: string; minutes: number; kcal: number }[]
+}
 
 // Single row. Weight lives here until M6 adds the daily body log.
 export type Settings = { id: 'me'; name?: string; lastBackupAt?: number } & Profile
@@ -46,6 +52,15 @@ export const db = new Dexie('nutri') as Dexie & {
 }
 
 db.version(1).stores({
+  diary: '++id, date, foodId, loggedAt',
+  customFoods: 'id, barcode, name',
+  recipes: 'id, name',
+  bodyLog: 'date',
+  settings: 'id',
+})
+
+// v2 (M10): bodyLog rows gain optional weightAt and bodyFatPct. No index changes, so no data moves.
+db.version(2).stores({
   diary: '++id, date, foodId, loggedAt',
   customFoods: 'id, barcode, name',
   recipes: 'id, name',

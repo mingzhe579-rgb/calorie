@@ -69,7 +69,7 @@ There are six Dexie tables. Bundled foods are read-only JSON. Diary entries copy
 | `customFoods` | Same shape as `foods` + `barcode?`, `createdAt` | Also holds cached Open Food Facts products (`source: 'off'`) |
 | `recipes` | `id`, `name`, `ingredients: [{foodId, grams}]`, `totalCookedGrams?`, `servings` | Nutrients computed from ingredients, never stored by hand |
 | `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
-| `bodyLog` | `date`, `weightKg?`, `exercise: [{name, minutes, kcal}]` | One row per day |
+| `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
 | `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate) | Single row |
 
 Backup = one JSON file containing every Dexie table plus a `schemaVersion`. Import replaces everything after a confirm dialog.
@@ -232,7 +232,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | # | Feature | Status |
 | --- | --- | --- |
 | M9 | Estimates for missing nutrients (`~` instead of ND) | Done (PR #11) |
-| M10 | Smart scale import via Apple Health + Shortcut | Ready (build the Shortcut first) |
+| M10 | Smart scale import via Apple Health + Shortcut | Built (test on the iPhone with your Shortcut) |
 | M11 | Trend weight + measured maintenance calories | After M10 |
 | M12 | Weekly cumulative report + insights | Any time |
 | M13 | Picture log | Any time |
@@ -247,6 +247,8 @@ SG FoodID dishes list mostly macros, so one hawker meal used to blank most vitam
 The Xiaomi app syncs to Apple Health, and a web app can't read Health directly, so an iOS Shortcut bridges the gap. It writes your readings to a CSV in a format we define, and nutri imports that file.
 
 **Check first:** open the Health app → Browse → Body Measurements. Confirm **Weight** and **Body Fat Percentage** both have recent readings from your scale's app. Health has no fields for visceral fat, water % or bone mass, so those don't come through. If Body Fat Percentage is missing, tell Claude Code to import weight only.
+
+**What nutri does with the file** (`src/scale.ts`): rows are parsed tolerantly (kg or lb; body fat as 0.182 or 18.2; `+0800` or `+08:00` offsets; header, blank lines, unknown types and unreadable rows skipped; identical readings counted once). Each Singapore day keeps its earliest weight and the body fat reading closest in time to it that same day. Only days with no weight yet are added; a day that already has a different, hand-entered weight is listed in the preview and kept unless you choose "Use the scale". Exercise on a day is never touched.
 
 **Build the Shortcut once** (Shortcuts app → +, name it "nutri scale export"):
 

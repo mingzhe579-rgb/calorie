@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, X } from 'lucide-react'
-import { db } from '../db'
+import { db, type BodyLog } from '../db'
 import { formatDay, parseISODate, today } from '../date'
-import { addExercise, removeExercise, saveWeight, useDayBody } from '../body'
+import { sgtTime } from '../scale'
+import { addExercise, removeExercise, saveBodyFat, saveWeight, useDayBody } from '../body'
 import { ACTIVITIES, ACTIVITY_LEVELS, bmr, energyTarget, exerciseKcal, goalAdjustment } from '../targets'
 import { Screen, Section } from '../components/Screen'
 import { DateBar } from '../components/DateBar'
@@ -75,6 +76,50 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   )
 }
 
+const COMP_GRID = 'grid grid-cols-[minmax(0,1fr)_4.5rem_2.375rem] gap-x-1'
+
+function CompRow({ label, value, decimals, unit }: { label: string; value: number | null; decimals: number; unit: string }) {
+  return (
+    <div className={`${COMP_GRID} items-baseline py-1`}>
+      <span className="text-footnote">{label}</span>
+      <span className="num text-right text-footnote">{value === null ? 'ND' : fmt(value, decimals)}</span>
+      <span className="num text-caption text-ink-2">{unit}</span>
+    </div>
+  )
+}
+
+/** Latest weight, body fat, fat mass and lean mass, in the lab report's row style. */
+function Composition({ weightKg, weightDate, paired }: { weightKg?: number; weightDate?: string; paired?: BodyLog }) {
+  if (weightKg === undefined) return null
+  const fatKg = paired ? (paired.weightKg! * paired.bodyFatPct!) / 100 : null
+  const sameDay = paired?.date === weightDate
+  const when = (d?: string) => (d === undefined || d === 'profile' ? 'your profile' : formatDay(d))
+  return (
+    <Section label="Body composition">
+      <div className={`${COMP_GRID} border-b border-hairline py-1.5 text-caption font-semibold tracking-[0.04em] text-ink-2 uppercase`}>
+        <span>Analytes</span>
+        <span className="text-right">Results</span>
+        <span>Units</span>
+      </div>
+      <div className="py-1">
+        <CompRow label="Weight" value={weightKg} decimals={1} unit="kg" />
+        <CompRow label="Body fat" value={paired?.bodyFatPct ?? null} decimals={1} unit="%" />
+        <CompRow label="Fat mass" value={fatKg} decimals={1} unit="kg" />
+        <CompRow label="Lean mass" value={fatKg === null ? null : paired!.weightKg! - fatKg} decimals={1} unit="kg" />
+      </div>
+      <p className="border-t border-hairline py-2 text-footnote text-ink-2">
+        {!paired ? (
+          'ND = no body fat reading yet. Enter it above, or import scale data in Settings.'
+        ) : sameDay ? (
+          <Num>{`Collected ${when(weightDate)}. Fat mass = weight × body fat %; lean mass is the rest.`}</Num>
+        ) : (
+          <Num>{`Weight from ${when(weightDate)}. Body fat, fat and lean mass from ${formatDay(paired.date)}, with that day’s ${fmt(paired.weightKg!, 1)} kg.`}</Num>
+        )}
+      </p>
+    </Section>
+  )
+}
+
 export function Body() {
   const [date, setDate] = useState(today)
   const [adding, setAdding] = useState(false)
@@ -96,8 +141,11 @@ export function Body() {
 
       <Section label="Weight">
         <NumberField key={date} label="Weight" unit="kg" value={day.entry?.weightKg} onSave={(kg) => saveWeight(date, kg)} />
+        <NumberField key={`${date}-fat`} label="Body fat" unit="%" value={day.entry?.bodyFatPct} onSave={(pct) => saveBodyFat(date, pct)} />
         <p className="py-2 text-footnote text-ink-2">
-          {day.entry?.weightKg !== undefined ? (
+          {day.entry?.weightAt !== undefined ? (
+            <Num>{`From the scale at ${sgtTime(day.entry.weightAt)}.`}</Num>
+          ) : day.entry?.weightKg !== undefined ? (
             'Logged for this day.'
           ) : day.weightKg !== undefined ? (
             <Num>{`Using ${fmt(day.weightKg, 1)} kg from ${day.weightDate === 'profile' ? 'your profile' : formatDay(day.weightDate!)} until you log one for this day.`}</Num>
@@ -106,6 +154,8 @@ export function Body() {
           )}
         </p>
       </Section>
+
+      <Composition weightKg={day.weightKg} weightDate={day.weightDate} paired={day.paired} />
 
       <Section label="Exercise" trailing={day.exercise.length > 0 && <span className="num text-subhead">{k(day.exerciseKcal)}</span>}>
         <ul>
