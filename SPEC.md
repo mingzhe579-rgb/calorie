@@ -225,6 +225,118 @@ Use the be-a-good-boy skill. Add JSON export (via the iOS share sheet) and impor
 
 Done when: you export, delete the app, reinstall it, import, and everything is back.
 
+## v2 milestones
+
+v1 (M0–M8) is live. These are the next features, in suggested order. Same rules as before: one milestone per Claude Code session, test on the iPhone before starting the next. Tell Claude Code: *"Read SPEC.md and do M10."*
+
+| # | Feature | Status |
+| --- | --- | --- |
+| M9 | Estimates for missing nutrients (`~` instead of ND) | Done (PR #11) |
+| M10 | Xiaomi smart scale CSV import | Needs a sample export first |
+| M11 | Trend weight + measured maintenance calories | After M10 |
+| M12 | Weekly cumulative report + insights | Any time |
+| M13 | Picture log | Any time |
+| M14 | AI food recognition from photos | Optional, after M13 |
+
+### M9 — Estimates for missing nutrients (done)
+
+SG FoodID dishes list mostly macros, so one hawker meal used to blank most vitamin rows as ND. Missing values are now estimated at build time (dish → USDA ingredient recipes for common dishes, food-group medians for the rest), shown with `~`, and never overwrite measured values.
+
+### M10 — Smart scale import
+
+Before starting: export your data from the Xiaomi app (Mi Fitness or Zepp Life) and put the CSV in `data-raw/scale/` on your PC. `data-raw` is gitignored, so your body data never reaches the public repo.
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md.
+
+Add an import for Xiaomi smart scale CSV exports.
+1. Read the sample in data-raw/scale/ to learn the real column names and formats (date/time, weight, body fat %, muscle, water %, visceral fat, bone mass). Do not copy real values into the repo; build test fixtures from made-up numbers.
+2. Settings → "Import scale data": pick a .csv with a file input, parse it, show a preview sheet (readings found, date range, duplicates skipped), confirm to save.
+3. Store one reading per day in bodyLog: the earliest (morning) reading. Add optional fields bodyFatPct, muscleKg, waterPct, visceralFat, boneKg with a Dexie version bump. Re-importing a newer export must only add new days. Never overwrite a manually entered weight without asking.
+4. Ignore the scale's "basal metabolism" and "metabolic age": they are formula outputs, and nutri computes its own.
+5. Body screen: show the latest weight, body fat %, fat mass (weight × fat %) and lean mass in the lab-report row style.
+6. Bump the backup schemaVersion; old backups must still import.
+7. Vitest: column mapping, earliest-per-day, dedupe on re-import, migration.
+```
+
+Done when: importing the same file twice adds nothing, and a newer export adds only the new days.
+
+### M11 — Trend weight + measured maintenance
+
+```
+Use the be-a-good-boy and dataviz skills, and follow DESIGN.md.
+
+1. Trend weight: a 7-day exponentially weighted average of logged weights. Use it (not the single latest weigh-in) for BMR and exercise kcal.
+2. Body screen, a "Body composition" report block: trend weight, weekly rate (linear fit over the last 28 days), and change over 4 weeks split into fat mass and lean mass when body fat % exists.
+3. Measured maintenance (adaptive TDEE): over the last 14–28 days, average logged intake − (change in trend weight × 7700 kcal/kg ÷ days). Show it only when ≥80% of days have food logged and there are ≥10 weigh-ins; otherwise say how many more days are needed.
+4. Settings toggle "Use measured maintenance": when on, the energy target uses measured maintenance ± goal instead of Mifflin–St Jeor × activity. Fall back to the formula when there's not enough data. Show both numbers side by side.
+5. Trends: trend weight line over raw weigh-in dots; fat and lean mass lines when available.
+6. Vitest: trend smoothing, the TDEE maths on a synthetic month, and the data-sufficiency rules.
+```
+
+Done when: after 3–4 weeks of logging, Body shows a measured maintenance number and it's within a few hundred kcal of the formula.
+
+### M12 — Weekly report
+
+```
+Use the be-a-good-boy, impeccable and dataviz skills, and follow DESIGN.md.
+
+Add a weekly summary report (Mon–Sun, Asia/Singapore).
+
+Page 1 — Weekly cumulative report, in the existing lab-report style:
+- Columns: ANALYTES | Mon … Sun | WK AVG | UNITS | REF. RANGES. Flag (* + L/H) the weekly average only.
+- Day cells with ND or "~" estimates follow the same rules as the daily report.
+- An "Interpretation" line at the bottom, generated from rules (not AI): nutrients persistently low/high on ≥4 of 7 days, and the number of days logged.
+- On a phone, scroll the day columns horizontally while keeping ANALYTES fixed.
+
+Page 2 — Insights, each computed from logs and shown only when the data supports it:
+- Top 3 food contributors for the most out-of-range nutrient (% of weekly total)
+- "Unsung hero": the food with the highest share of nutrients relative to its share of kcal
+- Counts: drinks/kopi, hawker (SG FoodID) vs home/custom meals, new foods first logged this week
+- Weekend vs weekday average kcal; protein split by meal; latest logged food time
+- Best day (most nutrients in range); changes vs last week (top 2 up, top 2 down)
+- Logging streak
+- When M10/M11 exist: trend weight change and fat/lean split for the week
+Each insight states its basis when the week is incomplete ("based on 5 of 7 days"). Neutral wording, no judgements.
+
+Behaviour: show the report as a sheet on the first app open each Monday for the previous week; keep past reports under Trends → Weekly reports. Add a Share button that renders the report to a PNG and opens the iOS share sheet.
+
+Vitest: week boundaries in Asia/Singapore, contributor percentages sum correctly, insights hidden when data is too thin.
+```
+
+Done when: the Monday sheet appears once, past weeks are browsable, and Share produces a readable image.
+
+### M13 — Picture log
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md.
+
+1. Let any diary entry have a photo: a camera button in the amount sheet using <input type="file" accept="image/*" capture="environment">, plus "choose from library".
+2. Resize on the phone to max 1280 px, JPEG ~0.75 quality (~200 KB), and store blobs in a new Dexie table photos {id, diaryId, date, blob, createdAt}. Make a 160 px thumbnail too.
+3. Diary: show thumbnails on rows; tap opens full screen with swipe between the day's photos. Add a day gallery view.
+4. Settings: show storage used by photos and a "delete photos older than N months" option (confirm first).
+5. Backups become a .zip (JSZip): data.json + photos/. Import must accept both the new zip and old .json backups.
+6. Vitest: resize keeps aspect ratio, zip backup round-trips with photos.
+```
+
+Done when: a photo survives closing the app and a full backup → reinstall → import round trip.
+
+### M14 — AI food recognition (optional)
+
+Costs a little per photo (billed separately from any Claude subscription) and needs your own API key. Only build this if the picture log shows you'd use it.
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md.
+
+1. Settings → "Food recognition": off by default. The user pastes their own Anthropic API key; store it only in IndexedDB on the device. Never put a key in the code or repo. Show a note that each photo costs a small API fee.
+2. From a diary photo, send the resized image to the Anthropic Messages API directly from the browser (header anthropic-dangerous-direct-browser-access: true). Ask for JSON only: up to 3 guesses, each {dishName, components[], estimatedGrams, confidence}.
+3. Never use nutrient numbers from the model. Map each guess to real foods with MiniSearch over the bundled database (SG FoodID first for hawker dishes), and show the matches in the amount sheet with grams prefilled. The user confirms or edits before anything is logged.
+4. Fail gracefully offline or on API errors: fall back to normal search with the photo attached.
+5. Vitest: JSON parsing of model output, mapping guesses to foods, the key never appears in exported backups.
+```
+
+Done when: a photo of a common hawker dish suggests the right SG FoodID food in the top 3, and nothing is logged without your confirmation.
+
 ## iPhone gotchas
 
 The biggest risk is losing data, so always use the home-screen app, never the Safari tab, and export backups.
@@ -239,10 +351,10 @@ The biggest risk is losing data, so always use the home-screen app, never the Sa
 
 ## Open questions and later ideas
 
-- [ ] **SG FoodID bulk export:** check whether the search tool lets you download the whole database or only selected foods. If it's only selected foods, export your 50–100 usual hawker dishes first and add more as you eat them.
+- [x] **SG FoodID bulk export:** resolved in M1; 2,690 dishes are bundled.
 - [ ] **Target source:** US DRIs (detailed, with upper limits) or HPB's Singapore RDAs (local, fewer nutrients)? The plan uses DRIs. Swap the table in M3 if you prefer HPB's.
 - [ ] **Diary portions for hawker food:** log SG dishes per plate by default, since that's how SG FoodID lists them?
 
-Later ideas: an iPad layout, sync via an exported file in iCloud Drive, supplements as their own category, nutrient-dense food suggestions for the "consistently low" list, and photo logging.
+Later ideas: an iPad layout, sync via an exported file in iCloud Drive, supplements as their own category, and nutrient-dense food suggestions for the "consistently low" list. (Photo logging, scale import and the weekly report are now M10–M14 above.)
 
 Sources: [FoodData Central downloads](https://fdc.nal.usda.gov/download-datasets) · [SG FoodID](https://www.hpb.gov.sg/healthy-living/food-and-beverage/sgfoodid/) · [SG FoodID terms of use](https://file.go.gov.sg/termsofuse-hpbsgfoodid.pdf)
