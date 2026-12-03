@@ -1,15 +1,16 @@
 import { useId, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { Food, Serving } from '../nutrients'
-import { MEALS, MEAL_LABEL, type Meal } from '../db'
+import { MEALS, MEAL_LABEL, type Slot } from '../db'
 import { scaleNutrients } from '../nutrition'
 import { SOURCE_LABEL } from '../foods'
 import { Segmented } from './Segmented'
 import { Section } from './Screen'
 import { PhotoField } from './PhotoField'
+import { isSupplement } from '../supplements'
 import type { PhotoDraft } from '../photos'
 
-export type AmountValue = { meal: Meal; quantity: number; serving: Serving | null; grams: number; photos?: PhotoDraft[] }
+export type AmountValue = { meal: Slot; quantity: number; serving: Serving | null; grams: number; photos?: PhotoDraft[] }
 
 const PREVIEW = [
   { id: 1008, name: 'Energy', unit: 'kcal', decimals: 0 },
@@ -40,7 +41,7 @@ export function AmountForm({
   onSubmit,
 }: {
   food: Food
-  initial: { meal: Meal; quantity?: number; serving?: Serving | null }
+  initial: { meal: Slot; quantity?: number; serving?: Serving | null }
   /** 'line': the meal was chosen by the entry point, so show it as one row that expands. */
   mealPicker?: 'line' | 'segments'
   /** Picking an ingredient for a recipe: amount only, no meal. */
@@ -48,12 +49,14 @@ export function AmountForm({
   /** Diary entries can carry photos; `photos` are the saved ones when editing. Omit for recipe ingredients. */
   photos?: PhotoDraft[]
   /** Food recognition is on: identify the food from the photos, keeping them and the meal (M14). */
-  onIdentify?: (photos: PhotoDraft[], meal: Meal) => void
-  submitLabel: (meal: Meal) => string
+  onIdentify?: (photos: PhotoDraft[], meal: Slot) => void
+  submitLabel: (meal: Slot) => string
   onSubmit: (v: AmountValue) => void
 }) {
   const ids = useId()
   const servings = food.servings
+  // Supplements count in units (tablets), never grams (M15).
+  const unitsOnly = isSupplement(food)
   const startIndex = initial.serving
     ? Math.max(0, servings.findIndex((s) => s.label === initial.serving!.label && s.grams === initial.serving!.grams))
     : initial.serving === null || !servings.length
@@ -61,7 +64,7 @@ export function AmountForm({
       : 0
   const [servingIndex, setServingIndex] = useState(startIndex)
   const [qtyText, setQtyText] = useState(String(initial.quantity ?? (startIndex === GRAMS ? 100 : 1)))
-  const [meal, setMeal] = useState<Meal>(initial.meal)
+  const [meal, setMeal] = useState<Slot>(initial.meal)
   const [showMeals, setShowMeals] = useState(mealPicker === 'segments')
   const [photos, setPhotos] = useState(initialPhotos)
   const [preparing, setPreparing] = useState(false)
@@ -122,11 +125,11 @@ export function AmountForm({
                   {s.label} ({fmtGrams(s.grams)} g)
                 </option>
               ))}
-              <option value={GRAMS}>grams</option>
+              {!unitsOnly && <option value={GRAMS}>grams</option>}
             </select>
           </div>
           <p id={`${ids}-grams`} className="py-2 text-footnote text-ink-2">
-            {valid ? <span className="num">= {fmtGrams(grams)} g</span> : 'Enter an amount above 0'}
+            {!valid ? 'Enter an amount above 0' : unitsOnly ? null : <span className="num">= {fmtGrams(grams)} g</span>}
           </p>
         </Section>
 

@@ -37,7 +37,8 @@ export function analyte(total: Total, range: Range | undefined, decimals: number
   return { kind: 'value', value: total.value, flag, percent, estimated: total.estimated }
 }
 
-export const percentText = (p: number | null) => (p === null ? '' : `${Math.round(p)} %`)
+// Four digits (common with supplements) drop the space so they fit the column.
+export const percentText = (p: number | null) => (p === null ? '' : `${Math.round(p)}${Math.round(p) >= 1000 ? '' : ' '}%`)
 
 /** 'ND (1/2)': no data for 1 of the 2 foods logged. */
 export const ndText = (r: { missing: number; entries: number }) => `ND (${r.missing}/${r.entries})`

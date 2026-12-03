@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronRight, Plus } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, MEALS, MEAL_LABEL, type DiaryEntry, type Meal, type Photo } from '../db'
+import { db, MEAL_LABEL, SLOTS, type DiaryEntry, type Photo, type Slot } from '../db'
 import { parseISODate, today } from '../date'
 import { dayTotals, sumNutrient } from '../nutrition'
 import { NUTRIENTS } from '../nutrients'
@@ -52,7 +52,7 @@ function MealSection({
   onPhoto,
 }: {
   date: string
-  meal: Meal
+  meal: Slot
   entries: DiaryEntry[]
   photos: Map<number, Photo[]>
   todays: DiaryEntry[] | undefined
@@ -70,6 +70,7 @@ function MealSection({
       label={MEAL_LABEL[meal]}
       trailing={
         entries.length > 0 &&
+        !(meal === 'supplements' && !kcal) &&
         (kcal == null ? (
           <span className="text-footnote text-ink-2">no data</span>
         ) : (
@@ -89,7 +90,7 @@ function MealSection({
       <div className="flex items-center justify-between">
         <button type="button" onClick={onAdd} className="pressable -ml-0.5 flex min-h-tap items-center gap-1.5 text-body text-accent">
           <Plus size={20} strokeWidth={2} aria-hidden />
-          Add food
+          {meal === 'supplements' ? 'Add supplement' : 'Add food'}
         </button>
         {canCopy && (
           <button
@@ -132,7 +133,7 @@ export function Diary() {
   }, [dayPhotos])
   // The day's photos in diary order: by meal, then as logged, then as added.
   const photoList = useMemo<DayPhoto[]>(
-    () => MEALS.flatMap((m) => (entries ?? []).filter((e) => e.meal === m)).flatMap((entry) => (photoByEntry.get(entry.id!) ?? []).map((photo) => ({ entry, photo }))),
+    () => SLOTS.flatMap((m) => (entries ?? []).filter((e) => e.meal === m)).flatMap((entry) => (photoByEntry.get(entry.id!) ?? []).map((photo) => ({ entry, photo }))),
     [entries, photoByEntry],
   )
 
@@ -149,7 +150,7 @@ export function Diary() {
     setDate(d)
   }
 
-  const add = (meal: Meal) => {
+  const add = (meal: Slot) => {
     keyboardProxy.current?.focus() // inside the tap, so iOS raises the keyboard for search
     setSheet({ mode: 'add', date, meal })
   }
@@ -205,7 +206,7 @@ export function Diary() {
           <Summary kcal={totals[1008].value} entries={entries.length} target={targets.energy} exerciseKcal={body && settings ? targetInput(settings, body).exerciseKcal : 0} />
         )}
         {entries &&
-          MEALS.map((meal) => (
+          SLOTS.map((meal) => (
             <MealSection
               key={meal}
               date={date}

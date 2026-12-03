@@ -5,6 +5,7 @@ import type { Food } from './nutrients'
 import { db } from './db'
 import { loadFoods, searchFoods } from './foods'
 import { recipeToFood } from './custom'
+import { isSupplement } from './supplements'
 
 type FoodDb = Awaited<ReturnType<typeof loadFoods>>
 
@@ -33,17 +34,18 @@ export function useFoods() {
     const mine = new MiniSearch<Food>({ fields: ['name'], idField: 'id', searchOptions: { prefix: true, combineWith: 'AND', fuzzy: 0.2 } })
     mine.addAll([...(custom ?? []), ...recipes])
 
-    /** Custom foods and recipes first, then bundled foods. */
-    const search = (query: string, { recipes: withRecipes = true } = {}) => {
+    /** Custom foods and recipes first, then bundled foods. Supplements only when asked for (M15). */
+    const search = (query: string, { recipes: withRecipes = true, supplements = false } = {}) => {
       if (!query.trim()) return []
       const own = mine
         .search(query)
         .map((h) => lookup(h.id as string)!)
-        .filter((f) => withRecipes || f.source !== 'recipe')
-      return [...own, ...(state.bundled ? searchFoods(state.bundled, query) : [])]
+        .filter((f) => (withRecipes || f.source !== 'recipe') && isSupplement(f) === supplements)
+      return [...own, ...(state.bundled && !supplements ? searchFoods(state.bundled, query) : [])]
     }
 
-    return { ready: Boolean(state.bundled && custom && recipeRows), count: (state.bundled?.byId.size ?? 0) + customMap.size, custom: custom ?? [], recipes, recipeRows: recipeRows ?? [], lookup, search }
+    const all = custom ?? []
+    return { ready: Boolean(state.bundled && custom && recipeRows), count: (state.bundled?.byId.size ?? 0) + customMap.size, custom: all.filter((f) => !isSupplement(f)), supplements: all.filter((f) => isSupplement(f)), recipes, recipeRows: recipeRows ?? [], lookup, search }
   }, [state.bundled, custom, recipeRows])
 
   return { ...value, error: state.error, retry: load }

@@ -6,6 +6,7 @@ import { labNumber, printedStamp } from '../date'
 import { ageFor, type DayTargets, type Range } from '../targets'
 import type { Total } from '../nutrition'
 import { analyte, ndText, percentText, refRange } from '../labReport'
+import { supplementShares, type SupplementShare } from '../supplements'
 
 // A printed pathology-style report of the day's intake (DESIGN.md: Lab report).
 // Out of range is typographic, as on a printout: an asterisk in the margin and the
@@ -49,7 +50,52 @@ function AnimatedNumber({ value, decimals }: { value: number; decimals: number }
   return <>{text}</>
 }
 
-export function AnalyteRow({ id, total, range, parent, child, refOverride }: { id: number; total: Total; range?: Range; parent?: boolean; child?: boolean; refOverride?: string }) {
+/** "†" after an analyte whose total includes supplements (M15). */
+export function SupplementMark() {
+  return (
+    <>
+      <span className="num" aria-hidden>
+        {' †'}
+      </span>
+      <span className="sr-only"> (includes supplements)</span>
+    </>
+  )
+}
+
+/** Footer lines splitting each supplemented nutrient into food and supplements (M15). */
+export function SupplementNote({ shares, perDay }: { shares: SupplementShare[]; perDay?: boolean }) {
+  if (!shares.length) return null
+  return (
+    <div className="mt-1">
+      <p>† Includes supplements{perDay ? ' (daily averages)' : ''}:</p>
+      <ul>
+        {shares.map((s) => {
+          const n = byId.get(s.id)!
+          return (
+            <li key={s.id} className={`pl-2 ${s.overLimit !== null ? 'text-ink' : ''}`}>
+              {n.name}{' '}
+              <span className="num">
+                {fmt(s.food, n.decimals)} {n.unit}
+              </span>{' '}
+              from food +{' '}
+              <span className="num">
+                {fmt(s.supplements, n.decimals)} {n.unit}
+              </span>{' '}
+              from supplements
+              {s.overLimit !== null && (
+                <>
+                  , <span className="font-bold">above the <span className="num">{fmt(s.overLimit, 0)} {n.unit}</span> upper limit for supplements</span>
+                </>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+export function AnalyteRow({ id, total, range, parent, child, refOverride, supplemented }: { id: number; total: Total; range?: Range; parent?: boolean; child?: boolean; refOverride?: string; supplemented?: boolean }) {
   const n = byId.get(id)!
   const r = analyte(total, range, n.decimals)
   const flagged = r.kind === 'value' && r.flag !== null
@@ -61,6 +107,7 @@ export function AnalyteRow({ id, total, range, parent, child, refOverride }: { i
       </span>
       <span className={`text-footnote hyphens-auto [overflow-wrap:anywhere] ${parent ? 'font-semibold' : ''} ${child ? 'pl-3' : ''}`}>
         {displayName(n.name)}
+        {supplemented && <SupplementMark />}
         {flagged && <span className="sr-only"> ({r.kind === 'value' && r.flag === 'H' ? 'above' : 'below'} reference range)</span>}
       </span>
       {r.kind === 'nd' ? (
@@ -124,6 +171,8 @@ export function LabReport({
   }, [])
   const last = entries.reduce<number | null>((m, e) => (m === null || e.loggedAt > m ? e.loggedAt : m), null)
   const energyRange = targets.energy === null ? undefined : { max: targets.energy }
+  const shares = supplementShares(entries)
+  const supplemented = new Set(shares.map((s) => s.id))
 
   return (
     <section aria-labelledby="lab-title" className="mt-6 border-t border-ink">
@@ -193,8 +242,9 @@ export function LabReport({
                 range={line.id === 1008 ? energyRange : targets.ranges[line.id]}
                 refOverride={line.id === 1008 && targets.energy !== null ? `(≈ ${fmt(targets.energy, 0)})` : undefined}
                 parent={Boolean(line.children)}
+                supplemented={supplemented.has(line.id)}
               />
-              {line.children?.map((c) => <AnalyteRow key={c} id={c} total={totals[c]} range={targets.ranges[c]} child />)}
+              {line.children?.map((c) => <AnalyteRow key={c} id={c} total={totals[c]} range={targets.ranges[c]} child supplemented={supplemented.has(c)} />)}
             </Fragment>
           ))}
         </div>
@@ -206,6 +256,7 @@ export function LabReport({
           <>
             <p>* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.</p>
             <p>~ includes values estimated from similar foods.</p>
+            <SupplementNote shares={shares} />
           </>
         )}
         <p className="mt-1">Reference ranges: US Dietary Reference Intakes; limits for sodium, saturated fat, sugars and cholesterol: HPB Singapore.</p>
