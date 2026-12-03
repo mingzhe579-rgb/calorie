@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import type { DiaryEntry } from '../db'
+import { useBlobUrl } from '../photos'
 import { fmt, fmtGrams } from './AmountForm'
 
 const DELETE_W = 88
@@ -13,8 +14,21 @@ export function amountLabel(e: DiaryEntry) {
   return `${q}${e.serving.label} · ${g}`
 }
 
-/** A diary row: tap to edit, swipe left to reveal Delete, swipe further to delete. */
-export function DiaryRow({ entry, onEdit, onDelete }: { entry: DiaryEntry; onEdit: () => void; onDelete: () => void }) {
+/** A diary row: tap to edit, swipe left to reveal Delete, swipe further to delete. A photo's thumbnail opens it full screen. */
+export function DiaryRow({
+  entry,
+  thumb,
+  onEdit,
+  onDelete,
+  onPhoto,
+}: {
+  entry: DiaryEntry
+  thumb?: Blob
+  onEdit: () => void
+  onDelete: () => void
+  onPhoto?: () => void
+}) {
+  const thumbUrl = useBlobUrl(thumb)
   const x = useMotionValue(0)
   const dragged = useRef(false)
   const startX = useRef(0)
@@ -57,8 +71,22 @@ export function DiaryRow({ entry, onEdit, onDelete }: { entry: DiaryEntry; onEdi
           if (travel < -200 || info.velocity.x < -900) onDelete()
           else settle(travel < -DELETE_W / 2 ? -DELETE_W : 0)
         }}
-        className="relative bg-paper"
+        className="relative flex items-center gap-3 bg-paper"
       >
+        {thumbUrl && (
+          <button
+            type="button"
+            onClick={() => {
+              if (dragged.current) return void (dragged.current = false)
+              if (x.get() < 0) return settle(0)
+              onPhoto?.()
+            }}
+            aria-label={`Photo of ${entry.name}`}
+            className="pressable size-tap shrink-0 overflow-hidden rounded-sm bg-paper-2"
+          >
+            <img src={thumbUrl} alt="" className="size-full object-cover" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -66,7 +94,7 @@ export function DiaryRow({ entry, onEdit, onDelete }: { entry: DiaryEntry; onEdi
             if (x.get() < 0) return settle(0) // close an open row instead of editing
             onEdit()
           }}
-          className="pressable flex min-h-tap w-full items-center gap-3 py-2 text-left"
+          className="pressable flex min-h-tap min-w-0 flex-1 items-center gap-3 py-2 text-left"
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body">{entry.name}</span>

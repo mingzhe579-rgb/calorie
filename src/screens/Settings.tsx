@@ -5,6 +5,7 @@ import { db, saveSettings, type Settings as SettingsRow } from '../db'
 import { Screen, Section } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { DataSection } from '../components/DataSection'
+import { PhotoStorage } from '../components/PhotoStorage'
 import { FieldRow, NumberField } from '../components/Field'
 import { fmt } from '../components/AmountForm'
 import { getTheme, setTheme, type Theme } from '../theme'
@@ -160,6 +161,7 @@ export function Settings() {
       </Section>
 
       <DataSection />
+      <PhotoStorage />
 
       <Section label="Appearance">
         <div className="mt-3">
