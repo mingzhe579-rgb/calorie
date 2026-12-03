@@ -22,6 +22,7 @@ export type Profile = {
   activityLevel?: number // multiplier on BMR
   goal?: { kind: 'maintain' | 'lose' | 'gain'; kcalPerDay: number }
   targetOverrides?: Record<NutrientId, Range>
+  useMeasuredMaintenance?: boolean // M11: energy from measured maintenance when there's enough data
 }
 
 export const ACTIVITY_LEVELS = [
@@ -43,8 +44,13 @@ export function bmr(p: Profile, now = new Date()): number | null {
 export const goalAdjustment = (p: Profile) =>
   !p.goal || p.goal.kind === 'maintain' ? 0 : p.goal.kind === 'lose' ? -p.goal.kcalPerDay : p.goal.kcalPerDay
 
-/** Energy target = BMR × activity factor + the day's logged exercise, adjusted by goal. */
-export function energyTarget(p: Profile, now = new Date(), exerciseKcal = 0): number | null {
+/**
+ * Energy target = BMR × activity factor + the day's logged exercise, adjusted by goal.
+ * Given a measured maintenance instead, it's that ± goal: measured maintenance already
+ * includes usual exercise, so callers pass exerciseKcal 0 with it.
+ */
+export function energyTarget(p: Profile, now = new Date(), exerciseKcal = 0, maintenanceKcal?: number): number | null {
+  if (maintenanceKcal !== undefined) return Math.round(maintenanceKcal + exerciseKcal + goalAdjustment(p))
   const b = bmr(p, now)
   if (b === null || !p.activityLevel) return null
   return Math.round(b * p.activityLevel + exerciseKcal + goalAdjustment(p))
@@ -116,11 +122,11 @@ export type DayTargets = { energy: number | null; ranges: Targets; complete: boo
 
 /**
  * Targets for this profile on a day: DRI by sex/age, energy-based fat ranges, then
- * overrides. `day` brings that day's weight (from the body log) and logged exercise.
+ * overrides. `day` brings that day's trend weight, logged exercise and, when in use, measured maintenance.
  */
-export function targetsFor(p: Profile, now = new Date(), day: { weightKg?: number; exerciseKcal?: number } = {}): DayTargets {
+export function targetsFor(p: Profile, now = new Date(), day: { weightKg?: number; exerciseKcal?: number; maintenanceKcal?: number } = {}): DayTargets {
   p = { ...p, weightKg: day.weightKg ?? p.weightKg }
-  const energy = energyTarget(p, now, day.exerciseKcal ?? 0)
+  const energy = energyTarget(p, now, day.exerciseKcal ?? 0, day.maintenanceKcal)
   let ranges: Targets = {}
   const complete = Boolean(p.sex && p.birthYear)
   if (p.sex && p.birthYear) {

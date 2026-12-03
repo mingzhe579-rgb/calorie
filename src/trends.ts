@@ -4,9 +4,10 @@ import { NUTRIENTS } from './nutrients'
 import { dayTotals, type Nutrients } from './nutrition'
 import { addDays, parseISODate } from './date'
 import { ACTIVITY_LEVELS, bmr, targetsFor, type Profile, type Range } from './targets'
+import { massSeries, measuredMaintenance, trendOn, type Point } from './weight'
 
 export type DayInput = { date: string; nutrients: Nutrients; estimated?: Nutrients }
-export type BodyInput = { date: string; weightKg?: number; exercise: { kcal: number }[] }
+export type BodyInput = { date: string; weightKg?: number; bodyFatPct?: number; exercise: { kcal: number }[] }
 
 export type DayPoint = {
   date: string
@@ -16,49 +17,58 @@ export type DayPoint = {
   energyIn: number | null
   energyOut: number | null // estimated burn: BMR × activity + exercise (no goal adjustment)
   weight: number | null // weigh-in that day
-  weightAvg: number | null // 7-day moving average of weigh-ins
+  weightTrend: number | null // 7-day exponentially weighted average of weigh-ins
+  fat: number | null // fat mass that day (weight × body fat %), when both were logged
+  fatTrend: number | null
+  lean: number | null
+  leanTrend: number | null
 }
 
 export function dateRange(end: string, days: number): string[] {
   return Array.from({ length: days }, (_, i) => addDays(end, i - days + 1))
 }
 
-/** Mean of the weigh-ins in the 7 days ending on each date (null when none). */
-export function movingAverage(dates: string[], weights: Map<string, number>, window = 7): (number | null)[] {
-  return dates.map((d) => {
-    const inWindow = dateRange(d, window).map((x) => weights.get(x)).filter((w): w is number => w !== undefined)
-    return inWindow.length ? Math.round((inWindow.reduce((a, b) => a + b, 0) / inWindow.length) * 10) / 10 : null
-  })
-}
-
 export function buildDays(dates: string[], entries: DayInput[], body: BodyInput[], profile: Profile): DayPoint[] {
   const byDate = new Map<string, DayInput[]>()
   for (const e of entries) byDate.set(e.date, [...(byDate.get(e.date) ?? []), e])
   const bodyByDate = new Map(body.map((b) => [b.date, b]))
-  const weighIns = body.filter((b) => b.weightKg !== undefined).sort((a, b) => a.date.localeCompare(b.date))
-  const weights = new Map(weighIns.map((b) => [b.date, b.weightKg!]))
-  // The weight in force on a day: latest on or before it, else the earliest, else the profile's.
-  const weightOn = (d: string) => [...weighIns].reverse().find((b) => b.date <= d)?.weightKg ?? weighIns[0]?.weightKg ?? profile.weightKg
-  const avg = movingAverage(dates, weights)
+  const weighIns: Point[] = body.filter((b) => b.weightKg !== undefined).map((b) => ({ date: b.date, value: b.weightKg! })).sort((a, b) => a.date.localeCompare(b.date))
+  const weights = new Map(weighIns.map((p) => [p.date, p.value]))
+  // The weight used for energy on a day: its trend weight, else the first weigh-in, else the profile's.
+  const weightOn = (d: string) => trendOn(weighIns, d) ?? weighIns[0]?.value ?? profile.weightKg
+  const mass = massSeries(body)
+  const fats = new Map(mass.fat.map((p) => [p.date, p.value]))
+  const leans = new Map(mass.lean.map((p) => [p.date, p.value]))
   const level = ACTIVITY_LEVELS.find((a) => a.value === profile.activityLevel)?.value
+  // Energy eaten per logged day, over every entry given (callers pass 29 days before the range too).
+  const intake = new Map<string, number>()
+  for (const [d, list] of byDate) intake.set(d, dayTotals(list, [1008])[1008].value ?? 0)
+  const round1 = (n: number | null) => (n === null ? null : Math.round(n * 10) / 10)
 
-  return dates.map((date, i) => {
+  return dates.map((date) => {
     const day = byDate.get(date) ?? []
     const totals = dayTotals(day, NUTRIENTS.map((n) => n.id))
     const exercise = (bodyByDate.get(date)?.exercise ?? []).reduce((s, e) => s + e.kcal, 0)
     const p = { ...profile, weightKg: weightOn(date) }
     const base = bmr(p, parseISODate(date))
+    const m = profile.useMeasuredMaintenance ? measuredMaintenance(date, intake, weighIns) : null
+    // Measured maintenance already includes usual exercise.
+    const energyInput = m?.ok ? { exerciseKcal: 0, maintenanceKcal: m.kcal } : { exerciseKcal: exercise }
     const values: Record<number, number | null> = {}
     for (const n of NUTRIENTS) values[n.id] = day.length ? totals[n.id].value : null
     return {
       date,
       logged: day.length > 0,
       values,
-      ranges: targetsFor(p, parseISODate(date), { exerciseKcal: exercise }).ranges,
+      ranges: targetsFor(p, parseISODate(date), energyInput).ranges,
       energyIn: day.length ? (totals[1008].value ?? 0) : null,
       energyOut: base === null || !level ? null : Math.round(base * level + exercise),
       weight: weights.get(date) ?? null,
-      weightAvg: avg[i],
+      weightTrend: round1(trendOn(weighIns, date)),
+      fat: round1(fats.get(date) ?? null),
+      fatTrend: round1(trendOn(mass.fat, date)),
+      lean: round1(leans.get(date) ?? null),
+      leanTrend: round1(trendOn(mass.lean, date)),
     }
   })
 }

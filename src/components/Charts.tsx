@@ -185,41 +185,77 @@ export function NutrientTrend({ days, id, unit, decimals }: { days: DayPoint[]; 
   )
 }
 
+/** Readings as ink-2 dots under their trend as an ink line, on one kg axis. */
+function ReadingChart({ data, summary, height, name }: { data: { date: string; raw: number | null; trend: number | null }[]; summary: string; height?: number; name: string }) {
+  const all = data.flatMap((d) => [d.raw, d.trend]).filter((v): v is number => v !== null)
+  const lo = Math.floor(Math.min(...all) - 0.5)
+  const hi = Math.ceil(Math.max(...all) + 0.5)
+  return (
+    <Frame summary={summary} height={height}>
+      <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <CartesianGrid vertical={false} stroke="var(--hairline)" />
+        <XAxis dataKey="date" {...axis} tickFormatter={dayLabel} interval="preserveStartEnd" minTickGap={28} />
+        <YAxis {...axis} width={44} domain={[lo, hi]} allowDecimals={false} />
+        <Tooltip
+          cursor={{ stroke: 'var(--ink-2)', strokeWidth: 1 }}
+          content={({ active, payload }) => {
+            const p = active && payload?.[0]?.payload
+            if (!p) return null
+            return <TipBox label={dayLabel(p.date)} lines={[p.raw === null ? `no ${name} reading` : `${fmtValue(p.raw, 1)} kg`, p.trend === null ? '' : `trend ${fmtValue(p.trend, 1)} kg`].filter(Boolean)} />
+          }}
+        />
+        <Scatter dataKey="raw" fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} isAnimationActive={false} shape={(s: { cx?: number; cy?: number }) => (s.cx == null || s.cy == null ? <g /> : <circle cx={s.cx} cy={s.cy} r={4} fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} />)} />
+        <Line dataKey="trend" stroke="var(--ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" connectNulls dot={false} isAnimationActive={false} />
+      </ComposedChart>
+    </Frame>
+  )
+}
+
+const lastOf = (xs: (number | null)[]) => [...xs].reverse().find((v) => v !== null) ?? null
+
 export function WeightTrend({ days }: { days: DayPoint[] }) {
-  const data = days.map((d) => ({ date: d.date, weight: d.weight, avg: d.weightAvg }))
-  const all = data.flatMap((d) => [d.weight, d.avg]).filter((v): v is number => v !== null)
-  if (!all.length) return <p className="py-3 text-subhead text-ink-2">Log your weight on the Body tab to see it here.</p>
-  const lo = Math.floor(Math.min(...all) - 1)
-  const hi = Math.ceil(Math.max(...all) + 1)
-  const weighIns = data.filter((d) => d.weight !== null)
-  const lastAvg = [...data].reverse().find((d) => d.avg !== null)?.avg
-  const summary = `Weight over ${data.length} days: ${weighIns.length} weigh-ins${lastAvg != null ? `, latest 7-day average ${fmtValue(lastAvg, 1)} kg` : ''}. Exact values are in the table below.`
+  const data = days.map((d) => ({ date: d.date, raw: d.weight, trend: d.weightTrend }))
+  if (!data.some((d) => d.raw !== null || d.trend !== null)) return <p className="py-3 text-subhead text-ink-2">Log your weight on the Body tab to see it here.</p>
+  const weighIns = data.filter((d) => d.raw !== null)
+  const last = lastOf(data.map((d) => d.trend))
+  const summary = `Weight over ${data.length} days: ${weighIns.length} weigh-ins${last !== null ? `, trend weight now ${fmtValue(last, 1)} kg` : ''}. Exact values are in the table below.`
   return (
     <>
-      <Frame summary={summary}>
-        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="var(--hairline)" />
-          <XAxis dataKey="date" {...axis} tickFormatter={dayLabel} interval="preserveStartEnd" minTickGap={28} />
-          <YAxis {...axis} width={44} domain={[lo, hi]} allowDecimals={false} />
-          <Tooltip
-            cursor={{ stroke: 'var(--ink-2)', strokeWidth: 1 }}
-            content={({ active, payload }) => {
-              const p = active && payload?.[0]?.payload
-              if (!p) return null
-              return <TipBox label={dayLabel(p.date)} lines={[p.weight === null ? 'no weigh-in' : `${fmtValue(p.weight, 1)} kg`, p.avg === null ? '' : `7-day average ${fmtValue(p.avg, 1)} kg`].filter(Boolean)} />
-            }}
-          />
-          <Scatter dataKey="weight" fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} isAnimationActive={false} shape={(s: { cx?: number; cy?: number }) => (s.cx == null || s.cy == null ? <g /> : <circle cx={s.cx} cy={s.cy} r={4} fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} />)} />
-          <Line dataKey="avg" stroke="var(--ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" connectNulls dot={false} isAnimationActive={false} />
-        </ComposedChart>
-      </Frame>
+      <ReadingChart data={data} summary={summary} name="weight" />
       <Legend
         items={[
           { key: <ShapeKey shape="weigh" />, label: 'Weigh-in' },
-          { key: <LineKey />, label: '7-day average' },
+          { key: <LineKey />, label: 'Trend weight' },
         ]}
       />
-      <ValuesTable head={['Day', 'Weight (kg)', '7-day avg']} rows={data.filter((d) => d.weight !== null || d.avg !== null).map((d) => [dayLabel(d.date), d.weight === null ? null : fmtValue(d.weight, 1), d.avg === null ? null : fmtValue(d.avg, 1)])} />
+      <ValuesTable head={['Day', 'Weight (kg)', 'Trend']} rows={data.filter((d) => d.raw !== null || d.trend !== null).map((d) => [dayLabel(d.date), d.raw === null ? null : fmtValue(d.raw, 1), d.trend === null ? null : fmtValue(d.trend, 1)])} />
+    </>
+  )
+}
+
+/** Fat and lean mass as two small multiples (each its own kg axis: lean is ~4× fat, and one axis would flatten both). */
+export function CompositionTrend({ days }: { days: DayPoint[] }) {
+  if (!days.some((d) => d.fatTrend !== null)) return null
+  const fat = days.map((d) => ({ date: d.date, raw: d.fat, trend: d.fatTrend }))
+  const lean = days.map((d) => ({ date: d.date, raw: d.lean, trend: d.leanTrend }))
+  const lf = lastOf(fat.map((d) => d.trend))
+  const ll = lastOf(lean.map((d) => d.trend))
+  return (
+    <>
+      <p className="pt-3 text-footnote font-semibold">Fat mass (kg)</p>
+      <ReadingChart data={fat} height={130} name="body fat" summary={`Fat mass over ${days.length} days${lf !== null ? `, trend now ${fmtValue(lf, 1)} kg` : ''}. Exact values are in the table below.`} />
+      <p className="pt-3 text-footnote font-semibold">Lean mass (kg)</p>
+      <ReadingChart data={lean} height={130} name="body fat" summary={`Lean mass over ${days.length} days${ll !== null ? `, trend now ${fmtValue(ll, 1)} kg` : ''}. Exact values are in the table below.`} />
+      <Legend
+        items={[
+          { key: <ShapeKey shape="weigh" />, label: 'Reading (weight × body fat %)' },
+          { key: <LineKey />, label: 'Trend' },
+        ]}
+      />
+      <ValuesTable
+        head={['Day', 'Fat (kg)', 'Fat trend', 'Lean (kg)', 'Lean trend']}
+        rows={days.filter((d) => d.fat !== null || d.fatTrend !== null).map((d) => [dayLabel(d.date), d.fat === null ? null : fmtValue(d.fat, 1), d.fatTrend === null ? null : fmtValue(d.fatTrend, 1), d.lean === null ? null : fmtValue(d.lean, 1), d.leanTrend === null ? null : fmtValue(d.leanTrend, 1)])}
+      />
     </>
   )
 }

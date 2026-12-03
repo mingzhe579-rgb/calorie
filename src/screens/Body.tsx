@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, X } from 'lucide-react'
-import { db, type BodyLog } from '../db'
+import { db } from '../db'
 import { formatDay, parseISODate, today } from '../date'
 import { sgtTime } from '../scale'
-import { addExercise, removeExercise, saveBodyFat, saveWeight, useDayBody } from '../body'
+import { addExercise, removeExercise, saveBodyFat, saveWeight, targetInput, useDayBody, usesMeasured, type DayBody } from '../body'
+import { change4Weeks, massSeries, trendOn, weeklyRate } from '../weight'
+import { MaintenanceCompare } from '../components/Maintenance'
 import { ACTIVITIES, ACTIVITY_LEVELS, bmr, energyTarget, exerciseKcal, goalAdjustment } from '../targets'
 import { Screen, Section } from '../components/Screen'
 import { DateBar } from '../components/DateBar'
@@ -76,24 +78,39 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   )
 }
 
-const COMP_GRID = 'grid grid-cols-[minmax(0,1fr)_4.5rem_2.375rem] gap-x-1'
+const COMP_GRID = 'grid grid-cols-[minmax(0,1fr)_4.5rem_3rem] gap-x-2'
 
-function CompRow({ label, value, decimals, unit }: { label: string; value: number | null; decimals: number; unit: string }) {
+function CompRow({ label, value, decimals, unit, signed, parent, child }: { label: string; value?: number | null; decimals?: number; unit?: string; signed?: boolean; parent?: boolean; child?: boolean }) {
+  const text = value == null ? (value === null ? 'ND' : '') : `${signed && value > 0 ? '+' : ''}${fmt(value, decimals ?? 1).replace('-', '−')}`
   return (
     <div className={`${COMP_GRID} items-baseline py-1`}>
-      <span className="text-footnote">{label}</span>
-      <span className="num text-right text-footnote">{value === null ? 'ND' : fmt(value, decimals)}</span>
-      <span className="num text-caption text-ink-2">{unit}</span>
+      <span className={`text-footnote ${parent ? 'font-semibold' : ''} ${child ? 'pl-3' : ''}`}>{label}</span>
+      <span className="num text-right text-footnote">{text}</span>
+      <span className="num text-caption text-ink-2">{value === undefined ? '' : unit}</span>
     </div>
   )
 }
 
-/** Latest weight, body fat, fat mass and lean mass, in the lab report's row style. */
-function Composition({ weightKg, weightDate, paired }: { weightKg?: number; weightDate?: string; paired?: BodyLog }) {
-  if (weightKg === undefined) return null
+/**
+ * Trend weight, weekly rate, latest body fat with fat and lean mass, and the change over
+ * 4 weeks split into fat and lean, in the lab report's row style.
+ */
+function Composition({ date, day }: { date: string; day: DayBody }) {
+  if (!day.weighIns.length) return null
+  const trend = trendOn(day.weighIns, date)
+  const { paired } = day
   const fatKg = paired ? (paired.weightKg! * paired.bodyFatPct!) / 100 : null
-  const sameDay = paired?.date === weightDate
-  const when = (d?: string) => (d === undefined || d === 'profile' ? 'your profile' : formatDay(d))
+  const mass = massSeries(day.logs)
+  const dWeight = change4Weeks(day.weighIns, date)
+  const dFat = change4Weeks(mass.fat, date)
+  const dLean = change4Weeks(mass.lean, date)
+  const notes: string[] = []
+  if (trend === null) notes.push('No weigh-in on or before this day yet.')
+  else notes.push('Trend weight: a 7-day exponentially weighted average of weigh-ins; it drives BMR and exercise energy. Weekly rate: a line fitted to the last 28 days.')
+  if (paired) notes.push(`Body fat from ${formatDay(paired.date)}, with that day’s ${fmt(paired.weightKg!, 1)} kg.`)
+  else notes.push('No body fat reading yet: enter it above or import scale data in Settings.')
+  if (dWeight === null) notes.push('4-week change needs a weigh-in from 4 weeks before.')
+  else if (paired && dFat === null) notes.push('The fat and lean split needs a body fat reading from 4 weeks before.')
   return (
     <Section label="Body composition">
       <div className={`${COMP_GRID} border-b border-hairline py-1.5 text-caption font-semibold tracking-[0.04em] text-ink-2 uppercase`}>
@@ -102,19 +119,18 @@ function Composition({ weightKg, weightDate, paired }: { weightKg?: number; weig
         <span>Units</span>
       </div>
       <div className="py-1">
-        <CompRow label="Weight" value={weightKg} decimals={1} unit="kg" />
-        <CompRow label="Body fat" value={paired?.bodyFatPct ?? null} decimals={1} unit="%" />
-        <CompRow label="Fat mass" value={fatKg} decimals={1} unit="kg" />
-        <CompRow label="Lean mass" value={fatKg === null ? null : paired!.weightKg! - fatKg} decimals={1} unit="kg" />
+        <CompRow label="Trend weight" value={trend} unit="kg" />
+        <CompRow label="Weekly rate" value={weeklyRate(day.weighIns, date)} decimals={2} unit="kg/wk" signed />
+        <CompRow label="Body fat" value={paired?.bodyFatPct ?? null} unit="%" />
+        <CompRow label="Fat mass" value={fatKg} unit="kg" />
+        <CompRow label="Lean mass" value={fatKg === null ? null : paired!.weightKg! - fatKg} unit="kg" />
+        <CompRow label="Change over 4 weeks" parent />
+        <CompRow label="Weight" value={dWeight === null ? null : dWeight} unit="kg" signed child />
+        <CompRow label="Fat mass" value={dFat} unit="kg" signed child />
+        <CompRow label="Lean mass" value={dLean} unit="kg" signed child />
       </div>
       <p className="border-t border-hairline py-2 text-footnote text-ink-2">
-        {!paired ? (
-          'ND = no body fat reading yet. Enter it above, or import scale data in Settings.'
-        ) : sameDay ? (
-          <Num>{`Collected ${when(weightDate)}. Fat mass = weight × body fat %; lean mass is the rest.`}</Num>
-        ) : (
-          <Num>{`Weight from ${when(weightDate)}. Body fat, fat and lean mass from ${formatDay(paired.date)}, with that day’s ${fmt(paired.weightKg!, 1)} kg.`}</Num>
-        )}
+        <Num>{notes.join(' ')}</Num>
       </p>
     </Section>
   )
@@ -130,7 +146,9 @@ export function Body() {
   const when = parseISODate(date)
   const profile = { ...settings, weightKg: day.weightKg }
   const base = bmr(profile, when)
-  const target = energyTarget(profile, when, day.exerciseKcal)
+  const input = targetInput(settings, day)
+  const target = energyTarget(profile, when, input.exerciseKcal, input.maintenanceKcal)
+  const measured = usesMeasured(settings, day.maintenance) ? day.maintenance : null
   const level = ACTIVITY_LEVELS.find((a) => a.value === settings.activityLevel)
   const goal = goalAdjustment(settings)
   const k = (n: number) => `${fmt(n, 0)} kcal`
@@ -143,19 +161,27 @@ export function Body() {
         <NumberField key={date} label="Weight" unit="kg" value={day.entry?.weightKg} onSave={(kg) => saveWeight(date, kg)} />
         <NumberField key={`${date}-fat`} label="Body fat" unit="%" value={day.entry?.bodyFatPct} onSave={(pct) => saveBodyFat(date, pct)} />
         <p className="py-2 text-footnote text-ink-2">
-          {day.entry?.weightAt !== undefined ? (
-            <Num>{`From the scale at ${sgtTime(day.entry.weightAt)}.`}</Num>
-          ) : day.entry?.weightKg !== undefined ? (
-            'Logged for this day.'
-          ) : day.weightKg !== undefined ? (
-            <Num>{`Using ${fmt(day.weightKg, 1)} kg from ${day.weightDate === 'profile' ? 'your profile' : formatDay(day.weightDate!)} until you log one for this day.`}</Num>
-          ) : (
-            'Log your weight to get an energy target.'
-          )}
+          <Num>
+            {day.weightKg === undefined
+              ? 'Log your weight to get an energy target.'
+              : `${
+                  day.entry?.weightAt !== undefined
+                    ? `From the scale at ${sgtTime(day.entry.weightAt)}. `
+                    : day.entry?.weightKg !== undefined
+                      ? 'Logged for this day. '
+                      : 'No weigh-in this day. '
+                }${
+                  day.weightSource === 'trend'
+                    ? `Energy uses the trend weight, ${fmt(day.weightKg, 1)} kg.`
+                    : day.weightSource === 'first'
+                      ? `Energy uses your first weigh-in, ${fmt(day.weightKg, 1)} kg.`
+                      : `Energy uses ${fmt(day.weightKg, 1)} kg from your profile.`
+                }`}
+          </Num>
         </p>
       </Section>
 
-      <Composition weightKg={day.weightKg} weightDate={day.weightDate} paired={day.paired} />
+      <Composition date={date} day={day} />
 
       <Section label="Exercise" trailing={day.exercise.length > 0 && <span className="num text-subhead">{k(day.exerciseKcal)}</span>}>
         <ul>
@@ -180,7 +206,7 @@ export function Body() {
       </Section>
 
       <Section label="Energy target">
-        {base === null || !level ? (
+        {(base === null || !level) && !measured ? (
           <p className="py-3 text-subhead text-ink-2">
             {day.weightKg === undefined ? 'Log your weight above, and ' : ''}
             <a href="#/settings" className="text-accent">
@@ -190,14 +216,28 @@ export function Body() {
           </p>
         ) : (
           <>
-            <Line label="BMR (Mifflin–St Jeor)" value={k(base)} />
-            <Line label={`× ${level.label} (${level.value})`} value={k(base * level.value)} />
-            <Line label="+ Exercise" value={k(day.exerciseKcal)} />
-            {goal !== 0 && <Line label={goal < 0 ? '− Goal: lose' : '+ Goal: gain'} value={k(Math.abs(goal))} />}
-            <Line label="Target" value={k(target!)} strong />
-            <p className="py-2 text-footnote text-ink-2">
-              <Num>{`BMR = 10 × ${fmt(day.weightKg!, 1)} kg + 6.25 × ${fmt(settings.heightCm!, 0)} cm − 5 × age + ${settings.sex === 'male' ? '5' : '(−161)'}. Activity covers everyday movement; logged exercise adds on top.`}</Num>
-            </p>
+            <MaintenanceCompare formula={base !== null && level ? Math.round(base * level.value) : null} maintenance={day.maintenance} measuredInUse={measured !== null} />
+            {measured ? (
+              <>
+                <Line label="Measured maintenance" value={k(measured.kcal)} />
+                {goal !== 0 && <Line label={goal < 0 ? '− Goal: lose' : '+ Goal: gain'} value={k(Math.abs(goal))} />}
+                <Line label="Target" value={k(target!)} strong />
+                <p className="py-2 text-footnote text-ink-2">
+                  <Num>{`Measured maintenance = average intake ${fmt(measured.intake, 0)} kcal on ${measured.logged} logged days − trend change ${measured.trendChange > 0 ? '+' : '−'}${fmt(Math.abs(measured.trendChange), 2)} kg × 7,700 kcal ÷ ${measured.days} days. It already includes your usual exercise, so logged exercise isn’t added.`}</Num>
+                </p>
+              </>
+            ) : (
+              <>
+                <Line label="BMR (Mifflin–St Jeor)" value={k(base!)} />
+                <Line label={`× ${level!.label} (${level!.value})`} value={k(base! * level!.value)} />
+                <Line label="+ Exercise" value={k(day.exerciseKcal)} />
+                {goal !== 0 && <Line label={goal < 0 ? '− Goal: lose' : '+ Goal: gain'} value={k(Math.abs(goal))} />}
+                <Line label="Target" value={k(target!)} strong />
+                <p className="py-2 text-footnote text-ink-2">
+                  <Num>{`BMR = 10 × ${fmt(day.weightKg!, 1)} kg (trend weight) + 6.25 × ${fmt(settings.heightCm!, 0)} cm − 5 × age + ${settings.sex === 'male' ? '5' : '(−161)'}. Activity covers everyday movement; logged exercise adds on top.${settings.useMeasuredMaintenance ? ' Measured maintenance takes over once there’s enough data.' : ''}`}</Num>
+                </p>
+              </>
+            )}
           </>
         )}
       </Section>

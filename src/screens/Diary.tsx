@@ -7,7 +7,7 @@ import { parseISODate, today } from '../date'
 import { dayTotals, sumNutrient } from '../nutrition'
 import { NUTRIENTS } from '../nutrients'
 import { targetsFor } from '../targets'
-import { useDayBody } from '../body'
+import { targetInput, useDayBody } from '../body'
 import { Summary } from '../components/Summary'
 import { LabReport } from '../components/LabReport'
 import { Screen, Section } from '../components/Screen'
@@ -113,7 +113,7 @@ export function Diary() {
   const settings = useLiveQuery(async () => (await db.settings.get('me')) ?? { id: 'me' as const })
   const body = useDayBody(date)
   const targets = useMemo(
-    () => (settings && body ? targetsFor(settings, parseISODate(date), { weightKg: body.weightKg, exerciseKcal: body.exerciseKcal }) : undefined),
+    () => (settings && body ? targetsFor(settings, parseISODate(date), targetInput(settings, body)) : undefined),
     [settings, body, date],
   )
   const totals = useMemo(() => (entries ? dayTotals(entries, NUTRIENTS.map((n) => n.id)) : undefined), [entries])
@@ -173,7 +173,7 @@ export function Diary() {
       >
         <BackupReminder lastBackupAt={settings?.lastBackupAt} />
         {entries && totals && targets && (
-          <Summary kcal={totals[1008].value} entries={entries.length} target={targets.energy} exerciseKcal={body?.exerciseKcal ?? 0} />
+          <Summary kcal={totals[1008].value} entries={entries.length} target={targets.energy} exerciseKcal={body && settings ? targetInput(settings, body).exerciseKcal : 0} />
         )}
         {entries &&
           MEALS.map((meal) => (
