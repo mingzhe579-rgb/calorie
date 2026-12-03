@@ -7,9 +7,10 @@ import { buildDays, type BodyInput, type DayInput, type DayPoint } from './trend
 import type { Profile, Range } from './targets'
 import { massSeries, trendOn, type Point } from './weight'
 import { sgtDate, sgtTime } from './scale'
-import { MEALS, MEAL_LABEL, type Meal } from './db'
+import { MEALS, MEAL_LABEL, SLOTS, type Slot } from './db'
+import { isSupplement, supplementShares, type SupplementShare } from './supplements'
 
-export type WeekEntry = DayInput & { foodId: string; name: string; meal: Meal; loggedAt: number }
+export type WeekEntry = DayInput & { foodId: string; name: string; meal: Slot; loggedAt: number }
 
 const byId = new Map(NUTRIENTS.map((n) => [n.id, n]))
 const fmt = (n: number, d = 0) => n.toLocaleString('en-SG', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -39,6 +40,8 @@ export type Week = {
   entries: WeekEntry[]
   logged: number
   rows: Record<number, WeekRow>
+  /** Where supplements contributed: daily averages over logged days, food vs supplements (M15). */
+  supplements: SupplementShare[]
 }
 
 const dayRange = (d: DayPoint, id: number): Range | undefined => (id === 1008 ? (d.energyTarget === null ? undefined : { max: d.energyTarget }) : d.ranges[id])
@@ -86,7 +89,7 @@ export function buildWeek(start: string, entries: WeekEntry[], body: BodyInput[]
       highDays: logged.filter((r) => r.kind === 'value' && r.flag === 'H').length,
     }
   }
-  return { start, dates, end, days, entries: inWeek, logged: loggedDays.length, rows }
+  return { start, dates, end, days, entries: inWeek, logged: loggedDays.length, rows, supplements: supplementShares(inWeek, loggedDays.length || 1) }
 }
 
 export const PERSISTENT_DAYS = 4
@@ -193,17 +196,18 @@ export function insights(
         })
     }
 
-    // Counts by kind of food.
-    const drinks = w.entries.filter((e) => isDrink(e.name)).length
-    const hawker = w.entries.filter((e) => e.foodId.startsWith('sg:')).length
-    const home = w.entries.filter((e) => e.foodId.startsWith('custom:') || e.foodId.startsWith('recipe:')).length
+    // Counts by kind of food. Supplements aren't food here (M15).
+    const foods = w.entries.filter((e) => !isSupplement(e.foodId))
+    const drinks = foods.filter((e) => isDrink(e.name)).length
+    const hawker = foods.filter((e) => e.foodId.startsWith('sg:')).length
+    const home = foods.filter((e) => e.foodId.startsWith('custom:') || e.foodId.startsWith('recipe:')).length
     const fresh = new Map<string, string>()
-    for (const e of w.entries) if (!ctx.priorFoodIds.has(e.foodId)) fresh.set(e.foodId, e.name)
+    for (const e of foods) if (!ctx.priorFoodIds.has(e.foodId)) fresh.set(e.foodId, e.name)
     const newNames = [...fresh.values()]
     out.push({
       key: 'counts',
       title: 'What was logged',
-      text: `${w.entries.length} entries: ${drinks} ${drinks === 1 ? 'drink' : 'drinks'}, ${hawker} hawker ${hawker === 1 ? 'dish' : 'dishes'} (SG FoodID), ${home} home or custom. ${
+      text: `${foods.length} entries: ${drinks} ${drinks === 1 ? 'drink' : 'drinks'}, ${hawker} hawker ${hawker === 1 ? 'dish' : 'dishes'} (SG FoodID), ${home} home or custom. ${
         newNames.length ? `${newNames.length} new ${newNames.length === 1 ? 'food' : 'foods'} first logged this week: ${newNames.slice(0, 3).join(', ')}${newNames.length > 3 ? ', …' : ''}.` : 'No foods logged for the first time.'
       }`,
       basis,
@@ -228,12 +232,16 @@ export function insights(
       out.push({
         key: 'protein',
         title: 'Protein by meal',
-        text: `${MEALS.map((m) => `${MEAL_LABEL[m]} ${fmt((w.entries.filter((e) => e.meal === m).reduce((s, e) => s + amount(e, 1003), 0) / protein) * 100)} %`).join(', ')}.`,
+        // Supplements join the split only when they supplied protein (a protein powder).
+        text: `${SLOTS.map((m) => [m, w.entries.filter((e) => e.meal === m).reduce((s, e) => s + amount(e, 1003), 0)] as const)
+          .filter(([m, g]) => (MEALS as readonly string[]).includes(m) || g > 0)
+          .map(([m, g]) => `${MEAL_LABEL[m]} ${fmt((g / protein) * 100)} %`)
+          .join(', ')}.`,
         basis,
       })
 
     // Latest food logged, counting only entries logged on their own day (or before 4 am after it), not backfills.
-    const late = w.entries
+    const late = foods
       .map((e) => ({ e, mins: (e.loggedAt - Date.parse(`${e.date}T00:00:00+08:00`)) / 60000 }))
       .filter((x) => x.mins >= 0 && x.mins < 28 * 60)
       .sort((a, b) => b.mins - a.mins)[0]

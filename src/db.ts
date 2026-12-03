@@ -7,11 +7,14 @@ import type { Profile } from './targets'
 
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const
 export type Meal = (typeof MEALS)[number]
+/** Diary sections: the meals, then supplements (M15). */
+export const SLOTS = [...MEALS, 'supplements'] as const
+export type Slot = (typeof SLOTS)[number]
 
 export type DiaryEntry = {
   id?: number
   date: string // YYYY-MM-DD, local
-  meal: Meal
+  meal: Slot
   foodId: string
   name: string // snapshot, so history reads without the food database
   grams: number
@@ -102,7 +105,7 @@ db.version(4).stores({
   secrets: 'id',
 })
 
-export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }
+export const MEAL_LABEL: Record<Slot, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks', supplements: 'Supplements' }
 
 /** The settings row, and a merge-save for it. */
 export async function saveSettings(patch: Partial<Settings>) {

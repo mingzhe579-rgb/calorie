@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import type { Food } from '../nutrients'
-import { db, MEAL_LABEL, type CustomFood, type DiaryEntry, type Meal, type Recipe } from '../db'
+import { db, MEAL_LABEL, type CustomFood, type DiaryEntry, type Slot, type Recipe } from '../db'
 import { scaleNutrients } from '../nutrition'
 import { recipeToFood } from '../custom'
 import { resolveFood, useFoods } from '../useFoods'
@@ -10,6 +10,7 @@ import { AmountForm, type AmountValue } from './AmountForm'
 import { SearchStep } from './SearchStep'
 import { CustomFoodForm } from './CustomFoodForm'
 import { RecipeForm } from './RecipeForm'
+import { SupplementForm } from './SupplementForm'
 import { lookupBarcode } from '../barcode'
 import { entryPhotos, preparePhoto, savePhotos, type PhotoDraft } from '../photos'
 import { IdentifyStep } from './IdentifyStep'
@@ -32,7 +33,7 @@ const findBarcode = (code: string) =>
   })
 
 export type SheetState =
-  | { mode: 'add'; date: string; meal: Meal }
+  | { mode: 'add'; date: string; meal: Slot }
   | { mode: 'edit'; entry: DiaryEntry }
   | null
 
@@ -44,6 +45,7 @@ type Step =
   | { k: 'scan' }
   | { k: 'lookup'; code: string; offline?: boolean }
   | { k: 'recipe'; recipe?: Recipe; name?: string }
+  | { k: 'supplement'; food?: CustomFood; name?: string }
 
 function Back({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -73,7 +75,7 @@ export function FoodSheet({
   const [editFood, setEditFood] = useState<Food | null>(null)
   const [editPhotos, setEditPhotos] = useState<PhotoDraft[]>([])
   // Photos (and the meal) that go with whichever food is picked after identifying a photo (M14).
-  const [carry, setCarry] = useState<{ photos: PhotoDraft[]; meal?: Meal } | null>(null)
+  const [carry, setCarry] = useState<{ photos: PhotoDraft[]; meal?: Slot } | null>(null)
   const rec = useRecognition()
 
   // Reset the steps whenever the sheet opens for something new.
@@ -128,7 +130,7 @@ export function FoodSheet({
     onClose()
   }
 
-  const identify = (photos: PhotoDraft[], meal?: Meal) => {
+  const identify = (photos: PhotoDraft[], meal?: Slot) => {
     setCarry({ photos, meal })
     setStep({ k: 'identify', photo: photos[0] })
   }
@@ -154,7 +156,7 @@ export function FoodSheet({
     )
   const attached = (note?: string) => (carry ? { photos: carry.photos, note, onRemove: () => setCarry(null) } : undefined)
   /** Amount for a food picked after identifying: grams from the photo's estimate, the carried photos and meal. */
-  const pickedInitial = (meal: Meal, grams?: number) => ({ meal: carry?.meal ?? meal, ...(grams ? { quantity: grams, serving: null } : {}) })
+  const pickedInitial = (meal: Slot, grams?: number) => ({ meal: carry?.meal ?? meal, ...(grams ? { quantity: grams, serving: null } : {}) })
 
   const onCode = useCallback((code: string) => setStep({ k: 'lookup', code }), [])
 
@@ -180,7 +182,8 @@ export function FoodSheet({
   }, [step])
 
   const editOwn = async (f: Food) => {
-    if (f.source === 'custom' || f.source === 'off') setStep({ k: 'custom', food: await db.customFoods.get(f.id) })
+    if (f.source === 'supplement') setStep({ k: 'supplement', food: await db.customFoods.get(f.id) })
+    else if (f.source === 'custom' || f.source === 'off') setStep({ k: 'custom', food: await db.customFoods.get(f.id) })
     else setStep({ k: 'recipe', recipe: await db.recipes.get(f.id.slice('recipe:'.length)) })
   }
 
@@ -188,14 +191,41 @@ export function FoodSheet({
   if (state?.mode === 'add') {
     const meal = state.meal
     const toSearch = () => setStep({ k: 'search' })
-    if (step.k === 'search')
+    if (meal === 'supplements') {
+      // Supplements: their own list and form; no meals, photos or recognition (M15).
+      if (step.k === 'supplement')
+        body = (
+          <>
+            <Back label="Supplements" onClick={toSearch} />
+            <SupplementForm food={step.food} initialName={step.name} onSaved={(food) => setStep({ k: 'amount', food })} onDeleted={toSearch} />
+          </>
+        )
+      else if (step.k === 'amount')
+        body = (
+          <>
+            <Back label="Supplements" onClick={toSearch} />
+            <AmountForm key={step.food.id} food={step.food} initial={{ meal }} hideMeal submitLabel={() => 'Add to Supplements'} onSubmit={(v) => log(step.food, v)} />
+          </>
+        )
+      else
+        body = (
+          <SearchStep
+            title="Add to Supplements"
+            foods={foods}
+            tabs={['supplements']}
+            onPick={(food) => setStep({ k: 'amount', food })}
+            onNew={(_, name) => setStep({ k: 'supplement', name })}
+            onEdit={editOwn}
+          />
+        )
+    } else if (step.k === 'search')
       body = (
         <SearchStep
           title={`Add to ${MEAL_LABEL[meal]}`}
           foods={foods}
           tabs={['all', 'recent', 'custom', 'recipes']}
           onPick={(food) => setStep({ k: 'amount', food })}
-          onNew={(kind, name) => setStep(kind === 'custom' ? { k: 'custom', name } : { k: 'recipe', name })}
+          onNew={(kind, name) => setStep(kind === 'recipe' ? { k: 'recipe', name } : { k: 'custom', name })}
           onEdit={editOwn}
           onScan={() => setStep({ k: 'scan' })}
           onPhoto={rec.ready ? identifyFile : undefined}
@@ -268,7 +298,7 @@ export function FoodSheet({
           </div>
         </>
       )
-    else
+    else if (step.k === 'recipe')
       body = (
         <>
           <Back label="Search" onClick={toSearch} />
@@ -334,8 +364,7 @@ export function FoodSheet({
             food={editFood}
             initial={{ meal: state.entry.meal, quantity: state.entry.quantity, serving: state.entry.serving }}
             mealPicker="segments"
-            photos={editPhotos}
-            onIdentify={rec.ready ? identify : undefined}
+            {...(state.entry.meal === 'supplements' ? { hideMeal: true } : { photos: editPhotos, onIdentify: rec.ready ? identify : undefined })}
             submitLabel={() => 'Save'}
             onSubmit={(v) => log(editFood, v)}
           />

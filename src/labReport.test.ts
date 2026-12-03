@@ -30,6 +30,7 @@ describe('analyte', () => {
   it('keeps the % consistent with the flag', () => {
     expect(percentText((analyte(full(37.8), { min: 38, max: 67 }, 1) as { percent: number }).percent)).toBe('99 %') // not "100 %" beside a low flag
     expect(percentText((analyte(full(2001), { max: 2000 }, 0) as { percent: number }).percent)).toBe('101 %')
+    expect(percentText(1354.2)).toBe('1354%')
   })
   it('gives % of the target, or of the limit when there is only a limit', () => {
     expect(percentText((analyte(full(44), { min: 100 }, 0) as { percent: number }).percent)).toBe('44 %')

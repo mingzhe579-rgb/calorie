@@ -66,9 +66,9 @@ There are eight Dexie tables. Bundled foods are read-only JSON. Diary entries co
 | Table | Key fields | Notes |
 | --- | --- | --- |
 | `foods` (bundled JSON, not Dexie) | `id` (`usda:171705`, `sg:1234`), `name`, `source`, `per100g: {nutrientId: number \| null}`, `servings: [{label, grams}]` | Loaded into MiniSearch at startup |
-| `customFoods` | Same shape as `foods` + `barcode?`, `createdAt` | Also holds cached Open Food Facts products (`source: 'off'`) |
+| `customFoods` | Same shape as `foods` + `barcode?`, `createdAt` | Also holds cached Open Food Facts products (`source: 'off'`) and supplements (M15: `source: 'supplement'`, id `supp:…`, values per unit stored as per 100 "g" of a nominal 1 g unit) |
 | `recipes` | `id`, `name`, `ingredients: [{foodId, grams}]`, `totalCookedGrams?`, `servings` | Nutrients computed from ingredients, never stored by hand |
-| `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
+| `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks/supplements), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
 | `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
 | `photos` (M13) | `id`, `diaryId`, `date`, `blob` (JPEG ≤1280 px), `thumb` (JPEG ≤160 px), `createdAt` | Any number per diary entry, shown in `createdAt` order. Added in Dexie v3 / backup schemaVersion 3. Deleted with its entry (Undo brings both back) |
 | `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11), `recognition?: {enabled, model}` (M14) | Single row |
@@ -239,6 +239,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M12 | Weekly cumulative report + insights | Built (check the Monday sheet) |
 | M13 | Picture log | Built (try the camera on the iPhone) |
 | M14 | AI food recognition from photos | Built (try a real hawker photo with your key) |
+| M15 | Supplements | Built (add your own from their labels) |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -407,6 +408,21 @@ Done when: a photo of a common hawker dish suggests the right SG FoodID food in 
 - **Confirming:** tapping a food opens the amount sheet with the estimated grams filled in (unit: grams) and the photo attached. Nothing is written until Add or Save. Editing an entry this way replaces its food.
 - **Failures** (offline, a refused key, the service busy, a decline, a bad reply) go to search with a one-line reason and the photo kept for whatever food you pick. No food in the photo, or no database match, says so and offers search.
 
+### M15 — Supplements
+
+Supplements were a "later idea": logged as custom foods, they mixed into food search and hid where a high vitamin total came from.
+
+**Agreed design:**
+- **Logged like food:** a Supplements section on the Diary, after Snacks, with "+ Add supplement". It searches your own supplements and asks for an amount (number of tablets) each time.
+- **In totals, marked:** report totals include supplements, so an H flag still catches a high total. Each nutrient that includes supplements gets a † and a footer line splitting it, e.g. "Vitamin D 3.1 µg from food + 25.0 µg from supplements".
+
+**As built** (`src/supplements.ts`, `src/components/SupplementForm.tsx`):
+- **A supplement** is entered as on its label: name, unit (tablet, capsule, softgel, scoop, drop…; default tablet) and what one unit contains. Vitamins, minerals and omega-3 first; energy and macros under "More nutrients" (for protein powder). Hints: vitamin D 40 IU = 1 µg; folate is µg DFE (folic acid × 1.7). Blank nutrients count as none (0, not ND), so a supplement never turns a day's total into ND. Saved needs a name and one value.
+- **Stored** in `customFoods` with `source: 'supplement'` and one serving "1 <unit>" of a nominal 1 g, so diary entries, recipes code, backups and Copy to today need no new table or schema version. Diary entries use `meal: 'supplements'`.
+- **Kept apart from food:** Add food never lists supplements (search, Recent, My foods); Add supplement lists only supplements, with New supplement and Edit. Amounts are in units only ("2 tablets"); kcal shows only for a supplement with energy. Weekly insights don't count supplements as foods.
+- **Reports:** the lab report and the weekly report (daily averages) mark supplemented nutrients with † and list food vs supplement amounts in the footer.
+- **Supplement-only upper limits:** the DRI ULs for magnesium (350 mg), niacin (35 mg), vitamin E (1,000 mg) and folic acid (1,000 µg = 1,700 µg DFE) cover supplements only, so food totals are never flagged against them (see `targets.ts`). With M15 the supplement share is checked against them (`SUPPLEMENT_UL`): over it, the footer line is in ink with "above the 35 mg upper limit for supplements" in bold.
+
 ## iPhone gotchas
 
 The biggest risk is losing data, so always use the home-screen app, never the Safari tab, and export backups.
@@ -425,7 +441,7 @@ The biggest risk is losing data, so always use the home-screen app, never the Sa
 - [ ] **Target source:** US DRIs (detailed, with upper limits) or HPB's Singapore RDAs (local, fewer nutrients)? The plan uses DRIs. Swap the table in M3 if you prefer HPB's.
 - [ ] **Diary portions for hawker food:** log SG dishes per plate by default, since that's how SG FoodID lists them?
 
-Later ideas: an iPad layout, sync via an exported file in iCloud Drive, supplements as their own category, and nutrient-dense food suggestions for the "consistently low" list. (Photo logging, scale import and the weekly report are now M10–M14 above.)
+Later ideas: an iPad layout, sync via an exported file in iCloud Drive, and nutrient-dense food suggestions for the "consistently low" list. (Photo logging, scale import and the weekly report are now M10–M14 above.)
 
 **Parked: Garmin calories.** Instead of logging exercise by hand, import the watch's all-day Active Energy from Apple Health (Shortcut block: Find Health Samples → Active Energy, Source is Garmin Connect) and switch the target to resting burn × 1.1 + Garmin active energy, dropping the activity factor so nothing is counted twice. Before building: check that indoor rides uploaded to Garmin Connect reach Health without being doubled by the watch. Magene rides only reach Strava, so wear the watch outdoors. Best done after M11, which corrects any consistent watch over- or underestimate.
 

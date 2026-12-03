@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import type { DiaryEntry } from '../db'
 import { useBlobUrl } from '../photos'
+import { isSupplement } from '../supplements'
 import { fmt, fmtGrams } from './AmountForm'
 
 const DELETE_W = 88
@@ -10,6 +11,11 @@ const spring = { type: 'spring', stiffness: 500, damping: 40 } as const
 export function amountLabel(e: DiaryEntry) {
   const g = `${fmtGrams(e.grams)} g`
   if (!e.serving) return g
+  if (isSupplement(e.foodId)) {
+    // units, not grams: "1 softgel", "2 tablets"
+    const unit = e.serving.label.replace(/^1 /, '')
+    return `${fmt(e.quantity, e.quantity % 1 ? 2 : 0)} ${e.quantity === 1 || unit.endsWith('s') ? unit : `${unit}s`}`
+  }
   const q = e.quantity === 1 ? '' : `${fmt(e.quantity, e.quantity % 1 ? 2 : 0)} × `
   return `${q}${e.serving.label} · ${g}`
 }
@@ -108,7 +114,7 @@ export function DiaryRow({
             <span className="block truncate text-body">{entry.name}</span>
             <span className="num block truncate text-footnote text-ink-2">{amountLabel(entry)}</span>
           </span>
-          {kcal == null ? (
+          {isSupplement(entry.foodId) && !kcal ? null : kcal == null ? (
             <span className="text-footnote text-ink-2">no data</span>
           ) : (
             <span className="shrink-0">

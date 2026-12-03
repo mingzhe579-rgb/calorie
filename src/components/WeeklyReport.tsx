@@ -5,7 +5,7 @@ import { ageFor } from '../targets'
 import { ndText, refRange, type Result } from '../labReport'
 import { MIN_DAYS_FOR_INSIGHTS, type Insight, type Week } from '../weekly'
 import type { Settings } from '../db'
-import { displayName, Field, SECTIONS } from './LabReport'
+import { displayName, Field, SECTIONS, SupplementMark, SupplementNote } from './LabReport'
 import { Num } from './Num'
 
 // The weekly cumulative report (DESIGN.md: Weekly report), two printed pages:
@@ -51,6 +51,7 @@ function Row({ id, week, parent, child, sticky }: { id: number; week: Week; pare
         </span>
         <span className={`${parent ? 'font-semibold' : ''} ${child ? 'pl-3' : ''}`}>
           {displayName(n.name)}
+          {week.supplements.some((s) => s.id === id) && <SupplementMark />}
           {flag && <span className="sr-only"> (weekly average {flag === 'H' ? 'above' : 'below'} reference range)</span>}
         </span>
       </th>
@@ -184,6 +185,7 @@ export function WeeklyReport({ data, now, forImage = false }: { data: WeekReport
           <p>* Weekly average outside its reference range: L below, H above. Days are not flagged.</p>
           <p>A blank day had nothing logged. ND (1/2) in a day = no data for 1 of 2 foods; in WK AVG = no data on 1 of 2 logged days.</p>
           <p>~ includes values estimated from similar foods. Ranges are the week’s daily targets, averaged.</p>
+          <SupplementNote shares={week.supplements} perDay />
         </div>
         <p className="mt-2 text-footnote [text-wrap:pretty]">
           <span className="font-bold uppercase">Interpretation:</span> <Num>{data.interpretation}</Num>

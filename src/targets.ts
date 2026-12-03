@@ -8,6 +8,18 @@
 // Singapore's Health Promotion Board: sodium < 2,000 mg, saturated fat and sugars
 // < 10% of energy, cholesterol < 300 mg.
 import type { NutrientId } from './nutrients'
+
+/**
+ * DRI upper limits that cover supplements (and fortificants) only, for adults: judged against
+ * the supplement share of a day, never food (M15). Folate is stored as DFE: the 1,000 µg
+ * folic-acid limit is 1,700 µg DFE.
+ */
+export const SUPPLEMENT_UL: Record<NutrientId, { max: number; note?: string }> = {
+  1090: { max: 350 }, // magnesium
+  1167: { max: 35 }, // niacin
+  1109: { max: 1000 }, // vitamin E (any supplemental alpha-tocopherol)
+  1190: { max: 1700, note: '1,000 µg folic acid' }, // folate DFE
+}
 import { OMEGA_3 } from './nutrients'
 
 export type Sex = 'male' | 'female'
