@@ -54,7 +54,7 @@ function MealSection({
   date: string
   meal: Meal
   entries: DiaryEntry[]
-  photos: Map<number, Photo>
+  photos: Map<number, Photo[]>
   todays: DiaryEntry[] | undefined
   onAdd: () => void
   onEdit: (e: DiaryEntry) => void
@@ -82,7 +82,7 @@ function MealSection({
       <ul>
         <AnimatePresence initial={false}>
           {entries.map((e) => (
-            <DiaryRow key={e.id} entry={e} thumb={photos.get(e.id!)?.thumb} onEdit={() => onEdit(e)} onDelete={() => onDelete(e)} onPhoto={() => onPhoto(e)} />
+            <DiaryRow key={e.id} entry={e} thumb={photos.get(e.id!)?.[0].thumb} photoCount={photos.get(e.id!)?.length} onEdit={() => onEdit(e)} onDelete={() => onDelete(e)} onPhoto={() => onPhoto(e)} />
           ))}
         </AnimatePresence>
       </ul>
@@ -116,7 +116,7 @@ export function Diary() {
   const entries = useLiveQuery(() => db.diary.where('date').equals(date).sortBy('loggedAt'), [date])
   const todays = useLiveQuery(() => (date === today() ? [] : db.diary.where('date').equals(today()).toArray()), [date])
   const settings = useLiveQuery(async () => (await db.settings.get('me')) ?? { id: 'me' as const })
-  const dayPhotos = useLiveQuery(() => db.photos.where('date').equals(date).toArray(), [date])
+  const dayPhotos = useLiveQuery(() => db.photos.where('date').equals(date).sortBy('createdAt'), [date])
   const [viewing, setViewing] = useState<number | null>(null)
   const [gallery, setGallery] = useState(false)
   const body = useDayBody(date)
@@ -125,13 +125,14 @@ export function Diary() {
     [settings, body, date],
   )
   const totals = useMemo(() => (entries ? dayTotals(entries, NUTRIENTS.map((n) => n.id)) : undefined), [entries])
-  const photoByEntry = useMemo(() => new Map((dayPhotos ?? []).map((p) => [p.diaryId, p])), [dayPhotos])
-  // The day's photos in diary order: by meal, then as logged.
+  const photoByEntry = useMemo(() => {
+    const m = new Map<number, Photo[]>()
+    for (const p of dayPhotos ?? []) m.set(p.diaryId, [...(m.get(p.diaryId) ?? []), p])
+    return m
+  }, [dayPhotos])
+  // The day's photos in diary order: by meal, then as logged, then as added.
   const photoList = useMemo<DayPhoto[]>(
-    () =>
-      MEALS.flatMap((m) => (entries ?? []).filter((e) => e.meal === m))
-        .filter((e) => photoByEntry.has(e.id!))
-        .map((entry) => ({ entry, photo: photoByEntry.get(entry.id!)! })),
+    () => MEALS.flatMap((m) => (entries ?? []).filter((e) => e.meal === m)).flatMap((entry) => (photoByEntry.get(entry.id!) ?? []).map((photo) => ({ entry, photo }))),
     [entries, photoByEntry],
   )
 
@@ -154,17 +155,17 @@ export function Diary() {
   }
 
   const remove = async (e: DiaryEntry) => {
-    // The entry's photo goes with it, and comes back with Undo.
-    const photo = await db.transaction('rw', db.diary, db.photos, async () => {
-      const p = await db.photos.where('diaryId').equals(e.id!).first()
-      await db.photos.where('diaryId').equals(e.id!).delete()
+    // The entry's photos go with it, and come back with Undo.
+    const photos = await db.transaction('rw', db.diary, db.photos, async () => {
+      const ps = await db.photos.where('diaryId').equals(e.id!).toArray()
+      await db.photos.bulkDelete(ps.map((p) => p.id!))
       await db.diary.delete(e.id!)
-      return p
+      return ps
     })
     notify(`Deleted ${e.name}`, () =>
       db.transaction('rw', db.diary, db.photos, async () => {
         await db.diary.put(e)
-        if (photo) await db.photos.put(photo)
+        await db.photos.bulkPut(photos)
       }),
     )
   }

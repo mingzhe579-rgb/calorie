@@ -18,12 +18,15 @@ export function amountLabel(e: DiaryEntry) {
 export function DiaryRow({
   entry,
   thumb,
+  photoCount = 0,
   onEdit,
   onDelete,
   onPhoto,
 }: {
   entry: DiaryEntry
+  /** The first photo's thumbnail, and how many photos the entry has. */
   thumb?: Blob
+  photoCount?: number
   onEdit: () => void
   onDelete: () => void
   onPhoto?: () => void
@@ -81,10 +84,15 @@ export function DiaryRow({
               if (x.get() < 0) return settle(0)
               onPhoto?.()
             }}
-            aria-label={`Photo of ${entry.name}`}
-            className="pressable size-tap shrink-0 overflow-hidden rounded-sm bg-paper-2"
+            aria-label={photoCount > 1 ? `${photoCount} photos of ${entry.name}` : `Photo of ${entry.name}`}
+            className="pressable relative size-tap shrink-0 overflow-hidden rounded-sm bg-paper-2"
           >
             <img src={thumbUrl} alt="" className="size-full object-cover" />
+            {photoCount > 1 && (
+              <span aria-hidden className="num absolute right-0 bottom-0 rounded-tl-sm bg-photo-ground px-1 text-caption text-on-photo">
+                {photoCount}
+              </span>
+            )}
           </button>
         )}
         <button

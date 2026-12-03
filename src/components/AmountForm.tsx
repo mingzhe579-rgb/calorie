@@ -7,9 +7,9 @@ import { SOURCE_LABEL } from '../foods'
 import { Segmented } from './Segmented'
 import { Section } from './Screen'
 import { PhotoField } from './PhotoField'
-import type { PhotoChange } from '../photos'
+import type { PhotoDraft } from '../photos'
 
-export type AmountValue = { meal: Meal; quantity: number; serving: Serving | null; grams: number; photo: PhotoChange }
+export type AmountValue = { meal: Meal; quantity: number; serving: Serving | null; grams: number; photos?: PhotoDraft[] }
 
 const PREVIEW = [
   { id: 1008, name: 'Energy', unit: 'kcal', decimals: 0 },
@@ -34,7 +34,7 @@ export function AmountForm({
   initial,
   mealPicker = 'line',
   hideMeal = false,
-  photo,
+  photos: initialPhotos,
   submitLabel,
   onSubmit,
 }: {
@@ -44,8 +44,8 @@ export function AmountForm({
   mealPicker?: 'line' | 'segments'
   /** Picking an ingredient for a recipe: amount only, no meal. */
   hideMeal?: boolean
-  /** Diary entries can carry a photo; `existing` is the saved thumbnail when editing. Omit for recipe ingredients. */
-  photo?: { existing?: Blob }
+  /** Diary entries can carry photos; `photos` are the saved ones when editing. Omit for recipe ingredients. */
+  photos?: PhotoDraft[]
   submitLabel: (meal: Meal) => string
   onSubmit: (v: AmountValue) => void
 }) {
@@ -60,7 +60,7 @@ export function AmountForm({
   const [qtyText, setQtyText] = useState(String(initial.quantity ?? (startIndex === GRAMS ? 100 : 1)))
   const [meal, setMeal] = useState<Meal>(initial.meal)
   const [showMeals, setShowMeals] = useState(mealPicker === 'segments')
-  const [photoChange, setPhotoChange] = useState<PhotoChange>({ kind: 'keep' })
+  const [photos, setPhotos] = useState(initialPhotos)
   const [preparing, setPreparing] = useState(false)
 
   const quantity = Number(qtyText.replace(',', '.'))
@@ -81,7 +81,7 @@ export function AmountForm({
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid && !preparing) onSubmit({ meal, quantity, serving, grams, photo: photoChange })
+        if (valid && !preparing) onSubmit({ meal, quantity, serving, grams, photos })
       }}
     >
       <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-4">
@@ -147,7 +147,7 @@ export function AmountForm({
           </button>
         )}
 
-        {photo && <PhotoField existing={photo.existing} change={photoChange} onChange={setPhotoChange} onBusy={setPreparing} />}
+        {photos && <PhotoField photos={photos} onChange={setPhotos} onBusy={setPreparing} />}
 
         <Section label="This amount">
           {PREVIEW.map((n) => {

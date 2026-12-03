@@ -41,14 +41,19 @@ export async function preparePhoto(file: Blob): Promise<{ blob: Blob; thumb: Blo
   return { blob, thumb }
 }
 
-/** What the amount sheet wants done with an entry's photo when it's saved. */
-export type PhotoChange = { kind: 'keep' } | { kind: 'set'; blob: Blob; thumb: Blob } | { kind: 'remove' }
+/** A photo in the amount sheet: saved ones keep their id, new ones have none yet. */
+export type PhotoDraft = { id?: number; blob: Blob; thumb: Blob }
 
-export async function applyPhotoChange(diaryId: number, date: string, change: PhotoChange) {
-  if (change.kind === 'keep') return
+/** An entry's photos, in the order they were added. */
+export const entryPhotos = (diaryId: number) => db.photos.where('diaryId').equals(diaryId).sortBy('createdAt')
+
+/** Make an entry's photos match the sheet's list: drop the ones removed, add the new ones. */
+export async function savePhotos(diaryId: number, date: string, drafts: PhotoDraft[]) {
+  const keep = new Set(drafts.map((d) => d.id))
+  const now = Date.now()
   await db.transaction('rw', db.photos, async () => {
-    await db.photos.where('diaryId').equals(diaryId).delete()
-    if (change.kind === 'set') await db.photos.add({ diaryId, date, blob: change.blob, thumb: change.thumb, createdAt: Date.now() })
+    await db.photos.where('diaryId').equals(diaryId).filter((p) => !keep.has(p.id)).delete()
+    await db.photos.bulkAdd(drafts.filter((d) => d.id === undefined).map((d, i) => ({ diaryId, date, blob: d.blob, thumb: d.thumb, createdAt: now + i })))
   })
 }
 

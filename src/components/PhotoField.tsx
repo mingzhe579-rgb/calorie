@@ -1,69 +1,88 @@
 import { useState } from 'react'
-import { Camera, ImageIcon } from 'lucide-react'
-import { preparePhoto, useBlobUrl, type PhotoChange } from '../photos'
+import { Camera, ImageIcon, X } from 'lucide-react'
+import { preparePhoto, useBlobUrl, type PhotoDraft } from '../photos'
 import { Section } from './Screen'
 
-/** Amount sheet → Photo: take one with the camera or choose from the library (SPEC.md M13). */
+function Thumb({ photo, index, onRemove }: { photo: PhotoDraft; index: number; onRemove: () => void }) {
+  const url = useBlobUrl(photo.thumb)
+  return (
+    <li className="relative size-20 shrink-0">
+      {url && <img src={url} alt={`Photo ${index + 1}`} className="size-full rounded-sm object-cover" />}
+      {/* The 44pt target overhangs the corner; the visible mark stays small. */}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove photo ${index + 1}`}
+        className="pressable absolute -top-3 -right-3 flex size-tap items-center justify-center"
+      >
+        <span className="flex size-6 items-center justify-center rounded-full bg-photo-ground text-on-photo">
+          <X size={14} strokeWidth={2.5} aria-hidden />
+        </span>
+      </button>
+    </li>
+  )
+}
+
+/** Amount sheet → Photos: take them with the camera or choose from the library (SPEC.md M13). */
 export function PhotoField({
-  existing,
-  change,
+  photos,
   onChange,
   onBusy,
 }: {
-  /** The entry's saved thumbnail, when editing. */
-  existing?: Blob
-  change: PhotoChange
-  onChange: (c: PhotoChange) => void
+  photos: PhotoDraft[]
+  onChange: (photos: PhotoDraft[]) => void
   onBusy: (busy: boolean) => void
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const thumb = change.kind === 'set' ? change.thumb : change.kind === 'keep' ? existing : undefined
-  const url = useBlobUrl(thumb)
 
   const pick = async (input: HTMLInputElement) => {
-    const file = input.files?.[0]
+    const files = [...(input.files ?? [])]
     input.value = '' // so picking the same photo again still fires
-    if (!file) return
+    if (!files.length) return
     setBusy(true)
     onBusy(true)
     setError(null)
-    try {
-      onChange({ kind: 'set', ...(await preparePhoto(file)) })
-    } catch {
-      setError('That photo couldn’t be read. Try another.')
-    } finally {
-      setBusy(false)
-      onBusy(false)
+    const added: PhotoDraft[] = []
+    let failed = 0
+    for (const file of files) {
+      try {
+        added.push(await preparePhoto(file))
+      } catch {
+        failed++
+      }
     }
+    onChange([...photos, ...added])
+    if (failed) setError(failed === 1 ? 'One photo couldn’t be read.' : `${failed} photos couldn’t be read.`)
+    setBusy(false)
+    onBusy(false)
   }
 
   const button = 'pressable flex min-h-tap flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-paper-2 text-subhead font-medium text-accent'
   return (
-    <Section label="Photo">
-      {url && (
-        <div className="flex items-center gap-3 border-b border-hairline py-2">
-          <img src={url} alt="This entry’s photo" className="size-20 rounded-sm object-cover" />
-          <button type="button" onClick={() => onChange({ kind: 'remove' })} className="pressable min-h-tap px-1 text-body text-danger">
-            Remove photo
-          </button>
-        </div>
+    <Section label="Photos">
+      {photos.length > 0 && (
+        <ul className="flex flex-wrap gap-3 border-b border-hairline pt-4 pb-3">
+          {photos.map((p, i) => (
+            <Thumb key={p.id ?? `new-${i}`} photo={p} index={i} onRemove={() => onChange(photos.filter((x) => x !== p))} />
+          ))}
+        </ul>
       )}
       <div className="flex gap-2 py-2">
         <label className={button}>
           <Camera size={18} strokeWidth={1.75} aria-hidden />
-          {url ? 'Retake' : 'Take photo'}
+          Take photo
           <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy} onChange={(e) => pick(e.target)} />
         </label>
         <label className={button}>
           <ImageIcon size={18} strokeWidth={1.75} aria-hidden />
           Choose from library
-          <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => pick(e.target)} />
+          <input type="file" accept="image/*" multiple className="sr-only" disabled={busy} onChange={(e) => pick(e.target)} />
         </label>
       </div>
       {(busy || error) && (
         <p className="pb-2 text-footnote text-ink-2" aria-live="polite">
-          {busy ? 'Preparing photo…' : error}
+          {busy ? 'Preparing photos…' : error}
         </p>
       )}
     </Section>

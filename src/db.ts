@@ -40,7 +40,7 @@ export type BodyLog = {
   exercise: { name: string; minutes: number; kcal: number }[]
 }
 
-/** A diary entry's photo (M13): the resized JPEG and a 160 px thumbnail. One per entry. */
+/** A diary entry's photo (M13): the resized JPEG and a 160 px thumbnail. An entry can have several. */
 export type Photo = { id?: number; diaryId: number; date: string; blob: Blob; thumb: Blob; createdAt: number }
 
 // Single row. Weight lives here until M6 adds the daily body log.
@@ -79,7 +79,7 @@ db.version(3).stores({
   recipes: 'id, name',
   bodyLog: 'date',
   settings: 'id',
-  photos: '++id, &diaryId, date, createdAt',
+  photos: '++id, diaryId, date, createdAt',
 })
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }

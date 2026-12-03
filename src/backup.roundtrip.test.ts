@@ -14,6 +14,7 @@ async function seed() {
   await db.settings.put({ id: 'me', name: 'M', sex: 'male', birthYear: 1996 })
   // Made-up bytes standing in for JPEGs.
   await db.photos.add({ diaryId: diaryId as number, date: '2026-12-01', blob: new Blob([new Uint8Array([0xff, 0xd8, 1, 2, 3, 0, 255])], { type: 'image/jpeg' }), thumb: new Blob([new Uint8Array([0xff, 0xd8, 9])], { type: 'image/jpeg' }), createdAt: 3 })
+  await db.photos.add({ diaryId: diaryId as number, date: '2026-12-01', blob: new Blob([new Uint8Array([0xff, 0xd8, 4])], { type: 'image/jpeg' }), thumb: new Blob([new Uint8Array([0xff, 0xd8, 5])], { type: 'image/jpeg' }), createdAt: 4 })
 }
 
 describe('backup round trip', () => {
@@ -33,10 +34,13 @@ describe('backup round trip', () => {
     expect(strip(after)).toEqual(strip(before))
     expect((await db.diary.toArray())[0].nutrients[1162]).toBeNull() // null survives as null
 
-    const [p] = await db.photos.toArray()
-    expect(p.diaryId).toBe((await db.diary.toArray())[0].id)
+    // Both photos of the one entry come back, byte for byte.
+    const [p, q] = await db.photos.toArray()
+    expect([p.diaryId, q.diaryId]).toEqual([(await db.diary.toArray())[0].id, p.diaryId])
     expect(await bytes(p.blob)).toEqual([0xff, 0xd8, 1, 2, 3, 0, 255])
     expect(await bytes(p.thumb)).toEqual([0xff, 0xd8, 9])
+    expect(await bytes(q.blob)).toEqual([0xff, 0xd8, 4])
+    expect(await bytes(q.thumb)).toEqual([0xff, 0xd8, 5])
     expect(p.blob.type).toBe('image/jpeg')
   })
 
