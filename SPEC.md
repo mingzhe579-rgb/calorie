@@ -241,6 +241,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M14 | AI food recognition from photos | Built (try a real hawker photo with your key) |
 | M15 | Supplements | Built (add your own from their labels) |
 | — | Gap-filling: values instead of ND | Built (check a day with a custom or OFF food) |
+| M16 | Protein g/kg, activity level and exercise logging fixes | Ready |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -442,6 +443,41 @@ The report printed "ND (x/y)" whenever any logged food lacked a nutrient, which 
 6. **Backfill** (`src/backfill.ts`): once, on app start, entries with no estimates get them from their own snapshot (not today's version of the food). Then `settings.estimatesBackfilled` is set; restoring an older backup runs it again on the next open.
 
 Limits: recipes still sum only their ingredients' values, so an ingredient with no data adds nothing before the recipe's own gaps are filled. Estimates borrow a similar food's ratios per kcal, so a fortified product (such as a malt drink with added vitamins) is only as good as its closest match.
+
+### M16 — Protein g/kg, activity level and exercise logging fixes
+
+Four related problems with how nutri sets targets for someone who trains:
+
+- **Protein** uses the RDA, 0.8 g/kg: a minimum for sedentary adults, not a goal for someone who trains. Endurance athletes are usually advised around 1.2–1.6 g/kg.
+- **Activity level double counts workouts.** The levels are described as "exercise 3–5 days a week" and so on, but logged exercise is also added on top. Picking "Moderate" because you ride and then logging the rides counts that training twice (roughly +600 kcal/day too high).
+- **Cycling is undercounted.** There are only two cycling options (4.0 and 6.8 MET), while road riding at training pace is 8–12+ MET in the Compendium. There is no way to enter the calories a watch or bike computer reports.
+- **MET entries slightly overcount.** MET includes resting burn, which the baseline already covers, so each hour adds about 1 MET too much.
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md.
+
+Protein
+1. Settings → Targets: add "Protein" with a choice of g per kg body weight, presets 0.8 (RDA, default), 1.2, 1.4, 1.6, 2.0 and a custom value (0.6–2.5, step 0.1). Target = choice × trend weight (or latest weight), rounded to the nearest gram. Show the resulting grams beside the choice. Store it in settings as proteinPerKg; an explicit protein override in targetOverrides still wins.
+2. Lab report footer: show the basis, e.g. "Protein target: 1.4 g/kg × 70.1 kg".
+
+Activity level
+3. Relabel the levels to describe daily life excluding logged workouts (multipliers unchanged): Sedentary "mostly sitting (desk, study)", Light "on your feet some of the day", Moderate "on your feet most of the day", Active "physical job or duty", Very active "heavy physical work". Under the picker: "Don't count workouts here. Log them on the Body screen."
+4. One-time notice for existing users whose level is Moderate or higher and who have logged exercise in the last 14 days: "Your activity level may already include your workouts. Since you log them, Sedentary or Light is probably right." with a button to change it.
+
+Exercise log (Body screen)
+5. Add "Enter kcal directly" next to the activity picker (name + minutes + kcal), for calories from a watch or bike computer. Store as entered.
+6. Replace the two cycling entries with Compendium tiers: Cycling, leisurely <16 km/h (4.0); 16–19 km/h (6.8); 20–22 km/h (8.0); 23–25 km/h (10.0); 26–30 km/h (12.0); >30 km/h / racing (15.8); Indoor trainer, moderate (6.8); Indoor trainer, vigorous (8.8). Keep old entries' stored kcal unchanged.
+7. Use net MET for MET-based entries: kcal = (MET − 1) × kg × hours, since resting burn is already in the baseline. Update the formula line under the form.
+
+Measured maintenance
+8. When measured maintenance is on, grey out the activity level with a note. Instead of ignoring logged exercise, spread it: baseline = measured maintenance − average daily logged exercise over the same window; daily target = baseline + that day's logged exercise ± goal. Ride days get more, rest days less, and the weekly total still matches measured maintenance. Explain this in the Body screen's formula line.
+
+Tests (Vitest)
+9. g/kg target follows weight; an override still wins; labels changed without changing multipliers; net MET formula; direct-kcal entries stored as entered; in measured mode, a week's targets sum to 7 × measured maintenance ± goal.
+Update this section's status in SPEC.md when done.
+```
+
+Done when: 1.4 g/kg at 70 kg shows a 98 g protein target; the activity picker says not to count workouts; a ride can be logged with the kcal from your watch; and with measured maintenance on, a ride day's target is higher than a rest day's.
 
 ## iPhone gotchas
 
