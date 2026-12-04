@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Plus, X } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, MEAL_LABEL, SLOTS, type DiaryEntry, type Photo, type Slot } from '../db'
 import { parseISODate, today } from '../date'
@@ -19,6 +19,59 @@ import { Num } from '../components/Num'
 import { Toast, type ToastState } from '../components/Toast'
 import { BACKUP_DUE_DAYS, daysSince } from '../components/DataSection'
 import { DayGallery, PhotoViewer, type DayPhoto } from '../components/PhotoViewer'
+import { useScaleImport } from '../components/ScaleImport'
+import { bannerDoneOn, markBannerDone, sgToday, showWeighInBanner } from '../weighIn'
+
+/**
+ * While today (Singapore) has no weight: a slim row offering Paste from Health. Gone for the day
+ * once dismissed or used for an import. The clipboard is read only on the button's tap.
+ */
+function WeighInBanner({ onImported }: { onImported: (days: number) => void }) {
+  const [day, setDay] = useState(sgToday)
+  const [doneOn, setDoneOn] = useState(bannerDoneOn)
+  // Back from the background on a new day: look again.
+  useEffect(() => {
+    const look = () => {
+      if (document.visibilityState !== 'visible') return
+      setDay(sgToday())
+      setDoneOn(bannerDoneOn())
+    }
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [])
+  const hasWeight = useLiveQuery(async () => (await db.bodyLog.get(day))?.weightKg != null, [day])
+  const done = () => {
+    markBannerDone(day)
+    setDoneOn(day)
+  }
+  const { paste, message, sheet } = useScaleImport((n) => {
+    done()
+    onImported(n)
+  })
+  return (
+    <>
+      {showWeighInBanner(day, hasWeight, doneOn) && (
+        <div className="border-b border-hairline">
+          <div className="flex items-center gap-3">
+            <p className="min-w-0 flex-1 text-footnote text-ink">No weigh-in today.</p>
+            <button type="button" onClick={paste} className="pressable min-h-tap shrink-0 text-footnote text-accent">
+              Paste from Health
+            </button>
+            <button type="button" onClick={done} aria-label="Dismiss for today" className="pressable -mr-3 grid size-tap shrink-0 place-items-center text-ink-2">
+              <X size={18} strokeWidth={1.5} aria-hidden />
+            </button>
+          </div>
+          {message && (
+            <p className="pb-2 text-footnote text-ink" aria-live="polite">
+              <Num>{message}</Num>
+            </p>
+          )}
+        </div>
+      )}
+      {sheet}
+    </>
+  )
+}
 
 /** After 14 days without a backup (and once there is something to lose), a one-line nudge. */
 function BackupReminder({ lastBackupAt }: { lastBackupAt?: number }) {
@@ -194,6 +247,7 @@ export function Diary() {
       }
     >
       <input ref={keyboardProxy} aria-hidden tabIndex={-1} className="pointer-events-none fixed top-0 left-0 size-px opacity-0" />
+      <WeighInBanner onImported={(n) => notify(`Added scale readings for ${n} ${n === 1 ? 'day' : 'days'}`)} />
       <DateBar date={date} onChange={changeDate} />
       <motion.div
         key={date}
