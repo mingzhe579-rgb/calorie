@@ -241,7 +241,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M14 | AI food recognition from photos | Built (try a real hawker photo with your key) |
 | M15 | Supplements | Built (add your own from their labels) |
 | — | Gap-filling: values instead of ND | Built (check a day with a custom or OFF food) |
-| M16 | Protein g/kg, activity level and exercise logging fixes | Ready |
+| M16 | Protein g/kg, activity level and exercise logging fixes | Built (pick your g/kg; log a ride from your watch) |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -478,6 +478,13 @@ Update this section's status in SPEC.md when done.
 ```
 
 Done when: 1.4 g/kg at 70 kg shows a 98 g protein target; the activity picker says not to count workouts; a ride can be logged with the kcal from your watch; and with measured maintenance on, a ride day's target is higher than a rest day's.
+
+**Status: built.** As built:
+- **Protein:** Settings → Targets opens with a Protein section: presets 0.8 (RDA, default), 1.2, 1.4, 1.6, 2.0 and Custom (0.6–2.5, rounded to 0.1), each showing its grams at today's weight (trend weight, else first weigh-in, else the profile weight, as everywhere). `settings.proteinPerKg`; an override in `targetOverrides` still wins. The lab report footer says "Protein target: 1.4 g/kg × 70.1 kg." when g/kg sets it.
+- **Activity level:** relabelled as specified (multipliers unchanged), with "Don't count workouts here. Log them on the Body screen." under the picker. With measured maintenance in use, the picker is disabled and the note says it isn't used.
+- **Notice:** shown once at the top of the Body screen (Moderate or higher, exercise in the last 14 days), with ✕ and "Change activity level" (to Settings); either sets `settings.activityNoticeShown`.
+- **Exercise:** the add sheet has Pick an activity / Enter kcal directly. Direct entries (name, minutes, kcal) are stored as entered; the hint asks for a watch's active calories, since resting burn is in the baseline. Cycling is in the eight Compendium tiers; old entries keep their stored kcal. MET entries use (MET − 1) × kg × hours.
+- **Measured maintenance:** `exerciseBaseline` (src/weight.ts) takes the average daily logged exercise over measured maintenance's window off it; a day's target = baseline + that day's exercise ± goal, on the Diary, Body, Trends and the weekly report. The Body screen shows the lines and explains the spread; Settings shows the baseline before the day's exercise.
 
 ## iPhone gotchas
 

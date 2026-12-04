@@ -37,7 +37,8 @@ function ProfileFields({ s }: { s: SettingsRow }) {
   const body = useDayBody(today())
   const p = { ...s, weightKg: body?.weightKg }
   const measured = body && usesMeasured(s, body.maintenance) ? body.maintenance : null
-  const energy = energyTarget(p, new Date(), 0, measured?.kcal)
+  // Before the day's exercise; in measured mode, the baseline with average exercise taken out (M16).
+  const energy = energyTarget(p, new Date(), 0, measured ? body!.spread!.baseline : undefined)
   const base = bmr(p)
   const formula = base !== null && s.activityLevel ? Math.round(base * s.activityLevel) : null
   return (
@@ -74,7 +75,8 @@ function ProfileFields({ s }: { s: SettingsRow }) {
         <select
           value={s.activityLevel ?? ''}
           onChange={(e) => saveSettings({ activityLevel: Number(e.target.value) || undefined })}
-          className="min-h-tap min-w-0 flex-1 bg-transparent text-right text-body text-accent outline-none"
+          disabled={measured !== null}
+          className="min-h-tap min-w-0 flex-1 bg-transparent text-right text-body text-accent outline-none disabled:text-ink-2"
         >
           <option value="">Not set</option>
           {ACTIVITY_LEVELS.map((a) => (
@@ -84,6 +86,9 @@ function ProfileFields({ s }: { s: SettingsRow }) {
           ))}
         </select>
       </FieldRow>
+      <p className="border-b border-hairline py-2 text-footnote text-ink-2">
+        {measured ? 'Not used while measured maintenance is on: your intake and weight trend already show what you burn.' : 'Don’t count workouts here. Log them on the Body screen.'}
+      </p>
       <div className="space-y-2 border-b border-hairline py-2">
         <span className="text-body">Goal</span>
         <Segmented
@@ -130,7 +135,9 @@ function ProfileFields({ s }: { s: SettingsRow }) {
           <>
             Energy target <span className="num text-ink">{fmt(energy, 0)} kcal</span> ·{' '}
             {measured ? (
-              <>measured maintenance{goal.kind !== 'maintain' && <> {goal.kind === 'lose' ? '−' : '+'} goal</>}; it already includes your usual exercise</>
+              <>
+                measured maintenance less your average logged exercise{goal.kind !== 'maintain' && <> {goal.kind === 'lose' ? '−' : '+'} goal</>}, before exercise logged on the Body tab
+              </>
             ) : (
               <>
                 BMR <span className="num">{fmt(base!, 0)} kcal</span> (Mifflin–St Jeor) × activity

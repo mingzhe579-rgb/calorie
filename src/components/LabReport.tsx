@@ -328,6 +328,11 @@ export function LabReport({
             <SupplementNote shares={shares} />
           </>
         )}
+        {targets.proteinBasis && (
+          <p className="mt-1">
+            Protein target: <span className="num">{`${fmt(targets.proteinBasis.perKg, 1)} g/kg × ${fmt(targets.proteinBasis.weightKg, 1)} kg`}</span>.
+          </p>
+        )}
         <p className="mt-1">Reference ranges: US Dietary Reference Intakes; limits for sodium, saturated fat, sugars and cholesterol: HPB Singapore.</p>
         <p className="mt-1 text-right">
           Page <span className="num">1</span> of <span className="num">1</span>

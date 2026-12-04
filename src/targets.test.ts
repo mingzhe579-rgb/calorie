@@ -70,9 +70,10 @@ describe('flags and percent', () => {
 import { exerciseKcal } from './targets'
 
 describe('exercise and the day', () => {
-  it('computes exercise energy as MET × kg × hours', () => {
-    expect(exerciseKcal(9.8, 70, 30)).toBe(343)
-    expect(exerciseKcal(4.3, 65, 45)).toBe(210)
+  it('computes exercise energy with net MET: (MET − 1) × kg × hours', () => {
+    expect(exerciseKcal(9.8, 70, 30)).toBe(308) // 8.8 × 70 × 0.5
+    expect(exerciseKcal(4.3, 65, 45)).toBe(161) // 3.3 × 65 × 0.75 = 160.9
+    expect(exerciseKcal(10, 70, 90)).toBe(945) // a 23–25 km/h ride: 9 × 70 × 1.5
   })
   it('adds the day’s exercise and uses the day’s weight', () => {
     expect(targetsFor(man, now, { exerciseKcal: 343 }).energy).toBe(2267 + 343)

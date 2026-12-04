@@ -35,14 +35,21 @@ export type Profile = {
   goal?: { kind: 'maintain' | 'lose' | 'gain'; kcalPerDay: number }
   targetOverrides?: Record<NutrientId, Range>
   useMeasuredMaintenance?: boolean // M11: energy from measured maintenance when there's enough data
+  proteinPerKg?: number // M16: protein target in g per kg body weight (default 0.8, the RDA)
 }
 
+/** Protein g/kg presets (M16): the RDA, then the range usually advised for people who train. */
+export const PROTEIN_PRESETS = [0.8, 1.2, 1.4, 1.6, 2.0] as const
+export const PROTEIN_PER_KG_MIN = 0.6
+export const PROTEIN_PER_KG_MAX = 2.5
+
+// Daily life, not workouts: logged exercise is added on top (M16).
 export const ACTIVITY_LEVELS = [
-  { value: 1.2, label: 'Sedentary', note: 'little or no exercise' },
-  { value: 1.375, label: 'Light', note: 'exercise 1–3 days a week' },
-  { value: 1.55, label: 'Moderate', note: 'exercise 3–5 days a week' },
-  { value: 1.725, label: 'Active', note: 'exercise 6–7 days a week' },
-  { value: 1.9, label: 'Very active', note: 'hard exercise or a physical job' },
+  { value: 1.2, label: 'Sedentary', note: 'mostly sitting (desk, study)' },
+  { value: 1.375, label: 'Light', note: 'on your feet some of the day' },
+  { value: 1.55, label: 'Moderate', note: 'on your feet most of the day' },
+  { value: 1.725, label: 'Active', note: 'physical job or duty' },
+  { value: 1.9, label: 'Very active', note: 'heavy physical work' },
 ] as const
 
 export const ageFor = (birthYear: number, now = new Date()) => now.getFullYear() - birthYear
@@ -58,8 +65,8 @@ export const goalAdjustment = (p: Profile) =>
 
 /**
  * Energy target = BMR × activity factor + the day's logged exercise, adjusted by goal.
- * Given a measured maintenance instead, it's that ± goal: measured maintenance already
- * includes usual exercise, so callers pass exerciseKcal 0 with it.
+ * Given a measured maintenance instead, it's that + the day's exercise ± goal: callers pass
+ * the baseline with the window's average exercise taken out (exerciseBaseline, M16).
  */
 export function energyTarget(p: Profile, now = new Date(), exerciseKcal = 0, maintenanceKcal?: number): number | null {
   if (maintenanceKcal !== undefined) return Math.round(maintenanceKcal + exerciseKcal + goalAdjustment(p))
@@ -68,8 +75,11 @@ export function energyTarget(p: Profile, now = new Date(), exerciseKcal = 0, mai
   return Math.round(b * p.activityLevel + exerciseKcal + goalAdjustment(p))
 }
 
-/** Exercise energy: MET × body weight (kg) × hours. */
-export const exerciseKcal = (met: number, weightKg: number, minutes: number) => Math.round(met * weightKg * (minutes / 60))
+/**
+ * Exercise energy with net MET: (MET − 1) × body weight (kg) × hours. MET counts resting burn,
+ * which the baseline (BMR × activity, or measured maintenance) already covers.
+ */
+export const exerciseKcal = (met: number, weightKg: number, minutes: number) => Math.round((met - 1) * weightKg * (minutes / 60))
 
 // Compendium of Physical Activities MET values (2024 adult compendium, common activities).
 export const ACTIVITIES = [
@@ -79,8 +89,14 @@ export const ACTIVITIES = [
   { name: 'Stair climbing', met: 8.8 },
   { name: 'Jogging', met: 7.0 },
   { name: 'Running, 10 km/h', met: 9.8 },
-  { name: 'Cycling, leisurely', met: 4.0 },
-  { name: 'Cycling, moderate', met: 6.8 },
+  { name: 'Cycling, leisurely <16 km/h', met: 4.0 },
+  { name: 'Cycling, 16–19 km/h', met: 6.8 },
+  { name: 'Cycling, 20–22 km/h', met: 8.0 },
+  { name: 'Cycling, 23–25 km/h', met: 10.0 },
+  { name: 'Cycling, 26–30 km/h', met: 12.0 },
+  { name: 'Cycling, >30 km/h / racing', met: 15.8 },
+  { name: 'Indoor trainer, moderate', met: 6.8 },
+  { name: 'Indoor trainer, vigorous', met: 8.8 },
   { name: 'Swimming, moderate', met: 5.8 },
   { name: 'Swimming, vigorous laps', met: 9.8 },
   { name: 'Weight training', met: 5.0 },
@@ -130,7 +146,8 @@ export function driTargets(sex: Sex, age: number): Targets {
   }
 }
 
-export type DayTargets = { energy: number | null; ranges: Targets; complete: boolean }
+/** proteinBasis: how the protein target was set, when it came from g/kg (not an override). */
+export type DayTargets = { energy: number | null; ranges: Targets; complete: boolean; proteinBasis?: { perKg: number; weightKg: number } }
 
 /**
  * Targets for this profile on a day: DRI by sex/age, energy-based fat ranges, then
@@ -141,9 +158,15 @@ export function targetsFor(p: Profile, now = new Date(), day: { weightKg?: numbe
   const energy = energyTarget(p, now, day.exerciseKcal ?? 0, day.maintenanceKcal)
   let ranges: Targets = {}
   const complete = Boolean(p.sex && p.birthYear)
+  let proteinBasis: DayTargets['proteinBasis']
   if (p.sex && p.birthYear) {
     ranges = driTargets(p.sex, ageFor(p.birthYear, now))
-    if (p.weightKg) ranges[1003] = { min: Math.round(0.8 * p.weightKg) } // protein RDA 0.8 g/kg
+    if (p.weightKg) {
+      // g/kg of body weight: 0.8 (the RDA) unless chosen otherwise (M16)
+      const perKg = p.proteinPerKg ?? 0.8
+      ranges[1003] = { min: Math.round(perKg * p.weightKg) }
+      proteinBasis = { perKg, weightKg: p.weightKg }
+    }
   }
   if (energy !== null) {
     ranges[1004] = { min: Math.round((0.2 * energy) / 9), max: Math.round((0.35 * energy) / 9) } // fat AMDR 20–35%
@@ -151,7 +174,8 @@ export function targetsFor(p: Profile, now = new Date(), day: { weightKg?: numbe
     ranges[2000] = { max: Math.round((0.1 * energy) / 4) } // sugars < 10% of energy (HPB; applied to total sugars)
   }
   for (const [id, o] of Object.entries(p.targetOverrides ?? {})) ranges[Number(id)] = o
-  return { energy, ranges, complete }
+  if (p.targetOverrides?.[1003]) proteinBasis = undefined // an explicit override wins
+  return { energy, ranges, complete, ...(proteinBasis ? { proteinBasis } : {}) }
 }
 
 export type Flag = 'L' | 'H' | null

@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, saveSettings } from '../db'
 import { NUTRIENTS, type Nutrient } from '../nutrients'
-import { targetsFor, type Range } from '../targets'
+import { PROTEIN_PER_KG_MAX, PROTEIN_PER_KG_MIN, PROTEIN_PRESETS, targetsFor, type Range } from '../targets'
+import { useDayBody } from '../body'
+import { today } from '../date'
+import { fmt } from '../components/AmountForm'
 import { Screen, Section } from '../components/Screen'
 import { Sheet } from '../components/Sheet'
 import { Num } from '../components/Num'
@@ -96,17 +99,78 @@ function EditTarget({
   )
 }
 
+const PRESET_NOTE: Record<number, string> = { 0.8: 'RDA' }
+
+/** Protein in g per kg body weight (M16): presets or a custom value, with the grams it gives. */
+function ProteinPerKg({ perKg, weightKg, overridden }: { perKg: number; weightKg?: number; overridden: boolean }) {
+  const isPreset = (PROTEIN_PRESETS as readonly number[]).includes(perKg)
+  const [custom, setCustom] = useState(isPreset ? '' : String(perKg))
+  const typed = Number(custom.replace(',', '.'))
+  const okCustom = custom.trim() !== '' && Number.isFinite(typed) && typed >= PROTEIN_PER_KG_MIN && typed <= PROTEIN_PER_KG_MAX
+  const grams = (g: number) => (weightKg ? `${fmt(Math.round(g * weightKg), 0)} g` : '')
+  const choose = (proteinPerKg: number) => saveSettings({ proteinPerKg: Math.round(proteinPerKg * 10) / 10 })
+  return (
+    <Section label="Protein">
+      <div role="radiogroup" aria-label="Protein, g per kg body weight">
+        {PROTEIN_PRESETS.map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={perKg === v}
+            onClick={() => choose(v)}
+            className="pressable flex min-h-tap w-full items-center gap-3 border-b border-hairline text-left"
+          >
+            <span className="w-5 shrink-0 text-accent">{perKg === v && <Check size={18} strokeWidth={2} aria-hidden />}</span>
+            <span className="min-w-0 flex-1 text-body">
+              <Num>{`${fmt(v, 1)} g/kg`}</Num>
+              {PRESET_NOTE[v] && <span className="text-footnote text-ink-2"> · {PRESET_NOTE[v]}</span>}
+            </span>
+            <span className="num text-footnote text-ink-2">{grams(v)}</span>
+          </button>
+        ))}
+        <label className="flex min-h-tap items-center gap-3 border-b border-hairline">
+          <span className="w-5 shrink-0 text-accent">{!isPreset && <Check size={18} strokeWidth={2} aria-hidden />}</span>
+          <span className="text-body">Custom</span>
+          <input
+            inputMode="decimal"
+            value={custom}
+            placeholder={`${PROTEIN_PER_KG_MIN}–${PROTEIN_PER_KG_MAX}`}
+            onChange={(e) => setCustom(e.target.value)}
+            onBlur={() => okCustom && choose(typed)}
+            aria-invalid={custom.trim() !== '' && !okCustom}
+            className="num min-h-tap min-w-0 flex-1 bg-transparent text-right text-body outline-none placeholder:text-ink-2"
+          />
+          <span className="num w-10 text-footnote text-ink-2">g/kg</span>
+          <span className="num w-12 text-right text-footnote text-ink-2">{okCustom ? grams(Math.round(typed * 10) / 10) : ''}</span>
+        </label>
+      </div>
+      <p className="py-2 text-footnote text-ink-2">
+        <Num>
+          {`${custom.trim() !== '' && !okCustom ? `Custom must be ${PROTEIN_PER_KG_MIN} to ${PROTEIN_PER_KG_MAX} g/kg. ` : ''}${
+            weightKg ? `Target = g/kg × ${fmt(weightKg, 1)} kg (your trend weight). ` : 'Log your weight on the Body tab to turn this into grams. '
+          }0.8 g/kg is the RDA, a minimum for adults who don’t train; around 1.2–1.6 is usually advised for endurance training.${overridden ? ' The protein target you set below overrides this.' : ''}`}
+        </Num>
+      </p>
+    </Section>
+  )
+}
+
 export function TargetsScreen() {
   const settings = useLiveQuery(async () => (await db.settings.get('me')) ?? { id: 'me' as const })
+  const body = useDayBody(today())
   const [editing, setEditing] = useState<Nutrient | null>(null)
   if (!settings) return null
-  const { ranges, complete } = targetsFor(settings)
-  const defaults = targetsFor({ ...settings, targetOverrides: {} }).ranges
+  // Today's trend weight, as the Diary uses, so protein in grams matches.
+  const profile = { ...settings, weightKg: body?.weightKg ?? settings.weightKg }
+  const { ranges, complete } = targetsFor(profile)
+  const defaults = targetsFor({ ...profile, targetOverrides: {} }).ranges
   const overrides = settings.targetOverrides ?? {}
 
   return (
     <Screen title="Targets" back={{ href: '#/settings', label: 'Settings' }}>
       {!complete && <p className="py-2 text-subhead text-ink-2">Set sex and birth year in Settings to fill in the DRI defaults.</p>}
+      <ProteinPerKg perKg={settings.proteinPerKg ?? 0.8} weightKg={profile.weightKg} overridden={Boolean(overrides[1003])} />
       {GROUPS.map(({ group, label }) => (
         <Section key={group} label={label}>
           {NUTRIENTS.filter((n) => n.group === group).map((n) => (

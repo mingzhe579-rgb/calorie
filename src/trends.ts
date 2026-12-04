@@ -4,7 +4,7 @@ import { NUTRIENTS } from './nutrients'
 import { dayTotals, type Nutrients, type Total } from './nutrition'
 import { addDays, parseISODate } from './date'
 import { ACTIVITY_LEVELS, bmr, targetsFor, type Profile, type Range } from './targets'
-import { massSeries, measuredMaintenance, trendOn, type Point } from './weight'
+import { exerciseBaseline, massSeries, measuredMaintenance, trendOn, type Point } from './weight'
 
 export type DayInput = { date: string; nutrients: Nutrients; estimated?: Nutrients }
 export type BodyInput = { date: string; weightKg?: number; bodyFatPct?: number; exercise: { kcal: number }[] }
@@ -54,8 +54,10 @@ export function buildDays(dates: string[], entries: DayInput[], body: BodyInput[
     const p = { ...profile, weightKg: weightOn(date) }
     const base = bmr(p, parseISODate(date))
     const m = profile.useMeasuredMaintenance ? measuredMaintenance(date, intake, weighIns) : null
-    // Measured maintenance already includes usual exercise.
-    const energyInput = m?.ok ? { exerciseKcal: 0, maintenanceKcal: m.kcal } : { exerciseKcal: exercise }
+    // Measured mode spreads logged exercise: baseline + this day's exercise (M16).
+    const energyInput = m?.ok
+      ? { exerciseKcal: exercise, maintenanceKcal: exerciseBaseline(date, m, (d) => (bodyByDate.get(d)?.exercise ?? []).reduce((s, e) => s + e.kcal, 0)).baseline }
+      : { exerciseKcal: exercise }
     const values: Record<number, number | null> = {}
     for (const n of NUTRIENTS) values[n.id] = day.length ? totals[n.id].value : null
     return {
