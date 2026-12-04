@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { NUTRIENTS } from '../nutrients'
 import { labNumber, parseISODate, printedStamp } from '../date'
 import { ageFor } from '../targets'
-import { ndText, refRange, type Result } from '../labReport'
+import { refRange, type Result } from '../labReport'
 import { MIN_DAYS_FOR_INSIGHTS, type Insight, type Week } from '../weekly'
 import type { Settings } from '../db'
 import { displayName, Field, SECTIONS, SupplementMark, SupplementNote } from './LabReport'
@@ -21,10 +21,10 @@ export type WeekReportData = { settings: Settings; week: Week; interpretation: s
 
 const head = 'text-caption font-semibold tracking-[0.04em] text-ink-2 uppercase'
 
-/** A result cell: "~" outside the underline, ND with its count, blank when nothing was logged. */
+/** A result cell: "~" outside the underline, ND when no food had a value, blank when nothing was logged. */
 function Cell({ r, decimals, flagged }: { r: Result; decimals: number; flagged?: boolean }) {
   if (r.kind === 'none') return <span className="sr-only">nothing logged</span>
-  if (r.kind === 'nd') return <span className="text-caption">{ndText(r)}</span>
+  if (r.kind === 'nd') return <span className="text-caption">ND</span>
   return (
     <>
       {r.estimated && (
@@ -183,8 +183,8 @@ export function WeeklyReport({ data, now, forImage = false }: { data: WeekReport
 
         <div className="mt-3 border-t border-hairline pt-2 text-caption leading-4 text-ink-2 [text-wrap:pretty]">
           <p>* Weekly average outside its reference range: L below, H above. Days are not flagged.</p>
-          <p>A blank day had nothing logged. ND (1/2) in a day = no data for 1 of 2 foods; in WK AVG = no data on 1 of 2 logged days.</p>
-          <p>~ includes values estimated from similar foods. Ranges are the week’s daily targets, averaged.</p>
+          <p>A blank day had nothing logged. ND = no data for any food that day; in WK AVG, for any logged day.</p>
+          <p>~ includes estimated values or foods with no data. Ranges are the week’s daily targets, averaged.</p>
           <SupplementNote shares={week.supplements} perDay />
         </div>
         <p className="mt-2 text-footnote [text-wrap:pretty]">

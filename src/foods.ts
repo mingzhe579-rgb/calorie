@@ -3,7 +3,7 @@ import type { Food } from './nutrients'
 
 // Bundled foods (USDA + SG FoodID) and their offline search index, loaded once.
 
-type FoodDb = { byId: Map<string, Food>; index: MiniSearch<Food> }
+export type FoodDb = { byId: Map<string, Food>; index: MiniSearch<Food> }
 
 let loading: Promise<FoodDb> | null = null
 

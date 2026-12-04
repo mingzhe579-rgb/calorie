@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analyte, ndText, percentText, refRange } from './labReport'
+import { analyte, breakdown, percentText, refRange } from './labReport'
 
 describe('refRange', () => {
   it('brackets ranges the way a printed lab report does', () => {
@@ -13,11 +13,12 @@ describe('refRange', () => {
 
 describe('analyte', () => {
   const full = (value: number) => ({ value, withData: 3, entries: 3, estimated: false })
-  it('is blank when nothing is logged and ND when any food lacked data', () => {
+  it('is blank when nothing is logged, and ND only when no food has a value', () => {
     expect(analyte({ value: null, withData: 0, entries: 0, estimated: false }, { min: 8 }, 1)).toEqual({ kind: 'none' })
-    expect(analyte({ value: 4.1, withData: 2, entries: 3, estimated: false }, { min: 8 }, 1)).toEqual({ kind: 'nd', missing: 1, entries: 3 })
-    expect(analyte({ value: null, withData: 0, entries: 3, estimated: false }, { min: 8 }, 1)).toEqual({ kind: 'nd', missing: 3, entries: 3 })
-    expect(ndText({ missing: 1, entries: 2 })).toBe('ND (1/2)')
+    expect(analyte({ value: null, withData: 0, entries: 3, estimated: false }, { min: 8 }, 1)).toEqual({ kind: 'nd' })
+  })
+  it('prints the sum with "~" when some food had no value at all', () => {
+    expect(analyte({ value: 4.1, withData: 2, entries: 3, estimated: false }, { min: 8 }, 1)).toMatchObject({ kind: 'value', value: 4.1, estimated: true, flag: 'L' })
   })
   it('flags anything outside the range, all day', () => {
     expect(analyte(full(4.1), { min: 8, max: 45 }, 1)).toMatchObject({ flag: 'L' })
@@ -55,8 +56,34 @@ describe('estimates in the report', () => {
     const t = dayTotals([laksa, banana], [1162, 1087])
     expect(analyte(t[1087], { min: 1000, max: 2500 }, 0)).toMatchObject({ kind: 'value', estimated: false })
   })
-  it('is ND only when a food has neither a measured nor an estimated value', () => {
+  it('prints a "~" sum when a food has neither a measured nor an estimated value', () => {
     const t = dayTotals([{ nutrients: { 1162: null } }, banana], [1162])
-    expect(analyte(t[1162], { min: 75 }, 0)).toEqual({ kind: 'nd', missing: 1, entries: 2 })
+    expect(analyte(t[1162], { min: 75 }, 0)).toMatchObject({ kind: 'value', value: 10.3, estimated: true })
+  })
+  it('is ND when no food has any value', () => {
+    const t = dayTotals([{ nutrients: { 1162: null } }], [1162])
+    expect(analyte(t[1162], { min: 75 }, 0)).toEqual({ kind: 'nd' })
+  })
+})
+
+describe('breakdown', () => {
+  const day = [
+    { id: 1, nutrients: { 1162: 10.3 } },
+    { id: 2, nutrients: { 1162: null }, estimated: { 1162: 5.4 } },
+    { id: 3, nutrients: { 1162: null } },
+    { id: 4, nutrients: { 1162: 0.25 } },
+  ]
+  it('marks each food measured, estimated or no data, largest first', () => {
+    expect(breakdown(day, 1162).rows.map((r) => [r.entry.id, r.status])).toEqual([
+      [1, 'measured'],
+      [2, 'estimated'],
+      [4, 'measured'],
+      [3, 'none'],
+    ])
+  })
+  it('adds up to the total the report prints', () => {
+    const b = breakdown(day, 1162)
+    expect(b.total).toBe(dayTotals(day, [1162])[1162].value)
+    expect(b.rows.reduce((s, r) => s + (r.value ?? 0), 0)).toBeCloseTo(b.total!)
   })
 })

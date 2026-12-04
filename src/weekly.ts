@@ -73,12 +73,12 @@ export function buildWeek(start: string, entries: WeekEntry[], body: BodyInput[]
     const logged = results.filter((_, i) => days[i].logged)
     const range = averageRange(loggedDays.map((d) => dayRange(d, n.id)))
     let avg: Result = { kind: 'none' }
-    const nd = logged.filter((r) => r.kind === 'nd').length
-    if (nd) avg = { kind: 'nd', missing: nd, entries: logged.length }
-    else if (logged.length) {
-      const values = logged.map((r) => (r.kind === 'value' ? r.value : 0))
-      const estimated = logged.some((r) => r.kind === 'value' && r.estimated)
-      avg = analyte({ value: mean(values), withData: 1, entries: 1, estimated }, range, n.decimals)
+    // Averaged over the logged days with a value; "~" if any day leaned on an estimate or had none.
+    const valued = logged.filter((r) => r.kind === 'value')
+    if (logged.length && !valued.length) avg = { kind: 'nd' }
+    else if (valued.length) {
+      const estimated = valued.length < logged.length || valued.some((r) => r.estimated)
+      avg = analyte({ value: mean(valued.map((r) => r.value)), withData: 1, entries: 1, estimated }, range, n.decimals)
     }
     rows[n.id] = {
       id: n.id,
