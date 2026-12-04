@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { estimatesFor } from '../gapfill'
 import { ChevronLeft } from 'lucide-react'
 import type { Food } from '../nutrients'
 import { db, MEAL_LABEL, type CustomFood, type DiaryEntry, type Slot, type Recipe } from '../db'
@@ -106,7 +107,9 @@ export function FoodSheet({
 
   const log = async (food: Food, v: AmountValue) => {
     const nutrients = scaleNutrients(food.per100g, v.grams)
-    const estimated = food.est100g ? scaleNutrients(food.est100g, v.grams) : undefined
+    // Estimates for what the food lacks, fixed at log time like the measured snapshot.
+    const est100g = await estimatesFor(food)
+    const estimated = est100g ? scaleNutrients(est100g, v.grams) : undefined
     if (state?.mode === 'edit') {
       await db.diary.update(state.entry.id!, { foodId: food.id, name: food.name, meal: v.meal, quantity: v.quantity, serving: v.serving, grams: v.grams, nutrients, estimated })
       if (v.photos) await savePhotos(state.entry.id!, state.entry.date, v.photos)

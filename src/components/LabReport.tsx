@@ -5,7 +5,9 @@ import { NUTRIENTS } from '../nutrients'
 import { labNumber, printedStamp } from '../date'
 import { ageFor, type DayTargets, type Range } from '../targets'
 import type { Total } from '../nutrition'
-import { analyte, ndText, percentText, refRange } from '../labReport'
+import { analyte, breakdown, percentText, refRange } from '../labReport'
+import { Sheet } from './Sheet'
+import { amountLabel } from './DiaryRow'
 import { supplementShares, type SupplementShare } from '../supplements'
 
 // A printed pathology-style report of the day's intake (DESIGN.md: Lab report).
@@ -29,7 +31,7 @@ export const SECTIONS: { title: string; lines: Line[] }[] = [
 // margin * | analyte | % | result | L/H | unit | ref. range. Under 360px the % column
 // drops (screen readers still hear it) so names keep room on a 320px phone.
 export const GRID =
-  'grid grid-cols-[0.625rem_minmax(0,1fr)_2.25rem_3rem_0.625rem_2.375rem_5.5rem] max-[359px]:grid-cols-[0.625rem_minmax(0,1fr)_3rem_0.625rem_2.375rem_5.5rem] gap-x-1'
+  'grid grid-cols-[0.625rem_minmax(0,1fr)_2.25rem_3.5rem_0.625rem_2.375rem_5.5rem] max-[359px]:grid-cols-[0.625rem_minmax(0,1fr)_3.5rem_0.625rem_2.375rem_5.5rem] gap-x-1'
 
 const fmt = (n: number, decimals: number) => n.toLocaleString('en-SG', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
 
@@ -95,13 +97,35 @@ export function SupplementNote({ shares, perDay }: { shares: SupplementShare[]; 
   )
 }
 
-export function AnalyteRow({ id, total, range, parent, child, refOverride, supplemented }: { id: number; total: Total; range?: Range; parent?: boolean; child?: boolean; refOverride?: string; supplemented?: boolean }) {
+export function AnalyteRow({
+  id,
+  total,
+  range,
+  parent,
+  child,
+  refOverride,
+  supplemented,
+  onOpen,
+}: {
+  id: number
+  total: Total
+  range?: Range
+  parent?: boolean
+  child?: boolean
+  refOverride?: string
+  supplemented?: boolean
+  onOpen?: () => void // tap: the breakdown sheet
+}) {
   const n = byId.get(id)!
   const r = analyte(total, range, n.decimals)
   const flagged = r.kind === 'value' && r.flag !== null
   const ref = refOverride ?? refRange(range)
+  const Row = onOpen ? 'button' : 'div'
   return (
-    <div className={`${GRID} items-baseline py-1`}>
+    <Row
+      {...(onOpen ? { type: 'button' as const, onClick: onOpen } : {})}
+      className={`${GRID} items-baseline py-1 ${onOpen ? 'pressable min-h-tap w-full content-center text-left' : ''}`}
+    >
       <span className="num text-footnote font-bold" aria-hidden>
         {flagged ? '*' : ''}
       </span>
@@ -111,8 +135,7 @@ export function AnalyteRow({ id, total, range, parent, child, refOverride, suppl
         {flagged && <span className="sr-only"> ({r.kind === 'value' && r.flag === 'H' ? 'above' : 'below'} reference range)</span>}
       </span>
       {r.kind === 'nd' ? (
-        // ND spans the empty % cell so its count fits: 'ND (1/2)'
-        <span className="num col-span-2 text-right text-footnote whitespace-nowrap max-[359px]:col-span-1 max-[359px]:text-caption">{ndText(r)}</span>
+        <span className="num col-span-2 text-right text-footnote whitespace-nowrap max-[359px]:col-span-1">ND</span>
       ) : (
         <>
           <span className="num text-right text-caption text-ink-2 max-[359px]:sr-only">{r.kind === 'value' ? percentText(r.percent) : ''}</span>
@@ -138,7 +161,49 @@ export function AnalyteRow({ id, total, range, parent, child, refOverride, suppl
       </span>
       <span className="num text-caption text-ink-2">{n.unit}</span>
       <span className="num text-caption text-ink-2">{ref}</span>
-    </div>
+    </Row>
+  )
+}
+
+const STATUS = { measured: 'measured', estimated: 'estimated', none: 'no data' } as const
+
+/** A row's breakdown: each food's contribution to the day's total, and where its value came from. */
+function Breakdown({ id, entries, onClose }: { id: number | null; entries: DiaryEntry[]; onClose: () => void }) {
+  const n = id === null ? null : byId.get(id)!
+  const b = id === null ? null : breakdown(entries, id)
+  const approx = b !== null && b.rows.some((r) => r.status !== 'measured')
+  return (
+    <Sheet open={id !== null} onOpenChange={(o) => !o && onClose()} title={n ? `${n.name} by food` : 'Breakdown'} fit>
+      {n && b && (
+        <div className="min-h-0 overflow-y-auto px-gutter pb-[max(12px,env(safe-area-inset-bottom))]">
+          <div className="flex items-baseline justify-between gap-3 pt-1">
+            <h2 className="text-title font-semibold">{n.name}</h2>
+            <p className="num shrink-0 text-headline">
+              {b.total === null ? 'ND' : `${approx ? '~' : ''}${fmt(b.total, n.decimals)} ${n.unit}`}
+            </p>
+          </div>
+          <ul className="mt-2 border-t border-hairline">
+            {b.rows.map(({ entry, value, status }) => (
+              <li key={entry.id} className="flex min-h-tap items-center gap-3 border-b border-hairline py-1">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-body">{entry.name}</span>
+                  <span className="num block truncate text-footnote text-ink-2">{amountLabel(entry)}</span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="num block text-body">
+                    {value === null ? '—' : `${status === 'estimated' ? '~' : ''}${fmt(value, n.decimals)} ${n.unit}`}
+                  </span>
+                  <span className="block text-caption text-ink-2">{STATUS[status]}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="py-2 text-footnote text-ink-2">
+            Estimated values come from the closest food in the database with this nutrient, scaled to the food’s energy. A food with no data adds nothing, so the total may be low.
+          </p>
+        </div>
+      )}
+    </Sheet>
   )
 }
 
@@ -171,6 +236,7 @@ export function LabReport({
   }, [])
   const last = entries.reduce<number | null>((m, e) => (m === null || e.loggedAt > m ? e.loggedAt : m), null)
   const energyRange = targets.energy === null ? undefined : { max: targets.energy }
+  const [open, setOpen] = useState<number | null>(null)
   const shares = supplementShares(entries)
   const supplemented = new Set(shares.map((s) => s.id))
 
@@ -243,8 +309,11 @@ export function LabReport({
                 refOverride={line.id === 1008 && targets.energy !== null ? `(≈ ${fmt(targets.energy, 0)})` : undefined}
                 parent={Boolean(line.children)}
                 supplemented={supplemented.has(line.id)}
+                onOpen={() => setOpen(line.id)}
               />
-              {line.children?.map((c) => <AnalyteRow key={c} id={c} total={totals[c]} range={targets.ranges[c]} child supplemented={supplemented.has(c)} />)}
+              {line.children?.map((c) => (
+                <AnalyteRow key={c} id={c} total={totals[c]} range={targets.ranges[c]} child supplemented={supplemented.has(c)} onOpen={() => setOpen(c)} />
+              ))}
             </Fragment>
           ))}
         </div>
@@ -254,8 +323,8 @@ export function LabReport({
       <div className="mt-3 border-t border-hairline pt-2 text-caption leading-4 text-ink-2 [text-wrap:pretty]">
         {entries.length > 0 && (
           <>
-            <p>* Outside the reference range: L below, H above. ND (1/2) = no data for 1 of 2 foods logged.</p>
-            <p>~ includes values estimated from similar foods.</p>
+            <p>* Outside the reference range: L below, H above. ND = no data for any food logged.</p>
+            <p>~ includes estimated values or foods with no data; tap a row for details.</p>
             <SupplementNote shares={shares} />
           </>
         )}
@@ -265,6 +334,7 @@ export function LabReport({
         </p>
       </div>
       <p className="border-t border-ink pt-1 pb-2 text-center text-caption tracking-[0.04em] text-ink-2 uppercase">End of report</p>
+      <Breakdown id={open} entries={entries} onClose={() => setOpen(null)} />
     </section>
   )
 }

@@ -60,10 +60,11 @@ describe('buildWeek', () => {
     expect(w.rows[1003].days[5]).toEqual({ kind: 'none' })
     expect(w.rows[1003].avg).toMatchObject({ kind: 'value', value: 30 })
   })
-  it('keeps the daily rules in day cells: "~" for estimates, ND for a food without data', () => {
+  it('keeps the daily rules in day cells: "~" for estimates, ND when no food has a value', () => {
     expect(w.rows[1162].days[0]).toMatchObject({ kind: 'value', estimated: true })
-    expect(w.rows[1087].days[3]).toEqual({ kind: 'nd', missing: 1, entries: 1 })
-    expect(w.rows[1087].avg).toEqual({ kind: 'nd', missing: 1, entries: 5 }) // 1 of 5 days lacked data
+    expect(w.rows[1087].days[3]).toEqual({ kind: 'nd' })
+    // Averaged over the 4 days with a value, and "~" because one logged day had none.
+    expect(w.rows[1087].avg).toMatchObject({ kind: 'value', estimated: true })
     expect(w.rows[1162].avg).toMatchObject({ kind: 'value', estimated: true })
   })
   it('flags the weekly average and counts low and high days', () => {

@@ -10,7 +10,8 @@
     "icons": "node scripts/build-icons.mjs",
     "data:usda": "tsx scripts/build-usda.ts",
     "test": "vitest run",
-    "data:sg": "tsx scripts/build-sgfoodid.ts && tsx scripts/estimate-sg.ts"
+    "data:sg": "tsx scripts/build-sgfoodid.ts && tsx scripts/estimate-sg.ts",
+    "data:groups": "tsx scripts/build-groups.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

@@ -57,7 +57,7 @@ USDA and SG FoodID get bundled into the app as compact JSON at build time. Open 
 2. **Food-group median:** every other dish, and any nutrient its recipe lacks, gets the median nutrient-per-kcal of USDA foods in matching food groups, times the dish's energy.
 3. **Never overwrite a measured value.** `per100g` stays measured-only; estimates go in a separate `est100g` that never shares a key with `per100g`, so the source of every number is known. A diary entry snapshots both (`nutrients` and `estimated`); a custom recipe whose total leans on any ingredient estimate stores that nutrient in `est100g`.
 4. **Totals** (`dayTotals`): each entry contributes its measured value, else its estimate. A total records whether any estimate went in.
-5. **Display:** the lab report prints "~" before a result that includes an estimate, with the footnote "~ includes values estimated from similar foods"; the amount preview does the same. L/H flags apply as usual. ND appears only when a logged food has neither a measured nor an estimated value.
+5. **Display:** the lab report prints "~" before a result that includes an estimate, with the footnote "~ includes values estimated from similar foods"; the amount preview does the same. L/H flags apply as usual. Since the gap-filling change (below), results are always the sum, "~" when any food was estimated or had no value, and ND only when no food has any value.
 
 ## Data model
 
@@ -68,10 +68,10 @@ There are eight Dexie tables. Bundled foods are read-only JSON. Diary entries co
 | `foods` (bundled JSON, not Dexie) | `id` (`usda:171705`, `sg:1234`), `name`, `source`, `per100g: {nutrientId: number \| null}`, `servings: [{label, grams}]` | Loaded into MiniSearch at startup |
 | `customFoods` | Same shape as `foods` + `barcode?`, `createdAt` | Also holds cached Open Food Facts products (`source: 'off'`) and supplements (M15: `source: 'supplement'`, id `supp:…`, values per unit stored as per 100 "g" of a nominal 1 g unit) |
 | `recipes` | `id`, `name`, `ingredients: [{foodId, grams}]`, `totalCookedGrams?`, `servings` | Nutrients computed from ingredients, never stored by hand |
-| `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks/supplements), `foodId`, `grams`, `nutrients` (snapshot), `loggedAt` | Index on `date` |
+| `diary` | `id`, `date` (YYYY-MM-DD), `meal` (breakfast/lunch/dinner/snacks/supplements), `foodId`, `grams`, `nutrients` (snapshot), `estimated?` (estimates for what the food lacked, also a snapshot), `loggedAt` | Index on `date` |
 | `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
 | `photos` (M13) | `id`, `diaryId`, `date`, `blob` (JPEG ≤1280 px), `thumb` (JPEG ≤160 px), `createdAt` | Any number per diary entry, shown in `createdAt` order. Added in Dexie v3 / backup schemaVersion 3. Deleted with its entry (Undo brings both back) |
-| `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11), `recognition?: {enabled, model}` (M14) | Single row |
+| `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11), `recognition?: {enabled, model}` (M14), `estimatesBackfilled?` (gap-fill backfill done) | Single row |
 | `secrets` (M14) | `id: 'anthropicKey'`, `value` | Device only: not in backups, and kept when a backup is restored. Dexie v4 |
 
 Backup = a `.zip` (M13): `data.json` holds every Dexie table plus a `schemaVersion`, with each photo row pointing at `photos/<id>.jpg` and `photos/<id>-thumb.jpg` in the zip. Older backups (a bare `.json`, schemaVersion 1–2, no photos) still import. Import replaces everything after a confirm dialog.
@@ -129,7 +129,7 @@ The app looks like a clinical lab printout and behaves like a native iOS app. Ea
   3. **Panel title**, bold and underlined: DAILY INTAKE PROFILE.
   4. **Sections** as bold uppercase headers: ENERGY & MACRONUTRIENTS, MINERALS, VITAMINS. Sub-items are indented under a bold parent, like a haematology panel: Fat → Saturated fat, Omega-3; Carbohydrate → Sugars, Fibre.
   5. **Analyte rows:** name, % of target in a narrow column ("44 %"), result (monospace, right-aligned), unit and reference range (left-aligned). Ranges read "(RDA–UL)" when both exist, "(≥ RDA)" with no UL, and "(< limit)" for sodium, saturated fat, sugars and cholesterol. Those four limits follow Singapore's HPB: sodium < 2,000 mg, saturated fat and sugars < 10% of energy, cholesterol < 300 mg.
-  6. **Out of range:** an asterisk in the left margin, the result in bold and underlined, and a printed L (below) or H (above) after it. No colour; in-range rows stay plain, and lows are marked all day. A result is "ND (1/2)" whenever any food logged lacked that nutrient (here 1 of 2 foods), explained in a footnote.
+  6. **Out of range:** an asterisk in the left margin, the result in bold and underlined, and a printed L (below) or H (above) after it. No colour; in-range rows stay plain, and lows are marked all day. A result is the sum of measured and estimated values, with "~" when it includes an estimate or a food with no data, and ND only when no food has any value; tapping a row shows each food's share.
   7. **Footer:** "Page 1 of 1" and the reference sources (US Dietary Reference Intakes; HPB limits).
 - **Colour only for meaning:** in-range values stay plain ink. Outside the lab report, **L** in amber = under target and **H** in red = over the upper limit (energy ring, Trends). One clinical-blue accent for anything you can tap. No gradients.
 
@@ -240,6 +240,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M13 | Picture log | Built (try the camera on the iPhone) |
 | M14 | AI food recognition from photos | Built (try a real hawker photo with your key) |
 | M15 | Supplements | Built (add your own from their labels) |
+| — | Gap-filling: values instead of ND | Built (check a day with a custom or OFF food) |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -341,8 +342,8 @@ Done when: the Monday sheet appears once, past weeks are browsable, and Share pr
 
 **As built** (`src/weekly.ts`, `src/components/WeeklyReport.tsx`):
 - **Weeks** run Mon–Sun on Singapore dates (`sgtToday`); the week turns at midnight SGT.
-- **Day cells** use the daily report's rules (`analyte`): "~" for estimates, "ND (1/2)" for a food without data, and blank for a day with nothing logged.
-- **WK AVG** is the mean over logged days. It is ND ("ND (1/5)" = no data on 1 of 5 logged days) when any logged day is ND, and "~" when any day used an estimate. It is flagged against the week's daily ranges averaged; energy is shown against the averaged target.
+- **Day cells** use the daily report's rules (`analyte`): "~" for estimates or a food without data, "ND" when no food that day had a value, and blank for a day with nothing logged.
+- **WK AVG** is the mean over logged days. It averages the logged days that have a value, with "~" when any day used an estimate or had none, and is ND only when no logged day has a value. It is flagged against the week's daily ranges averaged; energy is shown against the averaged target.
 - **Interpretation** lists nutrients below or above range on ≥4 days, then "N of 7 days logged".
 - **Insights** that come from food logs need ≥3 logged days, and say "Based on N of 7 days" when fewer than 7 are logged. Each one also has its own rule:
   - **Top sources:** the most out-of-range nutrient (by distance from the bound it crossed) and its top 3 foods, as % of the weekly total. Shares under 0.5 % show as "< 1 %".
@@ -424,6 +425,23 @@ Supplements were a "later idea": logged as custom foods, they mixed into food se
 - **Kept apart from food:** Add food never lists supplements (search, Recent, My foods); Add supplement lists only supplements, with New supplement and Edit. Amounts are in units only ("2 tablets"); kcal shows only for a supplement with energy. Weekly insights don't count supplements as foods.
 - **Reports:** the lab report and the weekly report (daily averages) mark supplemented nutrients with † and list food vs supplement amounts in the footer.
 - **Supplement-only upper limits:** the DRI ULs for magnesium (350 mg), niacin (35 mg), vitamin E (1,000 mg) and folic acid (1,000 µg = 1,700 µg DFE) cover supplements only, so food totals are never flagged against them (see `targets.ts`). With M15 the supplement share is checked against them (`SUPPLEMENT_UL`): over it, the footer line is in ink with "above the 35 mg upper limit for supplements" in bold.
+
+### Gap-filling: values instead of ND (after M15)
+
+The report printed "ND (x/y)" whenever any logged food lacked a nutrient, which hid useful totals. Now a value is almost always shown.
+
+1. **Supplements:** an unlisted nutrient is 0, not missing (M15). The same goes for a custom food where you typed 0; a blank stays missing.
+2. **Runtime gap-filling** (`src/gapfill.ts`) for foods without build-time estimates: custom foods, Open Food Facts products, recipes and USDA items (SG FoodID keeps its M9 estimates). For each nutrient the food has neither measured nor estimated:
+   - from the closest bundled food that has it: MiniSearch on the food's name, where a close match contains every word (fuzzy for long words), at least 20 kcal per 100 g, not the food itself; the first of the top 5 with a value. Scaled per kcal: value ÷ match kcal × food kcal.
+   - otherwise from the M9 food-group median (per kcal) of the nearest bundled food (any word matching), or of all USDA foods if nothing is near. `public/data/groups.json` holds the medians and each bundled food's group (`npm run data:groups`, after data:usda and data:sg; `scripts/food-groups.ts` holds M9's group mapping).
+   - nothing for energy itself, nothing for a food with no energy, and never over a measured value.
+   The estimates are stored on the diary entry's `estimated` field at log time, like SG FoodID estimates.
+3. **Report:** always the sum of measured and estimated values, with "~" if it includes an estimate or a food with no value at all. ND only when no food has any value. The weekly report follows suit: WK AVG averages the days with a value.
+4. **Breakdown sheet:** tapping a lab report row shows each food's contribution, marked measured, estimated or no data. It adds up to the printed total.
+5. **Footnote:** "~ includes estimated values or foods with no data; tap a row for details."
+6. **Backfill** (`src/backfill.ts`): once, on app start, entries with no estimates get them from their own snapshot (not today's version of the food). Then `settings.estimatesBackfilled` is set; restoring an older backup runs it again on the next open.
+
+Limits: recipes still sum only their ingredients' values, so an ingredient with no data adds nothing before the recipe's own gaps are filled. Estimates borrow a similar food's ratios per kcal, so a fortified product (such as a malt drink with added vitamins) is only as good as its closest match.
 
 ## iPhone gotchas
 
