@@ -285,6 +285,8 @@ Do not commit any real health data.
 
 Done when: importing the same file twice adds nothing, and a newer export adds only the new days.
 
+**Weigh-in banner** (added after M15; `src/weighIn.ts`, `WeighInBanner` in `Diary.tsx`): while today (Asia/Singapore date) has no weight in `bodyLog`, the top of the Diary shows "No weigh-in today." with **Paste from Health** (the same flow and preview sheet as Settings, via `useScaleImport`) and an × to dismiss. A dismissal or a successful import hides it for the rest of that day, even if the import had no reading for today; the day is kept in `localStorage` on this device only (not in backups). It looks again when the app returns from the background. The clipboard is read only on the button's tap.
+
 ### M11 — Trend weight + measured maintenance
 
 ```
