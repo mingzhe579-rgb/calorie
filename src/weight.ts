@@ -101,3 +101,17 @@ export function measuredMaintenance(date: string, intake: Map<string, number>, w
   }
   return { ok: false, days: span, logged, weighIns: weighInCount, moreDays: Math.max(1, more) }
 }
+
+/**
+ * Measured maintenance with logged exercise spread out (M16): the baseline is measured
+ * maintenance minus the average daily logged exercise over the same window (the `days`
+ * before `date`), so a day's maintenance is baseline + that day's exercise. Workout days
+ * get more, rest days less, and over the window the total still matches measured maintenance.
+ */
+export function exerciseBaseline(date: string, m: Extract<Maintenance, { ok: true }>, exerciseOn: (date: string) => number) {
+  const end = addDays(date, -1)
+  let sum = 0
+  for (let i = 0; i < m.days; i++) sum += exerciseOn(addDays(end, -i))
+  const averageExercise = sum / m.days
+  return { baseline: m.kcal - averageExercise, averageExercise }
+}

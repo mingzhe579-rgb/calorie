@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type BodyLog, type Settings } from './db'
 import { addDays } from './date'
 import { dayTotals } from './nutrition'
-import { measuredMaintenance, trendOn, type Maintenance, type Point } from './weight'
+import { exerciseBaseline, measuredMaintenance, trendOn, type Maintenance, type Point } from './weight'
 
 export type Exercise = BodyLog['exercise'][number]
 
@@ -25,6 +25,8 @@ export function useDayBody(date: string) {
     for (const d of new Set(diary.map((e) => e.date))) intake.set(d, dayTotals(diary.filter((e) => e.date === d), [1008])[1008].value ?? 0)
     const exercise = entry?.exercise ?? []
     const trend = trendOn(weighIns, date)
+    const maintenance = measuredMaintenance(date, intake, weighIns)
+    const exerciseByDate = new Map(logs.map((b) => [b.date, b.exercise.reduce((s, e) => s + e.kcal, 0)]))
     return {
       entry,
       logs,
@@ -34,7 +36,9 @@ export function useDayBody(date: string) {
       weightKg: trend ?? weighIns[0]?.value ?? legacy,
       weightSource: (trend !== null ? 'trend' : weighIns.length ? 'first' : legacy !== undefined ? 'profile' : undefined) as 'trend' | 'first' | 'profile' | undefined,
       paired,
-      maintenance: measuredMaintenance(date, intake, weighIns),
+      maintenance,
+      // Measured mode (M16): maintenance less the window's average logged exercise.
+      spread: maintenance.ok ? exerciseBaseline(date, maintenance, (d) => exerciseByDate.get(d) ?? 0) : null,
     }
   }, [date])
 }
@@ -45,10 +49,13 @@ export type DayBody = NonNullable<ReturnType<typeof useDayBody>>
 export const usesMeasured = (s: Pick<Settings, 'useMeasuredMaintenance'>, m: Maintenance): m is Extract<Maintenance, { ok: true }> =>
   Boolean(s.useMeasuredMaintenance && m.ok)
 
-/** What targetsFor needs from the body log. Measured maintenance already includes usual exercise. */
+/**
+ * What targetsFor needs from the body log. In measured mode the day's logged exercise is added
+ * to a baseline that has the window's average exercise taken out (M16), so it isn't counted twice.
+ */
 export function targetInput(s: Settings, day: DayBody) {
-  const m = usesMeasured(s, day.maintenance) ? day.maintenance : null
-  return { weightKg: day.weightKg, exerciseKcal: m ? 0 : day.exerciseKcal, maintenanceKcal: m?.kcal }
+  const measured = usesMeasured(s, day.maintenance) && day.spread
+  return { weightKg: day.weightKg, exerciseKcal: day.exerciseKcal, maintenanceKcal: measured ? day.spread!.baseline : undefined }
 }
 
 async function update(date: string, change: (b: BodyLog) => BodyLog) {
