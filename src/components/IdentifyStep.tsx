@@ -26,6 +26,7 @@ export function IdentifyStep({
   ready,
   search,
   onPick,
+  onEstimate,
   onSearch,
 }: {
   photo: PhotoDraft
@@ -35,6 +36,8 @@ export function IdentifyStep({
   ready: boolean
   search: (query: string) => Food[]
   onPick: (food: Food, grams?: number) => void
+  /** Ask Claude to estimate this dish's ingredients and nutrients. */
+  onEstimate: (guess: Guess) => void
   /** Give up on suggestions and search by hand, keeping the photo; `note` says why. */
   onSearch: (note?: string) => void
 }) {
@@ -53,6 +56,7 @@ export function IdentifyStep({
   }, [photo.blob, apiKey, model, onSearch])
 
   const suggestions: Suggestion[] | null = guesses && ready ? suggest(guesses, search) : null
+  const matched = suggestions?.some((s) => s.foods.length > 0)
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-gutter pb-[max(16px,env(safe-area-inset-bottom))]">
@@ -63,10 +67,10 @@ export function IdentifyStep({
           <p className="text-footnote text-ink-2" aria-live="polite">
             {!suggestions
               ? 'Asking Claude what’s in the photo.'
-              : suggestions.length
-                ? 'Pick the closest food. You can change the amount next.'
-                : guesses?.length
-                  ? 'Claude named the dish, but no food in the database matches it.'
+              : matched
+                ? 'Pick the closest food, or let Claude estimate the dish.'
+                : suggestions.length
+                  ? 'No food in the database matches. Claude can estimate it.'
                   : 'No food was recognised in this photo.'}
           </p>
         </div>
@@ -85,14 +89,19 @@ export function IdentifyStep({
               <FoodRow key={f.id} food={f} grams={guess.estimatedGrams || undefined} onPick={() => onPick(f, guess.estimatedGrams || undefined)} />
             ))}
           </ul>
+          <button type="button" onClick={() => onEstimate(guess)} className="pressable flex min-h-tap w-full items-center border-b border-hairline text-body text-accent">
+            Let Claude estimate
+          </button>
         </section>
       ))}
 
       <button type="button" onClick={() => onSearch()} className="pressable mt-3 flex min-h-tap w-full items-center text-body text-accent">
-        {suggestions?.length ? 'None of these: search instead' : 'Search instead'}
+        {matched ? 'None of these: search instead' : 'Search instead'}
       </button>
       {suggestions && suggestions.length > 0 && (
-        <p className="pt-1 text-footnote text-ink-2">Dish names and weights are Claude’s guesses from the photo. Nutrients come from the food you pick, not from Claude.</p>
+        <p className="pt-1 text-footnote text-ink-2">
+          Dish names and weights are Claude’s guesses from the photo. A food you pick brings its own nutrients; with Let Claude estimate, the ingredients, energy, protein, carbs, fat and fibre come from Claude.
+        </p>
       )}
     </div>
   )

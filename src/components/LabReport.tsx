@@ -9,6 +9,7 @@ import { analyte, breakdown, percentText, refRange } from '../labReport'
 import { Sheet } from './Sheet'
 import { amountLabel } from './DiaryRow'
 import { supplementShares, type SupplementShare } from '../supplements'
+import { claudeShares, isClaudeEstimate } from '../estimate'
 
 // A printed pathology-style report of the day's intake (DESIGN.md: Lab report).
 // Out of range is typographic, as on a printout: an asterisk in the margin and the
@@ -64,6 +65,18 @@ export function SupplementMark() {
   )
 }
 
+/** "‡" after an analyte whose total includes a Claude estimate from a photo. */
+function ClaudeMark() {
+  return (
+    <>
+      <span className="num" aria-hidden>
+        {' ‡'}
+      </span>
+      <span className="sr-only"> (includes a Claude estimate)</span>
+    </>
+  )
+}
+
 /** Footer lines splitting each supplemented nutrient into food and supplements (M15). */
 export function SupplementNote({ shares, perDay }: { shares: SupplementShare[]; perDay?: boolean }) {
   if (!shares.length) return null
@@ -105,6 +118,7 @@ export function AnalyteRow({
   child,
   refOverride,
   supplemented,
+  claude,
   onOpen,
 }: {
   id: number
@@ -114,6 +128,7 @@ export function AnalyteRow({
   child?: boolean
   refOverride?: string
   supplemented?: boolean
+  claude?: boolean // includes a Claude estimate
   onOpen?: () => void // tap: the breakdown sheet
 }) {
   const n = byId.get(id)!
@@ -132,6 +147,7 @@ export function AnalyteRow({
       <span className={`text-footnote hyphens-auto [overflow-wrap:anywhere] ${parent ? 'font-semibold' : ''} ${child ? 'pl-3' : ''}`}>
         {displayName(n.name)}
         {supplemented && <SupplementMark />}
+        {claude && <ClaudeMark />}
         {flagged && <span className="sr-only"> ({r.kind === 'value' && r.flag === 'H' ? 'above' : 'below'} reference range)</span>}
       </span>
       {r.kind === 'nd' ? (
@@ -166,6 +182,8 @@ export function AnalyteRow({
 }
 
 const STATUS = { measured: 'measured', estimated: 'estimated', none: 'no data' } as const
+// A Claude-estimated food's own values are Claude's, not measured.
+const statusText = (entry: DiaryEntry, status: keyof typeof STATUS) => (status === 'measured' && isClaudeEstimate(entry.foodId) ? 'Claude estimate' : STATUS[status])
 
 /** A row's breakdown: each food's contribution to the day's total, and where its value came from. */
 function Breakdown({ id, entries, onClose }: { id: number | null; entries: DiaryEntry[]; onClose: () => void }) {
@@ -193,7 +211,7 @@ function Breakdown({ id, entries, onClose }: { id: number | null; entries: Diary
                   <span className="num block text-body">
                     {value === null ? '—' : `${status === 'estimated' ? '~' : ''}${fmt(value, n.decimals)} ${n.unit}`}
                   </span>
-                  <span className="block text-caption text-ink-2">{STATUS[status]}</span>
+                  <span className="block text-caption text-ink-2">{statusText(entry, status)}</span>
                 </span>
               </li>
             ))}
@@ -239,6 +257,7 @@ export function LabReport({
   const [open, setOpen] = useState<number | null>(null)
   const shares = supplementShares(entries)
   const supplemented = new Set(shares.map((s) => s.id))
+  const claude = claudeShares(entries)
 
   return (
     <section aria-labelledby="lab-title" className="mt-6 border-t border-ink">
@@ -309,10 +328,11 @@ export function LabReport({
                 refOverride={line.id === 1008 && targets.energy !== null ? `(≈ ${fmt(targets.energy, 0)})` : undefined}
                 parent={Boolean(line.children)}
                 supplemented={supplemented.has(line.id)}
+                claude={claude.ids.has(line.id)}
                 onOpen={() => setOpen(line.id)}
               />
               {line.children?.map((c) => (
-                <AnalyteRow key={c} id={c} total={totals[c]} range={targets.ranges[c]} child supplemented={supplemented.has(c)} onOpen={() => setOpen(c)} />
+                <AnalyteRow key={c} id={c} total={totals[c]} range={targets.ranges[c]} child supplemented={supplemented.has(c)} claude={claude.ids.has(c)} onOpen={() => setOpen(c)} />
               ))}
             </Fragment>
           ))}
@@ -326,6 +346,7 @@ export function LabReport({
             <p>* Outside the reference range: L below, H above. ND = no data for any food logged.</p>
             <p>~ includes estimated values or foods with no data; tap a row for details.</p>
             <SupplementNote shares={shares} />
+            {claude.names.length > 0 && <p className="mt-1">‡ Includes a Claude estimate from a photo: {claude.names.join(', ')}.</p>}
           </>
         )}
         {targets.proteinBasis && (

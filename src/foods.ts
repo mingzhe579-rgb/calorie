@@ -38,4 +38,4 @@ export function searchFoods({ byId, index }: FoodDb, query: string, limit = 50):
   return hits.slice(0, limit).map((h) => byId.get(h.id as string)!)
 }
 
-export const SOURCE_LABEL: Record<Food['source'], string> = { usda: 'USDA', sg: 'SG FoodID', off: 'Open Food Facts', custom: 'Custom', recipe: 'Recipe', supplement: 'Supplement' }
+export const SOURCE_LABEL: Record<Food['source'], string> = { usda: 'USDA', sg: 'SG FoodID', off: 'Open Food Facts', custom: 'Custom', recipe: 'Recipe', supplement: 'Supplement', claude: 'Claude estimate' }

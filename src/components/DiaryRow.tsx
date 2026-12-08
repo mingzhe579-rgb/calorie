@@ -3,6 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import type { DiaryEntry } from '../db'
 import { useBlobUrl } from '../photos'
 import { isSupplement } from '../supplements'
+import { isClaudeEstimate } from '../estimate'
 import { fmt, fmtGrams } from './AmountForm'
 
 const DELETE_W = 88
@@ -112,7 +113,10 @@ export function DiaryRow({
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-body">{entry.name}</span>
-            <span className="num block truncate text-footnote text-ink-2">{amountLabel(entry)}</span>
+            <span className="block truncate text-footnote text-ink-2">
+              <span className="num">{amountLabel(entry)}</span>
+              {isClaudeEstimate(entry.foodId) && ' · Claude estimate'}
+            </span>
           </span>
           {isSupplement(entry.foodId) && !kcal ? null : kcal == null ? (
             <span className="text-footnote text-ink-2">no data</span>
