@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readCsv } from './csv'
 import { buildUsdaFoods, pickNutrients, portionLabel, type UsdaTables } from './usda'
-import { NUTRIENTS, OMEGA_3 } from '../src/nutrients'
+import { EPA_DHA, NUTRIENTS, OMEGA_3 } from '../src/nutrients'
 
 // Fixtures use the real FoodData Central CSV layout (every field quoted).
 const food = readCsv(`"fdc_id","data_type","description","food_category_id","publication_date"
@@ -109,5 +109,51 @@ describe('pickNutrients', () => {
 describe('portionLabel', () => {
   it('drops trailing .0 and the "undetermined" unit', () => {
     expect(portionLabel({ amount: '1.0', portion_description: '', modifier: 'serving' }, 'undetermined')).toBe('1 serving')
+  })
+})
+
+describe('M17 nutrients', () => {
+  // A made-up egg and fish (not real values), in the FDC layout.
+  const food17 = readCsv(`"fdc_id","data_type","description","food_category_id","publication_date"
+"1","sr_legacy_food","Test egg","1","2019-04-01"
+"2","foundation_food","Test fish","15","2020-04-01"
+`)
+  const fn17 = readCsv(`"id","fdc_id","nutrient_id","amount","data_points","derivation_id","min","max","median","footnote","min_year_acquired"
+"1","1","1098","0.072","","","","","","",""
+"2","1","1101","0.028","","","","","","",""
+"3","1","1103","30.7","","","","","","",""
+"4","1","1170","1.4","","","","","","",""
+"5","1","1180","294","","","","","","",""
+"6","1","1257","0.04","","","","","","",""
+"7","1","1292","3.66","","","","","","",""
+"8","1","1293","1.91","","","","","","",""
+"9","1","1269","1.15","","","","","","",""
+"10","1","1278","0.004","","","","","","",""
+"11","1","1272","0.058","","","","","","",""
+"12","1","1057","0","","","","","","",""
+"13","1","1018","0","","","","","","",""
+"14","1","1051","76.2","","","","","","",""
+"15","2","1316","0.5","","","","","","",""
+"16","2","1272","1.1","","","","","","",""
+`)
+  const t17 = (listing: string): UsdaTables => ({ listing: readCsv(listing), food: food17, foodNutrient: fn17, foodPortion: readCsv(`"id","fdc_id","seq_num","amount","measure_unit_id","portion_description","modifier","gram_weight","data_points","footnote","min_year_acquired"\n`), measureUnit })
+  const [egg] = buildUsdaFoods(t17(`"fdc_id","NDB_number"\n"1","1"\n`))
+  const [fish] = buildUsdaFoods(t17(`"fdc_id","NDB_number","footnote"\n"2","2",""\n`))
+
+  it('parses each new ID, converting copper to µg and EPA + DHA to mg', () => {
+    const p = egg.per100g
+    expect(p[1098]).toBe(72) // 0.072 mg
+    expect(p[1101]).toBe(0.028)
+    expect(p[1103]).toBe(30.7)
+    expect(p[1170]).toBe(1.4)
+    expect(p[1180]).toBe(294)
+    expect([p[1257], p[1292], p[1293], p[1269]]).toEqual([0.04, 3.66, 1.91, 1.15])
+    expect(p[EPA_DHA]).toBe(62) // (0.004 + 0.058) g
+    expect([p[1057], p[1018], p[1051]]).toEqual([0, 0, 76.2]) // measured 0 stays 0
+  })
+  it('takes omega-6 from Foundation’s 18:2 n-6, and EPA + DHA from either half', () => {
+    expect(fish.per100g[1269]).toBe(0.5)
+    expect(fish.per100g[EPA_DHA]).toBe(1100)
+    expect(fish.per100g[1098]).toBeNull()
   })
 })

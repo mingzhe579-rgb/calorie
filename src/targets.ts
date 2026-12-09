@@ -7,6 +7,16 @@
 // against them. Limits for sodium, saturated fat, sugars and cholesterol follow
 // Singapore's Health Promotion Board: sodium < 2,000 mg, saturated fat and sugars
 // < 10% of energy, cholesterol < 300 mg.
+//
+// M17 additions (US DRIs: copper, selenium and choline from the 1998–2001 reports, manganese
+// and omega-6 from the 2002/2005 report; ULs there cover total intake, food included):
+// copper 900 µg (UL 10,000), manganese AI 2.3/1.8 mg (UL 11), selenium 55 µg (UL 400),
+// pantothenic acid AI 5 mg, choline AI 550/425 mg (UL 3,500), omega-6 (linoleic acid) AI
+// 17/12 g at 19–50 and 14/11 g from 51. Not DRIs: EPA + DHA ≥ 250 mg a day is common guidance
+// (e.g. EFSA's adequate intake, the 2015–2020 Dietary Guidelines for Americans); caffeine
+// < 400 mg is the usual safe limit for healthy adults (EFSA 2015, US FDA); trans fat has no
+// safe level (WHO: as low as possible), so any day at 2 g or more is flagged.
+// Monounsaturated and polyunsaturated fat, alcohol and water are shown with no target.
 import type { NutrientId } from './nutrients'
 
 /**
@@ -20,10 +30,11 @@ export const SUPPLEMENT_UL: Record<NutrientId, { max: number; note?: string }> =
   1109: { max: 1000 }, // vitamin E (any supplemental alpha-tocopherol)
   1190: { max: 1700, note: '1,000 µg folic acid' }, // folate DFE
 }
-import { OMEGA_3 } from './nutrients'
+import { EPA_DHA, OMEGA_3 } from './nutrients'
 
 export type Sex = 'male' | 'female'
-export type Range = { min?: number; max?: number }
+/** `strictMax`: the limit itself is already too much (trans fat: flag at 2 g, not above it). */
+export type Range = { min?: number; max?: number; strictMax?: boolean }
 export type Targets = Record<NutrientId, Range>
 
 export type Profile = {
@@ -143,6 +154,16 @@ export function driTargets(sex: Sex, age: number): Targets {
     1175: { min: m ? by([[50, 1.3], [Infinity, 1.7]]) : by([[50, 1.3], [Infinity, 1.5]]), max: 100 }, // B6
     1178: { min: 2.4 }, // B12
     1190: { min: 400 }, // folate DFE
+    // M17 (sources in the header)
+    1098: { min: 900, max: 10000 }, // copper, µg
+    1101: { min: m ? 2.3 : 1.8, max: 11 }, // manganese AI
+    1103: { min: 55, max: 400 }, // selenium, µg
+    1170: { min: 5 }, // pantothenic acid AI
+    1180: { min: m ? 550 : 425, max: 3500 }, // choline AI
+    1269: { min: m ? by([[50, 17], [Infinity, 14]]) : by([[50, 12], [Infinity, 11]]) }, // omega-6 (linoleic acid) AI
+    [EPA_DHA]: { min: 250 }, // mg; common guidance, not a DRI
+    1257: { max: 2, strictMax: true }, // trans fat: as low as possible
+    1057: { max: 400 }, // caffeine, mg
   }
 }
 
@@ -183,7 +204,7 @@ export type Flag = 'L' | 'H' | null
 export function flagFor(value: number, range: Range | undefined): Flag {
   if (!range) return null
   if (range.min !== undefined && value < range.min) return 'L'
-  if (range.max !== undefined && value > range.max) return 'H'
+  if (range.max !== undefined && (range.strictMax ? value >= range.max : value > range.max)) return 'H'
   return null
 }
 

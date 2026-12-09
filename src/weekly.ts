@@ -57,6 +57,7 @@ function averageRange(ranges: (Range | undefined)[]): Range | undefined {
   const out: Range = {}
   if (mins.length && mins.every((m) => m !== undefined)) out.min = Math.round(mean(mins as number[]) * 10) / 10
   if (maxes.length && maxes.every((m) => m !== undefined)) out.max = Math.round(mean(maxes as number[]) * 10) / 10
+  if (out.max !== undefined && ranges.every((r) => r?.strictMax)) out.strictMax = true
   return out.min === undefined && out.max === undefined ? undefined : out
 }
 

@@ -1,6 +1,6 @@
 // Pure parsing for USDA FoodData Central CSVs (SR Legacy + Foundation).
 // build-usda.ts does the file I/O; this module is what the tests exercise.
-import { NUTRIENTS, OMEGA_3, type Food, type Per100g, type Serving } from '../src/nutrients'
+import { EPA_DHA, NUTRIENTS, OMEGA_3, type Food, type Per100g, type Serving } from '../src/nutrients'
 import type { Row } from './csv'
 
 export type UsdaTables = {
@@ -33,6 +33,13 @@ const fallbacks: Record<number, (a: Amounts) => number | null> = {
     // ALA (or undifferentiated 18:3 in older SR Legacy rows) + EPA + DPA + DHA
     const parts = [first(a, 1404, 1270), first(a, 1278), first(a, 1280), first(a, 1272)]
     return parts.every((p) => p === null) ? null : parts.reduce<number>((s, p) => s + (p ?? 0), 0)
+  },
+  // M17
+  1098: (a) => (a.has(1098) ? a.get(1098)! * 1000 : null), // copper: mg → µg
+  1269: (a) => first(a, 1269, 1316), // omega-6: 18:2, or Foundation's 18:2 n-6 c,c
+  [EPA_DHA]: (a) => {
+    const parts = [first(a, 1278), first(a, 1272)] // EPA, DHA in g
+    return parts.every((p) => p === null) ? null : parts.reduce<number>((s, p) => s + (p ?? 0), 0) * 1000
   },
 }
 

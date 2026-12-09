@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readCsv } from './csv'
 import { buildSgFoods, parsePortions, sgNutrients } from './sgfoodid'
-import { NUTRIENTS, OMEGA_3 } from '../src/nutrients'
+import { EPA_DHA, NUTRIENTS, OMEGA_3 } from '../src/nutrients'
 
 // Trimmed to the columns the parser reads; the real export has ~90 more.
 const rows = readCsv(`﻿crId,name,ediblePortion,defaultWeight,defaultPortion,alternativePortions,energy_per100g,protein_per100g,sodium_per100g,vitA_per100g,vitC_per100g,vitD_per100g,folicAcid_per100g,omega3EPADHA_per100g
@@ -70,5 +70,19 @@ describe('parsePortions', () => {
 describe('sgNutrients', () => {
   it('ignores columns outside the tracked set', () => {
     expect(sgNutrients({ selenium_per100g: '12' })[1008]).toBeNull()
+  })
+})
+
+describe('M17 columns', () => {
+  const [row] = buildSgFoods(
+    readCsv(`crId,name,ediblePortion,defaultWeight,defaultPortion,alternativePortions,energy_per100g,omega3EPADHA_per100g,transFat_per100g,monounsaturatedFat_per100g,polyunsaturatedFat_per100g,selenium_per100g,water_per100g
+D09,Test fish,100,100,-,-,150,1077,0.1,4,2.5,40,70
+`),
+  )
+  it('maps trans, mono and poly fat, selenium and water, and EPA + DHA in mg next to omega-3', () => {
+    expect([row.per100g[1257], row.per100g[1292], row.per100g[1293], row.per100g[1103], row.per100g[1051]]).toEqual([0.1, 4, 2.5, 40, 70])
+    expect(row.per100g[EPA_DHA]).toBe(1077)
+    expect(row.per100g[OMEGA_3]).toBe(1.077) // unchanged
+    expect(row.per100g[1057]).toBeNull() // no caffeine column
   })
 })

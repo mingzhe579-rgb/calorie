@@ -14,8 +14,10 @@ import { rangeText } from '../components/RangeBar'
 
 const GROUPS = [
   { group: 'macro', label: 'Macronutrients' },
+  { group: 'lipid', label: 'Lipids' },
   { group: 'mineral', label: 'Minerals' },
   { group: 'vitamin', label: 'Vitamins' },
+  { group: 'other', label: 'Other' },
 ] as const
 
 function EditTarget({
@@ -194,7 +196,7 @@ export function TargetsScreen() {
       ))}
       <p className="py-4 text-footnote text-ink-2">
         <Num>
-          Defaults are US Dietary Reference Intakes (RDA or AI as the target, UL as the upper limit). Upper limits for vitamin A, folate, magnesium, niacin and vitamin E apply only to supplements, so they are not set here. Limits for sodium (under 2,000 mg), saturated fat and sugars (each under 10% of energy) and cholesterol (under 300 mg) follow Singapore's Health Promotion Board; the sugars limit is applied to total sugars. Fat (20–35% of energy) follows your energy target.
+          Defaults are US Dietary Reference Intakes (RDA or AI as the target, UL as the upper limit). Upper limits for vitamin A, folate, magnesium, niacin and vitamin E apply only to supplements, so they are not set here. Limits for sodium (under 2,000 mg), saturated fat and sugars (each under 10% of energy) and cholesterol (under 300 mg) follow Singapore's Health Promotion Board; the sugars limit is applied to total sugars. Fat (20–35% of energy) follows your energy target. EPA + DHA (at least 250 mg) and caffeine (under 400 mg) follow common guidance rather than a DRI; trans fat has no safe level, so 2 g or more is flagged. Monounsaturated and polyunsaturated fat, alcohol and water have no target.
         </Num>
       </p>
       <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} title="Edit target">

@@ -5,7 +5,7 @@ import { ageFor } from '../targets'
 import { refRange, type Result } from '../labReport'
 import { MIN_DAYS_FOR_INSIGHTS, type Insight, type Week } from '../weekly'
 import type { Settings } from '../db'
-import { displayName, Field, SECTIONS, SupplementMark, SupplementNote } from './LabReport'
+import { displayName, Field, SECTIONS, sectionView, SupplementMark, SupplementNote } from './LabReport'
 import { Num } from './Num'
 
 // The weekly cumulative report (DESIGN.md: Weekly report), two printed pages:
@@ -160,8 +160,9 @@ export function WeeklyReport({ data, now, forImage = false }: { data: WeekReport
                   </th>
                 </tr>
               </thead>
-              {SECTIONS.map((s) => (
-                <tbody key={s.title}>
+              {/* Settings → Report: hidden sections are left out; a printout has nothing to collapse. */}
+              {SECTIONS.filter((s) => sectionView(data.settings, s.key) !== 'hidden').map((s) => (
+                <tbody key={s.key}>
                   <tr>
                     {/* The title overhangs the row's empty cells, so the narrow sticky column never wraps it. */}
                     <th scope="colgroup" className={`${sticky} relative h-7 pr-2 text-left text-footnote font-bold uppercase`}>

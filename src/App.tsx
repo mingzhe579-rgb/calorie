@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
 import { useRoute, weekParam } from './route'
 import { loadFoods } from './foods'
-import { backfillEstimates } from './backfill'
+import { backfillEstimates, backfillM17 } from './backfill'
 import { TabBar } from './components/TabBar'
 import { Diary } from './screens/Diary'
 import { Body } from './screens/Body'
@@ -23,7 +23,8 @@ export default function App() {
   // Start loading the food database early so search is ready when a sheet opens.
   useEffect(() => void loadFoods().catch(() => {}), [])
   // Once: estimates for entries logged before gap-filling. Retries on the next open if it fails.
-  useEffect(() => void backfillEstimates().catch(() => {}), [])
+  // In order: the M17 step reads the estimates the first one adds.
+  useEffect(() => void backfillEstimates().then(backfillM17).catch(() => {}), [])
 
   return (
     // MotionConfig: springs and layout animations honour prefers-reduced-motion.

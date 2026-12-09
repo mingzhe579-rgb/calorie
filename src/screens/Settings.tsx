@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight } from 'lucide-react'
-import { db, saveSettings, type Settings as SettingsRow } from '../db'
+import { db, saveSettings, type SectionView, type Settings as SettingsRow } from '../db'
+import { SECTIONS, sectionView } from '../components/LabReport'
 import { Screen, Section } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { DataSection } from '../components/DataSection'
@@ -152,6 +153,34 @@ function ProfileFields({ s }: { s: SettingsRow }) {
   )
 }
 
+const VIEWS = [
+  { value: 'shown', label: 'Show' },
+  { value: 'collapsed', label: 'Collapse' },
+  { value: 'hidden', label: 'Hide' },
+] as const
+
+/** Settings → Report (M17): how each lab report section shows. Display only; totals and flags don't change. */
+function ReportSections({ s }: { s: SettingsRow | undefined }) {
+  return (
+    <>
+      {SECTIONS.map((sec) => (
+        <div key={sec.key} className="border-b border-hairline py-2">
+          <p className="pb-1.5 text-subhead">{sec.title}</p>
+          <Segmented
+            label={sec.title}
+            options={VIEWS}
+            value={sectionView(s, sec.key)}
+            onChange={(v: SectionView) => saveSettings({ reportSections: { ...s?.reportSections, [sec.key]: v } })}
+          />
+        </div>
+      ))}
+      <p className="py-2 text-footnote text-ink-2">
+        A collapsed section in the daily report shows how many results are out of range; tap its title to open it. Hidden sections are left out of the daily and weekly reports but still count toward every total, flag and insight.
+      </p>
+    </>
+  )
+}
+
 export function Settings() {
   const [theme, setLocal] = useState(getTheme)
   const settings = useLiveQuery(async () => (await db.settings.get('me')) ?? { id: 'me' as const })
@@ -167,6 +196,10 @@ export function Settings() {
       <Section label="Targets">
         <LinkRow href="#/targets">Daily targets</LinkRow>
         <p className="py-2 text-footnote text-ink-2">US Dietary Reference Intakes for your sex and age. Any target can be changed.</p>
+      </Section>
+
+      <Section label="Report">
+        <ReportSections s={settings} />
       </Section>
 
       <DataSection />
