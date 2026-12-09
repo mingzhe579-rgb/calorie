@@ -242,7 +242,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M15 | Supplements | Built (add your own from their labels) |
 | — | Gap-filling: values instead of ND | Built (check a day with a custom or OFF food) |
 | M16 | Protein g/kg, activity level and exercise logging fixes | Built (pick your g/kg; log a ride from your watch) |
-| M17 | Fuller nutrient panel (copper, selenium, choline, fat breakdown, caffeine…) | Ready |
+| M17 | Fuller nutrient panel (copper, selenium, choline, fat breakdown, caffeine…) | Built (check a day with eggs, salmon and a kopi) |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -531,6 +531,15 @@ Update this section's status in SPEC.md when done.
 ```
 
 Done when: a day with eggs shows choline, a day with salmon shows EPA+DHA, a kopi shows caffeine, and LIPIDS/OTHER can be collapsed.
+
+**As built** (`src/nutrients.ts`, `src/targets.ts`, `src/backfill.ts`, `src/components/LabReport.tsx`, `scripts/usda.ts`, `scripts/sgfoodid.ts`, `scripts/sg-recipes.json`):
+- 13 new nutrients. EPA + DHA is app-only ID 9002 in mg, built from 1278 + 1272 (null when both are missing). Copper is stored in µg, so the FDC mg value is multiplied by 1000. Omega-6 falls back from 1269 to 1316.
+- Bundled data grew from about 985 KB to 1,331 KB gzipped (usda.json 687 → 919 KB, sg.json 264 → 375 KB, groups.json 35 → 38 KB). That is +35%, well inside the 3 MB budget.
+- SG FoodID gives trans, mono and poly fat, selenium and water directly; omega3EPADHA fills both omega-3 and EPA + DHA. Kopi and teh come from 33 new recipes (coffee, tea, condensed or evaporated milk, sugar), about 33 mg caffeine per 100 g for kopi and 17 mg for teh. Teh halia and teh O limau have no recipe, so they show 0 mg.
+- Targets use women's DRIs too (manganese 1.8 mg, choline 425 mg, omega-6 12 g, then 11 g over 50). Trans fat flags at 2 g or more (a strict limit). Mono and poly fat, alcohol and water have no range and never flag.
+- Lab report sections: ENERGY & MACRONUTRIENTS, LIPIDS (trans, mono, poly, omega-6, omega-3, EPA + DHA), MINERALS, VITAMINS, OTHER (caffeine, alcohol, water). Tap a section title to collapse it to "8 analytes · 1 out of range". Settings → Report sets each section to Show, Collapse or Hide, and remembers it. Hidden sections leave the daily and weekly reports but still count in every total, flag and insight; the weekly report prints collapsed sections in full.
+- A one-time backfill adds only the new IDs to old entries and never changes an existing value: measured from the bundled food for usda:/sg: foods, gap-filled otherwise; supplements get 0.
+- Open Food Facts maps trans, mono and poly fat, caffeine, alcohol (% vol × 0.789), copper, selenium and manganese. The supplement form adds selenium, copper, manganese, choline, B5 and EPA + DHA.
 
 ## iPhone gotchas
 

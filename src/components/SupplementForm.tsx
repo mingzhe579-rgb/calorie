@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { NUTRIENTS } from '../nutrients'
+import { EPA_DHA, NUTRIENTS, OMEGA_3 } from '../nutrients'
 import { db, type CustomFood } from '../db'
 import { makeSupplement, perUnit, unitOf } from '../supplements'
 import { Section } from './Screen'
 
-// What supplement labels list: vitamins, minerals and omega-3 first; the rest (for a protein
-// powder, say) behind "More nutrients".
-const MAIN_IDS = NUTRIENTS.filter((n) => n.group === 'vitamin' || n.group === 'mineral' || n.id === 9001).map((n) => n.id)
+// What supplement labels list: vitamins, minerals (selenium, copper, manganese, choline and B5
+// included, M17), omega-3 and EPA + DHA first; the rest (for a protein powder, say) behind
+// "More nutrients".
+const MAIN_IDS = NUTRIENTS.filter((n) => n.group === 'vitamin' || n.group === 'mineral' || n.id === OMEGA_3 || n.id === EPA_DHA).map((n) => n.id)
 const MORE_IDS = NUTRIENTS.map((n) => n.id).filter((id) => !MAIN_IDS.includes(id))
 const byId = new Map(NUTRIENTS.map((n) => [n.id, n]))
 

@@ -50,7 +50,10 @@ export type Photo = { id?: number; diaryId: number; date: string; blob: Blob; th
 export type Secret = { id: 'anthropicKey'; value: string }
 
 // Single row. Weight lives here until M6 adds the daily body log.
-export type Settings = { id: 'me'; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */; recognition?: Recognition; estimatesBackfilled?: number /* gap-fill backfill done (once) */; activityNoticeShown?: boolean /* M16 one-time notice */ } & Profile
+/** How a lab report section shows (M17, Settings → Report). Display only: totals and flags never change. */
+export type SectionView = 'shown' | 'collapsed' | 'hidden'
+
+export type Settings = { id: 'me'; reportSections?: Record<string, SectionView>; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */; recognition?: Recognition; estimatesBackfilled?: number /* gap-fill backfill done (once) */; nutrientsBackfilled?: number /* 17: the M17 nutrients were added to old entries */; activityNoticeShown?: boolean /* M16 one-time notice */ } & Profile
 
 /** Food recognition from photos (M14). The API key itself is in `secrets`, never here. */
 export type Recognition = { enabled: boolean; model: RecognitionModel }

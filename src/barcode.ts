@@ -33,6 +33,15 @@ const MAP: [string, NutrientId, number][] = [
   ['vitamin-b6', 1175, MG],
   ['vitamin-b12', 1178, UG],
   ['omega-3-fat', OMEGA_3, 1],
+  // M17
+  ['trans-fat', 1257, 1],
+  ['monounsaturated-fat', 1292, 1],
+  ['polyunsaturated-fat', 1293, 1],
+  ['caffeine', 1057, MG],
+  ['alcohol', 1018, 0.789], // OFF gives % vol; × ethanol's density 0.789 ≈ g per 100 ml (100 g of a drink)
+  ['copper', 1098, UG],
+  ['selenium', 1103, UG],
+  ['manganese', 1101, MG],
 ]
 
 type Nutriments = Record<string, number | string | undefined>

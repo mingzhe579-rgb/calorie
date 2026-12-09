@@ -3,7 +3,7 @@
 
 export type NutrientId = number
 
-export type Group = 'energy' | 'macro' | 'mineral' | 'vitamin'
+export type Group = 'energy' | 'macro' | 'lipid' | 'mineral' | 'vitamin' | 'other'
 
 export type Nutrient = {
   id: NutrientId
@@ -16,6 +16,8 @@ export type Nutrient = {
 
 /** App-only ID: omega-3 has no single FDC nutrient, so it is ALA + EPA + DPA + DHA. */
 export const OMEGA_3 = 9001
+/** App-only ID (M17): EPA + DHA, in mg (FDC 1278 + 1272, which are in g). */
+export const EPA_DHA = 9002
 
 export const NUTRIENTS: readonly Nutrient[] = [
   { id: 1008, name: 'Energy', unit: 'kcal', group: 'energy', symbol: 'En', decimals: 0 },
@@ -33,6 +35,9 @@ export const NUTRIENTS: readonly Nutrient[] = [
   { id: 1090, name: 'Magnesium', unit: 'mg', group: 'mineral', symbol: 'Mg', decimals: 0 },
   { id: 1095, name: 'Zinc', unit: 'mg', group: 'mineral', symbol: 'Zn', decimals: 1 },
   { id: 1091, name: 'Phosphorus', unit: 'mg', group: 'mineral', symbol: 'P', decimals: 0 },
+  { id: 1098, name: 'Copper', unit: 'µg', group: 'mineral', symbol: 'Cu', decimals: 0 }, // FDC gives mg
+  { id: 1101, name: 'Manganese', unit: 'mg', group: 'mineral', symbol: 'Mn', decimals: 1 },
+  { id: 1103, name: 'Selenium', unit: 'µg', group: 'mineral', symbol: 'Se', decimals: 0 },
   { id: 1106, name: 'Vitamin A', unit: 'µg', group: 'vitamin', symbol: 'A', decimals: 0 }, // RAE
   { id: 1162, name: 'Vitamin C', unit: 'mg', group: 'vitamin', symbol: 'C', decimals: 0 },
   { id: 1114, name: 'Vitamin D', unit: 'µg', group: 'vitamin', symbol: 'D', decimals: 1 },
@@ -44,7 +49,19 @@ export const NUTRIENTS: readonly Nutrient[] = [
   { id: 1175, name: 'Vitamin B6', unit: 'mg', group: 'vitamin', symbol: 'B6', decimals: 2 },
   { id: 1178, name: 'Vitamin B12', unit: 'µg', group: 'vitamin', symbol: 'B12', decimals: 1 },
   { id: 1190, name: 'Folate', unit: 'µg', group: 'vitamin', symbol: 'B9', decimals: 0 }, // DFE
-  { id: OMEGA_3, name: 'Omega-3', unit: 'g', group: 'macro', symbol: 'ω3', decimals: 2 },
+  { id: 1170, name: 'Pantothenic acid (B5)', unit: 'mg', group: 'vitamin', symbol: 'B5', decimals: 1 },
+  { id: 1180, name: 'Choline', unit: 'mg', group: 'vitamin', symbol: 'Cho', decimals: 0 },
+  // Lipids (M17; omega-3 moved here from the macros)
+  { id: 1257, name: 'Trans fat', unit: 'g', group: 'lipid', symbol: 'Tf', decimals: 1 },
+  { id: 1292, name: 'Monounsaturated fat', unit: 'g', group: 'lipid', symbol: 'Mf', decimals: 1 },
+  { id: 1293, name: 'Polyunsaturated fat', unit: 'g', group: 'lipid', symbol: 'Pf', decimals: 1 },
+  { id: 1269, name: 'Omega-6', unit: 'g', group: 'lipid', symbol: 'ω6', decimals: 1 }, // linoleic acid, 18:2
+  { id: OMEGA_3, name: 'Omega-3', unit: 'g', group: 'lipid', symbol: 'ω3', decimals: 2 },
+  { id: EPA_DHA, name: 'EPA + DHA', unit: 'mg', group: 'lipid', symbol: 'ED', decimals: 0 },
+  // Other (M17)
+  { id: 1057, name: 'Caffeine', unit: 'mg', group: 'other', symbol: 'Cf', decimals: 0 },
+  { id: 1018, name: 'Alcohol', unit: 'g', group: 'other', symbol: 'Al', decimals: 1 },
+  { id: 1051, name: 'Water', unit: 'g', group: 'other', symbol: 'W', decimals: 0 }, // from food
 ]
 
 /** Nutrient values per 100 g. `null` means no data, never zero. */

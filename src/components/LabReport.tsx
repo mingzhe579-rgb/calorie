@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { animate, useMotionValue, useReducedMotion } from 'motion/react'
-import type { DiaryEntry, Settings } from '../db'
+import { ChevronRight } from 'lucide-react'
+import { saveSettings, type DiaryEntry, type SectionView, type Settings } from '../db'
 import { NUTRIENTS } from '../nutrients'
 import { labNumber, printedStamp } from '../date'
 import { ageFor, type DayTargets, type Range } from '../targets'
@@ -16,18 +17,27 @@ import { claudeShares, isClaudeEstimate } from '../estimate'
 // result in bold, underlined. No colour.
 
 const byId = new Map(NUTRIENTS.map((n) => [n.id, n]))
-// Soft hyphen, so a long name breaks properly on a 320px phone.
-export const displayName = (name: string) => name.replace('Carbohydrate', 'Carbo\u00ADhydrate')
+// Soft hyphens, so a long name breaks properly on a 320px phone.
+export const displayName = (name: string) =>
+  name.replace('Carbohydrate', 'Carbo\u00ADhydrate').replace('Monounsaturated', 'Mono\u00ADunsaturated').replace('Polyunsaturated', 'Poly\u00ADunsaturated')
 
 type Line = { id: number; children?: number[] }
-export const SECTIONS: { title: string; lines: Line[] }[] = [
+export const SECTIONS: { key: string; title: string; lines: Line[] }[] = [
   {
+    key: 'macros',
     title: 'Energy & macronutrients',
-    lines: [{ id: 1008 }, { id: 1003 }, { id: 1004, children: [1258, 9001] }, { id: 1005, children: [2000, 1079] }, { id: 1253 }],
+    lines: [{ id: 1008 }, { id: 1003 }, { id: 1004, children: [1258] }, { id: 1005, children: [2000, 1079] }, { id: 1253 }],
   },
-  { title: 'Minerals', lines: [1093, 1092, 1087, 1089, 1090, 1095, 1091].map((id) => ({ id })) },
-  { title: 'Vitamins', lines: [1106, 1162, 1114, 1109, 1185, 1165, 1166, 1167, 1175, 1178, 1190].map((id) => ({ id })) },
+  // M17: the fat breakdown, with omega-3 moved here from under fat
+  { key: 'lipids', title: 'Lipids', lines: [1257, 1292, 1293, 1269, 9001, 9002].map((id) => ({ id })) },
+  { key: 'minerals', title: 'Minerals', lines: [1093, 1092, 1087, 1089, 1090, 1095, 1091, 1098, 1101, 1103].map((id) => ({ id })) },
+  { key: 'vitamins', title: 'Vitamins', lines: [1106, 1162, 1114, 1109, 1185, 1165, 1166, 1167, 1175, 1178, 1190, 1170, 1180].map((id) => ({ id })) },
+  { key: 'other', title: 'Other', lines: [1057, 1018, 1051].map((id) => ({ id })) },
 ]
+
+/** A section's view from Settings → Report; shown unless the user chose otherwise. */
+export const sectionView = (s: Pick<Settings, 'reportSections'> | undefined, key: string): SectionView => s?.reportSections?.[key] ?? 'shown'
+const sectionIds = (s: (typeof SECTIONS)[number]) => s.lines.flatMap((l) => [l.id, ...(l.children ?? [])])
 
 // margin * | analyte | % | result | L/H | unit | ref. range. Under 360px the % column
 // drops (screen readers still hear it) so names keep room on a 320px phone.
@@ -258,6 +268,9 @@ export function LabReport({
   const shares = supplementShares(entries)
   const supplemented = new Set(shares.map((s) => s.id))
   const claude = claudeShares(entries)
+  const rangeOf = (id: number) => (id === 1008 ? energyRange : targets.ranges[id])
+  const hidden = SECTIONS.filter((s) => sectionView(settings, s.key) === 'hidden')
+  const toggle = (key: string, collapsed: boolean) => saveSettings({ reportSections: { ...settings.reportSections, [key]: collapsed ? 'shown' : 'collapsed' } })
 
   return (
     <section aria-labelledby="lab-title" className="mt-6 border-t border-ink">
@@ -316,10 +329,38 @@ export function LabReport({
         </p>
       )}
 
-      {entries.length > 0 && SECTIONS.map((s) => (
-        <div key={s.title} className="pt-2">
-          <h3 className="text-footnote font-bold uppercase">{s.title}</h3>
-          {s.lines.map((line) => (
+      {entries.length > 0 && SECTIONS.filter((s) => sectionView(settings, s.key) !== 'hidden').map((s) => {
+        const collapsed = sectionView(settings, s.key) === 'collapsed'
+        const ids = sectionIds(s)
+        const flagged = ids.filter((id) => {
+          const r = analyte(totals[id], rangeOf(id), byId.get(id)!.decimals)
+          return r.kind === 'value' && r.flag !== null
+        }).length
+        return (
+        <div key={s.key} className="pt-2">
+          <h3>
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              onClick={() => toggle(s.key, collapsed)}
+              className="pressable flex min-h-tap w-full items-center gap-1 text-left text-footnote font-bold uppercase"
+            >
+              <ChevronRight size={16} strokeWidth={2} aria-hidden className={`shrink-0 transition-transform motion-reduce:transition-none ${collapsed ? '' : 'rotate-90'}`} />
+              {s.title}
+              {collapsed && (
+                <span className="ml-auto text-caption font-normal normal-case">
+                  <span className="num text-ink-2">{ids.length}</span> <span className="text-ink-2">analytes</span>
+                  {flagged > 0 && (
+                    <>
+                      <span className="text-ink-2"> · </span>
+                      <span className="num font-bold">{flagged}</span> <span className="font-bold">out of range</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </button>
+          </h3>
+          {!collapsed && s.lines.map((line) => (
             <Fragment key={line.id}>
               <AnalyteRow
                 id={line.id}
@@ -337,7 +378,8 @@ export function LabReport({
             </Fragment>
           ))}
         </div>
-      ))}
+        )
+      })}
 
       {/* Footer */}
       <div className="mt-3 border-t border-hairline pt-2 text-caption leading-4 text-ink-2 [text-wrap:pretty]">
@@ -347,6 +389,11 @@ export function LabReport({
             <p>~ includes estimated values or foods with no data; tap a row for details.</p>
             <SupplementNote shares={shares} />
             {claude.names.length > 0 && <p className="mt-1">‡ Includes a Claude estimate from a photo: {claude.names.join(', ')}.</p>}
+            {hidden.length > 0 && (
+              <p className="mt-1">
+                Not shown: {hidden.map((s) => s.title).join(', ')} (Settings → Report).
+              </p>
+            )}
           </>
         )}
         {targets.proteinBasis && (

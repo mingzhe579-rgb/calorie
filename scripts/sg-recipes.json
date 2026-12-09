@@ -69,7 +69,10 @@
   "banana": "usda:173944",
   "tapioca": "usda:169717",
   "mushroom": "usda:168437",
-  "lettuce": "usda:169249"
+  "lettuce": "usda:169249",
+  "coffee": "usda:171890",
+  "tea": "usda:173227",
+  "milk_evap": "usda:171276"
  },
  "dishes": [
   {
@@ -1951,6 +1954,289 @@
     "rice": 20,
     "sugar": 25,
     "water": 150
+   }
+  },
+  {
+   "name": "Kopi",
+   "comment": "Coffee with sweetened condensed milk (or creamer), sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 205,
+    "milk_cond": 15,
+    "sugar": 30
+   }
+  },
+  {
+   "name": "Iced Kopi",
+   "comment": "Coffee with sweetened condensed milk (or creamer), sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 205,
+    "milk_cond": 15,
+    "sugar": 30
+   }
+  },
+  {
+   "name": "Kopi siu dai",
+   "comment": "Coffee with sweetened condensed milk (or creamer), sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 218,
+    "milk_cond": 10,
+    "sugar": 22
+   }
+  },
+  {
+   "name": "Iced Kopi siu dai",
+   "comment": "Coffee with sweetened condensed milk (or creamer), sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 218,
+    "milk_cond": 10,
+    "sugar": 22
+   }
+  },
+  {
+   "name": "Kopi O",
+   "comment": "Coffee with sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 230,
+    "sugar": 20
+   }
+  },
+  {
+   "name": "Iced Kopi O",
+   "comment": "Coffee with sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 230,
+    "sugar": 20
+   }
+  },
+  {
+   "name": "Kopi O siu dai",
+   "comment": "Coffee with sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 236,
+    "sugar": 14
+   }
+  },
+  {
+   "name": "Iced Kopi O siu dai",
+   "comment": "Coffee with sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 236,
+    "sugar": 14
+   }
+  },
+  {
+   "name": "Kopi O kosong",
+   "comment": "Coffee with sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 242,
+    "sugar": 8
+   }
+  },
+  {
+   "name": "Iced Kopi O kosong",
+   "comment": "Coffee with sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 242,
+    "sugar": 8
+   }
+  },
+  {
+   "name": "Kopi C",
+   "comment": "Coffee with evaporated milk, sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 195,
+    "milk_evap": 30,
+    "sugar": 25
+   }
+  },
+  {
+   "name": "Iced Kopi C",
+   "comment": "Coffee with evaporated milk, sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 195,
+    "milk_evap": 30,
+    "sugar": 25
+   }
+  },
+  {
+   "name": "Kopi C siu dai",
+   "comment": "Coffee with evaporated milk, sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 205,
+    "milk_evap": 30,
+    "sugar": 15
+   }
+  },
+  {
+   "name": "Iced Kopi C siu dai",
+   "comment": "Coffee with evaporated milk, sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 205,
+    "milk_evap": 30,
+    "sugar": 15
+   }
+  },
+  {
+   "name": "Kopi C kosong",
+   "comment": "Coffee with evaporated milk, sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 207,
+    "milk_evap": 35,
+    "sugar": 8
+   }
+  },
+  {
+   "name": "Iced Kopi C kosong",
+   "comment": "Coffee with evaporated milk, sugar. Kopi beans are roasted with sugar and margarine, so even kosong has some. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "coffee": 207,
+    "milk_evap": 35,
+    "sugar": 8
+   }
+  },
+  {
+   "name": "Teh",
+   "comment": "Tea with sweetened condensed milk (or creamer), sugar. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 210,
+    "milk_cond": 15,
+    "sugar": 25
+   }
+  },
+  {
+   "name": "Iced Teh",
+   "comment": "Tea with sweetened condensed milk (or creamer), sugar. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 210,
+    "milk_cond": 15,
+    "sugar": 25
+   }
+  },
+  {
+   "name": "Teh siu dai",
+   "comment": "Tea with sweetened condensed milk (or creamer), sugar. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 220,
+    "milk_cond": 10,
+    "sugar": 20
+   }
+  },
+  {
+   "name": "Iced Teh siu dai",
+   "comment": "Tea with sweetened condensed milk (or creamer), sugar. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 220,
+    "milk_cond": 10,
+    "sugar": 20
+   }
+  },
+  {
+   "name": "Teh O",
+   "comment": "Tea with sugar. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 235,
+    "sugar": 15
+   }
+  },
+  {
+   "name": "Iced Teh O",
+   "comment": "Tea with sugar. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 235,
+    "sugar": 15
+   }
+  },
+  {
+   "name": "Teh O siu dai",
+   "comment": "Tea with sugar. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 240,
+    "sugar": 10
+   }
+  },
+  {
+   "name": "Iced Teh O siu dai",
+   "comment": "Tea with sugar. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 240,
+    "sugar": 10
+   }
+  },
+  {
+   "name": "Teh O kosong",
+   "comment": "Tea with nothing added. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 250
+   }
+  },
+  {
+   "name": "Iced Teh O kosong",
+   "comment": "Tea with nothing added. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 250
+   }
+  },
+  {
+   "name": "Teh C",
+   "comment": "Tea with evaporated milk, sugar. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 205,
+    "milk_evap": 25,
+    "sugar": 20
+   }
+  },
+  {
+   "name": "Iced Teh C",
+   "comment": "Tea with evaporated milk, sugar. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 205,
+    "milk_evap": 25,
+    "sugar": 20
+   }
+  },
+  {
+   "name": "Teh C siu dai",
+   "comment": "Tea with evaporated milk, sugar. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 213,
+    "milk_evap": 25,
+    "sugar": 12
+   }
+  },
+  {
+   "name": "Iced Teh C siu dai",
+   "comment": "Tea with evaporated milk, sugar. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 213,
+    "milk_evap": 25,
+    "sugar": 12
+   }
+  },
+  {
+   "name": "Teh C kosong",
+   "comment": "Tea with evaporated milk, sugar. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 217,
+    "milk_evap": 30,
+    "sugar": 3
+   }
+  },
+  {
+   "name": "Iced Teh C kosong",
+   "comment": "Tea with evaporated milk, sugar. Ice is water the fit may add. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 217,
+    "milk_evap": 30,
+    "sugar": 3
+   }
+  },
+  {
+   "name": "Teh Tarik",
+   "comment": "Tea pulled with sweetened condensed milk. Gives the caffeine (M17).",
+   "grams": {
+    "tea": 205,
+    "milk_cond": 20,
+    "sugar": 25
    }
   }
  ]
