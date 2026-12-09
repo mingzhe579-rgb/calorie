@@ -73,10 +73,13 @@ describe('matching guesses to foods', () => {
     const foods = matchGuess(guess('Zzqx special', ['laksa']), search)
     expect(foods.map((f) => f.name)).toContain('Laksa')
   })
-  it('gives no foods when nothing matches, and suggest() drops that guess and repeats', () => {
+  it('gives no foods when nothing matches; suggest() keeps that guess for Claude to estimate, and drops repeated foods', () => {
     expect(matchGuess(guess('Zzqx', ['qqqz']), search)).toEqual([])
     const s = suggest([guess('Laksa'), guess('Laksa'), guess('Zzqx')], search)
-    expect(s).toHaveLength(1) // the repeat adds no new foods, the nonsense finds none
+    expect(s.map((x) => x.guess.dishName)).toEqual(['Laksa', 'Laksa', 'Zzqx'])
+    expect(s[0].foods.length).toBeGreaterThan(0)
+    expect(s[1].foods).toEqual([]) // the repeat adds no new foods
+    expect(s[2].foods).toEqual([]) // the nonsense finds none
     expect(s[0].guess.estimatedGrams).toBe(400) // grams travel with the match
   })
 })

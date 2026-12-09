@@ -15,6 +15,8 @@ import { SupplementForm } from './SupplementForm'
 import { lookupBarcode } from '../barcode'
 import { entryPhotos, preparePhoto, savePhotos, type PhotoDraft } from '../photos'
 import { IdentifyStep } from './IdentifyStep'
+import { EstimateStep } from './EstimateStep'
+import type { Guess } from '../recognize'
 import { useRecognition } from './FoodRecognition'
 
 // The camera decoder is large, so it loads only when the scanner opens.
@@ -42,6 +44,7 @@ type Step =
   | { k: 'search'; note?: string }
   | { k: 'amount'; food: Food; grams?: number }
   | { k: 'identify'; photo: PhotoDraft }
+  | { k: 'estimate'; photo: PhotoDraft; guess: Guess }
   | { k: 'custom'; food?: CustomFood; name?: string; barcode?: string; note?: string }
   | { k: 'scan' }
   | { k: 'lookup'; code: string; offline?: boolean }
@@ -154,8 +157,17 @@ export function FoodSheet({
         ready={foods.ready}
         search={foods.search}
         onPick={(food, grams) => setStep({ k: 'amount', food, grams })}
+        onEstimate={(guess) => setStep({ k: 'estimate', photo, guess })}
         onSearch={searchWithPhoto}
       />
+    )
+  /** Claude's estimate of a guessed dish; saving it goes on to the amount, with the whole portion. */
+  const estimateStep = (photo: PhotoDraft, guess: Guess) =>
+    rec.key && (
+      <>
+        <Back label="Looks like" onClick={() => setStep({ k: 'identify', photo })} />
+        <EstimateStep photo={photo} guess={guess} apiKey={rec.key} model={rec.model} onSaved={(food, grams) => setStep({ k: 'amount', food, grams })} />
+      </>
     )
   const attached = (note?: string) => (carry ? { photos: carry.photos, note, onRemove: () => setCarry(null) } : undefined)
   /** Amount for a food picked after identifying: grams from the photo's estimate, the carried photos and meal. */
@@ -257,6 +269,7 @@ export function FoodSheet({
           {identifyStep(step.photo)}
         </>
       )
+    else if (step.k === 'estimate') body = estimateStep(step.photo, step.guess)
     else if (step.k === 'custom')
       body = (
         <>
@@ -321,6 +334,7 @@ export function FoodSheet({
         {identifyStep(step.photo)}
       </>
     )
+  else if (state?.mode === 'edit' && carry && step.k === 'estimate') body = estimateStep(step.photo, step.guess)
   else if (state?.mode === 'edit' && carry && step.k === 'search')
     body = (
       <>

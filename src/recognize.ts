@@ -1,5 +1,6 @@
-// Food recognition from a photo (SPEC.md M14). The model only names the dish and guesses grams;
-// every nutrient number comes from the bundled foods it is matched to.
+// Food recognition from a photo (SPEC.md M14). The model names the dish and guesses grams; the
+// nutrients come from the bundled foods it is matched to, unless the user asks Claude to
+// estimate the dish (estimate.ts).
 import type { Food } from './nutrients'
 import type { RecognitionModel } from './db'
 
@@ -88,12 +89,13 @@ export function matchGuess(guess: Guess, search: (query: string) => Food[]): Foo
     .map(({ f }) => f)
 }
 
-/** Guesses with their matched foods; a food appears under the first guess that matched it only. */
+/**
+ * Guesses with their matched foods; a food appears under the first guess that matched it only.
+ * A guess with no foods stays: Claude can still estimate it.
+ */
 export function suggest(guesses: Guess[], search: (query: string) => Food[]): Suggestion[] {
   const seen = new Set<string>()
-  return guesses
-    .map((guess) => ({ guess, foods: matchGuess(guess, search).filter((f) => !seen.has(f.id) && seen.add(f.id)) }))
-    .filter((s) => s.foods.length > 0)
+  return guesses.map((guess) => ({ guess, foods: matchGuess(guess, search).filter((f) => !seen.has(f.id) && seen.add(f.id)) }))
 }
 
 export const confidenceLabel = (c: number) => (c >= 0.75 ? 'likely' : c >= 0.4 ? 'possible' : 'unsure')
@@ -113,20 +115,27 @@ export class RecognitionError extends Error {
   }
 }
 
-/** Send the resized photo to the Messages API straight from the browser and return the guesses. */
-export async function recognize(photo: Blob, apiKey: string, model: RecognitionModel): Promise<Guess[]> {
+/**
+ * Send the resized photo and a prompt to the Messages API straight from the browser, with the
+ * reply constrained to `schema`; `parse` reads the JSON text. Errors become RecognitionError.
+ */
+export async function askAboutPhoto<T>(
+  photo: Blob,
+  apiKey: string,
+  model: RecognitionModel,
+  { prompt, schema, effort, parse }: { prompt: string; schema: Record<string, unknown>; effort: 'low' | 'medium'; parse: (text: string) => T },
+): Promise<T> {
   if (!navigator.onLine) throw new RecognitionError('offline')
   const { default: Anthropic } = await import('@anthropic-ai/sdk') // only loaded when used
   // dangerouslyAllowBrowser sends anthropic-dangerous-direct-browser-access: true.
   // Acceptable here: the key is the user's own and stays on their phone.
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 60_000 })
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 90_000 })
   const opus = model === 'claude-opus-5-5'
   try {
     const response = await client.beta.messages.create({
       model,
-      max_tokens: 4000,
-      // Naming a dish is a simple visual task; low effort keeps it quick.
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: GUESS_SCHEMA } },
+      max_tokens: 8000,
+      output_config: { effort, format: { type: 'json_schema', schema } },
       // On Opus, a declined request is re-run on a fallback model in the same call.
       ...(opus ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
       messages: [
@@ -134,14 +143,14 @@ export async function recognize(photo: Blob, apiKey: string, model: RecognitionM
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await base64(photo) } },
-            { type: 'text', text: PROMPT },
+            { type: 'text', text: prompt },
           ],
         },
       ],
     })
     if (response.stop_reason === 'refusal') throw new RecognitionError('refused')
     const text = response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
-    return parseGuesses(text)
+    return parse(text)
   } catch (e) {
     if (e instanceof RecognitionError) throw e
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new RecognitionError('key')
@@ -150,6 +159,10 @@ export async function recognize(photo: Blob, apiKey: string, model: RecognitionM
     throw new RecognitionError('failed')
   }
 }
+
+/** Name the dish in the photo. Naming a dish is a simple visual task; low effort keeps it quick. */
+export const recognize = (photo: Blob, apiKey: string, model: RecognitionModel): Promise<Guess[]> =>
+  askAboutPhoto(photo, apiKey, model, { prompt: PROMPT, schema: GUESS_SCHEMA, effort: 'low', parse: parseGuesses })
 
 export const ERROR_TEXT: Record<RecognizeError, string> = {
   offline: 'You’re offline, so the photo couldn’t be identified.',
