@@ -242,6 +242,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | M15 | Supplements | Built (add your own from their labels) |
 | — | Gap-filling: values instead of ND | Built (check a day with a custom or OFF food) |
 | M16 | Protein g/kg, activity level and exercise logging fixes | Built (pick your g/kg; log a ride from your watch) |
+| M17 | Fuller nutrient panel (copper, selenium, choline, fat breakdown, caffeine…) | Ready |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -489,6 +490,47 @@ Done when: 1.4 g/kg at 70 kg shows a 98 g protein target; the activity picker sa
 - **Notice:** shown once at the top of the Body screen (Moderate or higher, exercise in the last 14 days), with ✕ and "Change activity level" (to Settings); either sets `settings.activityNoticeShown`.
 - **Exercise:** the add sheet has Pick an activity / Enter kcal directly. Direct entries (name, minutes, kcal) are stored as entered; the hint asks for a watch's active calories, since resting burn is in the baseline. Cycling is in the eight Compendium tiers; old entries keep their stored kcal. MET entries use (MET − 1) × kg × hours.
 - **Measured maintenance:** `exerciseBaseline` (src/weight.ts) takes the average daily logged exercise over measured maintenance's window off it; a day's target = baseline + that day's exercise ± goal, on the Diary, Body, Trends and the weekly report. The Body screen shows the lines and explains the spread; Settings shows the baseline before the day's exercise.
+
+### M17 — Fuller nutrient panel
+
+USDA FoodData Central has more nutrients than nutri tracks; `build-usda.ts` keeps only the original set. Add the ones with good data coverage, and leave out those USDA barely covers.
+
+**Add** (targets for men 19–50, US DRIs unless noted):
+
+| Nutrient | USDA ID | Target |
+| --- | --- | --- |
+| Copper | 1098 | 900 µg (UL 10,000) |
+| Manganese | 1101 | 2.3 mg (UL 11) |
+| Selenium | 1103 | 55 µg (UL 400) |
+| Pantothenic acid (B5) | 1170 | 5 mg |
+| Choline | 1180 | 550 mg (UL 3,500) |
+| Trans fat | 1257 | as low as possible: no target, flag any value ≥ 2 g |
+| Monounsaturated fat | 1292 | shown, no target |
+| Polyunsaturated fat | 1293 | shown, no target |
+| Omega-6 (linoleic acid, 18:2) | 1269 | 17 g (AI) |
+| EPA + DHA | 1278 + 1272 | 250 mg (shown as "≥ 250"; common guidance, not a DRI) |
+| Caffeine | 1057 | < 400 mg (general safe limit for adults) |
+| Alcohol | 1018 | shown, no target |
+| Water (from food) | 1051 | shown, no target |
+
+**Leave out:** biotin, iodine, chromium, molybdenum (USDA has almost no data, so they'd be ND or a guess nearly every day), and amino acids (more detail than needed day to day).
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md.
+
+Add the nutrients in the M17 table of SPEC.md.
+1. Data: extend build-usda.ts (and FNDDS if present) to keep these IDs; rebuild public/data. Extend the SG estimation step (sg-recipes + food-group medians) so SG dishes get "~" values for them too. Keep the bundle size in check (report the before/after gzipped size).
+2. Targets: add the ranges in the table to targets.ts with comments citing the source. Nutrients marked "shown, no target" get no range and no flag.
+3. Lab report: add the new minerals and vitamins to their sections; add a LIPIDS section (trans, mono, poly, omega-6, EPA+DHA, with omega-3 moved here) and an OTHER section (caffeine, alcohol, water). Settings → Report: let the user collapse or hide whole sections; remember the choice.
+4. Old diary entries: backfill only the new nutrient IDs for entries whose food is bundled (usda:/sg:), from the food data. Never change existing values. Custom foods, OFF products and recipes get the new IDs through the existing gap-filling.
+5. Supplements: add fields for selenium, copper, manganese, choline, B5 and EPA+DHA to the supplement form.
+6. Open Food Facts mapping: map trans-fat, monounsaturated-fat, polyunsaturated-fat, caffeine, alcohol and the copper/selenium/manganese fields when present.
+7. Weekly report and Trends: include the new nutrients automatically wherever the nutrient list is used.
+8. Vitest: new IDs parse from USDA CSVs; backfill never overwrites; hidden sections don't affect totals or flags.
+Update this section's status in SPEC.md when done.
+```
+
+Done when: a day with eggs shows choline, a day with salmon shows EPA+DHA, a kopi shows caffeine, and LIPIDS/OTHER can be collapsed.
 
 ## iPhone gotchas
 
