@@ -21,12 +21,14 @@ import { BACKUP_DUE_DAYS, daysSince } from '../components/DataSection'
 import { DayGallery, PhotoViewer, type DayPhoto } from '../components/PhotoViewer'
 import { useScaleImport } from '../components/ScaleImport'
 import { bannerDoneOn, markBannerDone, sgToday, showWeighInBanner } from '../weighIn'
+import { isHoliday, type Holiday } from '../holiday'
+import type { DayTargets } from '../targets'
 
 /**
  * While today (Singapore) has no weight: a slim row offering Paste from Health. Gone for the day
  * once dismissed or used for an import. The clipboard is read only on the button's tap.
  */
-function WeighInBanner({ onImported }: { onImported: (days: number) => void }) {
+function WeighInBanner({ holidays, onImported }: { holidays: Holiday[] | undefined; onImported: (days: number) => void }) {
   const [day, setDay] = useState(sgToday)
   const [doneOn, setDoneOn] = useState(bannerDoneOn)
   // Back from the background on a new day: look again.
@@ -50,7 +52,8 @@ function WeighInBanner({ onImported }: { onImported: (days: number) => void }) {
   })
   return (
     <>
-      {showWeighInBanner(day, hasWeight, doneOn) && (
+      {/* No nudge to weigh in on holiday (M18). */}
+      {holidays && !isHoliday(holidays, day) && showWeighInBanner(day, hasWeight, doneOn) && (
         <div className="border-b border-hairline">
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 text-footnote text-ink">No weigh-in today.</p>
@@ -72,6 +75,24 @@ function WeighInBanner({ onImported }: { onImported: (days: number) => void }) {
     </>
   )
 }
+
+/** In place of the energy ring on a holiday day (M18): logging still works, but nothing is measured against targets. */
+function HolidayBanner() {
+  return (
+    <div className="border-b border-hairline py-3">
+      <p className="text-body font-semibold">Holiday: not tracking</p>
+      <p className="text-footnote text-ink-2">
+        You can still log food or photos. Nothing is flagged, no targets are shown, and this day is left out of averages and measured maintenance.{' '}
+        <a href="#/settings" className="text-accent">
+          Holiday mode
+        </a>
+      </p>
+    </div>
+  )
+}
+
+/** No targets and no ranges: the lab report prints results without flags. */
+const NO_TARGETS: DayTargets = { energy: null, ranges: {}, complete: true }
 
 /** After 14 days without a backup (and once there is something to lose), a one-line nudge. */
 function BackupReminder({ lastBackupAt }: { lastBackupAt?: number }) {
@@ -174,6 +195,8 @@ export function Diary() {
   const [viewing, setViewing] = useState<number | null>(null)
   const [gallery, setGallery] = useState(false)
   const body = useDayBody(date)
+  const holidays = useLiveQuery(() => db.holidays.toArray(), [])
+  const onHoliday = holidays !== undefined && isHoliday(holidays, date)
   const targets = useMemo(
     () => (settings && body ? targetsFor(settings, parseISODate(date), targetInput(settings, body)) : undefined),
     [settings, body, date],
@@ -247,7 +270,7 @@ export function Diary() {
       }
     >
       <input ref={keyboardProxy} aria-hidden tabIndex={-1} className="pointer-events-none fixed top-0 left-0 size-px opacity-0" />
-      <WeighInBanner onImported={(n) => notify(`Added scale readings for ${n} ${n === 1 ? 'day' : 'days'}`)} />
+      <WeighInBanner holidays={holidays} onImported={(n) => notify(`Added scale readings for ${n} ${n === 1 ? 'day' : 'days'}`)} />
       <DateBar date={date} onChange={changeDate} />
       <motion.div
         key={date}
@@ -256,7 +279,8 @@ export function Diary() {
         transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
       >
         <BackupReminder lastBackupAt={settings?.lastBackupAt} />
-        {entries && totals && targets && (
+        {onHoliday && <HolidayBanner />}
+        {entries && totals && targets && !onHoliday && (
           <Summary kcal={totals[1008].value} entries={entries.length} target={targets.energy} exerciseKcal={body && settings ? targetInput(settings, body).exerciseKcal : 0} />
         )}
         {entries &&
@@ -289,7 +313,7 @@ export function Diary() {
           </button>
         )}
         {/* The day's printout follows the meals, so logging stays near the top. */}
-        {entries && totals && targets && settings && <LabReport date={date} entries={entries} settings={settings} totals={totals} targets={targets} />}
+        {entries && totals && targets && settings && <LabReport date={date} entries={entries} settings={settings} totals={totals} targets={onHoliday ? NO_TARGETS : targets} />}
       </motion.div>
       <FoodSheet state={sheet} onClose={() => setSheet(null)} onSaved={(m) => notify(m)} onDelete={remove} />
       <Toast toast={toast} onDone={() => setToast(null)} />

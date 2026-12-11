@@ -5,8 +5,9 @@ import { db, type Photo } from './db'
 
 // 2 (M10): bodyLog rows may carry weightAt and bodyFatPct.
 // 3 (M13): a photos table; in the zip its blobs are files under photos/. Older files import as they are.
-export const SCHEMA_VERSION = 3
-const TABLES = ['diary', 'customFoods', 'recipes', 'bodyLog', 'settings', 'photos'] as const
+// 4 (M18): a holidays table.
+export const SCHEMA_VERSION = 4
+const TABLES = ['diary', 'customFoods', 'recipes', 'bodyLog', 'settings', 'photos', 'holidays'] as const
 type TableName = (typeof TABLES)[number]
 
 export type Backup = {
@@ -47,6 +48,7 @@ export function parseBackup(text: string): Backup {
     throw new Error('This file isn’t a nutri backup.')
   if (b.schemaVersion > SCHEMA_VERSION) throw new Error('This backup is from a newer version of nutri. Update the app, then import it.')
   b.tables.photos ??= [] // before version 3
+  b.tables.holidays ??= [] // before version 4
   for (const t of TABLES) {
     if (!Array.isArray(b.tables[t])) throw new Error(`The backup is missing its ${t} data.`)
   }

@@ -56,7 +56,7 @@ function Row({ id, week, parent, child, sticky }: { id: number; week: Week; pare
         </span>
       </th>
       {row.days.map((r, i) => (
-        <td key={week.dates[i]} className="num px-1 py-1 text-right text-footnote whitespace-nowrap">
+        <td key={week.dates[i]} className={`num px-1 py-1 text-right text-footnote whitespace-nowrap ${week.days[i].holiday ? 'bg-paper-2 text-ink-2' : ''}`}>
           <Cell r={r} decimals={n.decimals} />
         </td>
       ))}
@@ -120,6 +120,12 @@ export function WeeklyReport({ data, now, forImage = false }: { data: WeekReport
             </Field>
             <Field label="Days Logged">
               <span className="num">{week.logged} / 7</span>
+              {week.holidays > 0 && (
+                <span className="text-ink-2">
+                  {' '}
+                  (<span className="num">{week.holidays}</span> holiday)
+                </span>
+              )}
               {inProgress && <span className="text-ink-2"> (in progress)</span>}
             </Field>
             <Field label="Report Printed">
@@ -131,8 +137,8 @@ export function WeeklyReport({ data, now, forImage = false }: { data: WeekReport
         <h2 id={`wk-${week.start}`} className="pt-3 pb-1 text-subhead font-bold underline decoration-1 underline-offset-2">
           WEEKLY INTAKE PROFILE
         </h2>
-        {week.logged === 0 ? (
-          <p className="pb-2 text-footnote text-ink-2">No food logged this week yet.</p>
+        {week.logged === 0 && !week.days.some((d) => d.holiday && d.logged) ? (
+          <p className="pb-2 text-footnote text-ink-2">{week.holidays ? 'On holiday: no tracked days this week.' : 'No food logged this week yet.'}</p>
         ) : (
           // relative: the cells' sr-only text is absolutely positioned; it must be clipped here, not widen the page.
           <div className={forImage ? '' : 'relative overflow-x-auto overscroll-x-contain'}>
@@ -142,10 +148,11 @@ export function WeeklyReport({ data, now, forImage = false }: { data: WeekReport
                   <th scope="col" className={`${sticky} border-b border-hairline py-1.5 pr-2 text-left font-semibold`}>
                     <span className="pl-2.5">Analytes</span>
                   </th>
-                  {week.dates.map((d) => (
-                    <th key={d} scope="col" className="min-w-[3.25rem] border-b border-hairline px-1 py-1.5 text-right font-semibold">
+                  {week.dates.map((d, i) => (
+                    <th key={d} scope="col" className={`min-w-[3.25rem] border-b border-hairline px-1 py-1.5 text-right font-semibold ${week.days[i].holiday ? 'bg-paper-2' : ''}`}>
                       {weekday(d)}
                       <span className="num block font-normal">{d.slice(8, 10)}</span>
+                      {week.days[i].holiday && <span className="block font-normal normal-case tracking-normal">Holiday</span>}
                     </th>
                   ))}
                   <th scope="col" className="min-w-[3.5rem] border-b border-l border-hairline py-1.5 pr-0.5 pl-2 text-right font-semibold">
@@ -186,6 +193,7 @@ export function WeeklyReport({ data, now, forImage = false }: { data: WeekReport
           <p>* Weekly average outside its reference range: L below, H above. Days are not flagged.</p>
           <p>A blank day had nothing logged. ND = no data for any food that day; in WK AVG, for any logged day.</p>
           <p>~ includes estimated values or foods with no data. Ranges are the week’s daily targets, averaged.</p>
+          {week.holidays > 0 && <p>Shaded days were on holiday: shown, never flagged, and left out of WK AVG, the interpretation and the insights.</p>}
           <SupplementNote shares={week.supplements} perDay />
         </div>
         <p className="mt-2 text-footnote [text-wrap:pretty]">

@@ -71,13 +71,38 @@ export type Maintenance =
   | { ok: false; days: number; logged: number; weighIns: number; moreDays: number }
 
 /**
+ * Holiday mode (M18): the skipped days (holidays and the settling days after them) are taken out
+ * and the days either side closed up, as if the trip never happened. Maps each kept date on or
+ * before `end` to its place on that closed-up calendar, which still ends on `end`.
+ */
+function closeUp(end: string, dates: string[], skip: (date: string) => boolean): Map<string, string> {
+  const wanted = new Set(dates.filter((d) => d <= end))
+  const out = new Map<string, string>()
+  if (!wanted.size) return out
+  const first = [...wanted].reduce((a, b) => (b < a ? b : a))
+  let kept = 0
+  for (let d = end; d >= first; d = addDays(d, -1)) {
+    if (skip(d)) continue
+    if (wanted.has(d)) out.set(d, addDays(end, -kept))
+    kept++
+  }
+  return out
+}
+
+/**
  * Measured maintenance for `date`, from the days before it (today is still in progress).
  * Window: up to 28 days ending yesterday, starting no earlier than the first weigh-in, so
  * the trend at its start is real. kcal = mean intake on logged days − trend change × 7700 ÷ days.
  * Needs ≥14 days, food logged on ≥80% of them and ≥10 weigh-ins; otherwise says how many
- * more days of logging and weighing in would get there.
+ * more days of logging and weighing in would get there. With `skip` (M18), skipped days count
+ * as neither logged nor missed, and their weigh-ins stay out of the trend.
  */
-export function measuredMaintenance(date: string, intake: Map<string, number>, weighIns: Point[]): Maintenance {
+export function measuredMaintenance(date: string, intake: Map<string, number>, weighIns: Point[], skip?: (date: string) => boolean): Maintenance {
+  if (skip) {
+    const c = closeUp(addDays(date, -1), [...intake.keys(), ...weighIns.map((p) => p.date)], skip)
+    intake = new Map([...intake].flatMap(([d, k]) => (c.has(d) ? [[c.get(d)!, k] as const] : [])))
+    weighIns = weighIns.flatMap((p) => (c.has(p.date) ? [{ date: c.get(p.date)!, value: p.value }] : []))
+  }
   const end = addDays(date, -1)
   const first = weighIns.reduce<string | null>((m, p) => (m === null || p.date < m ? p.date : m), null)
   const span = first === null || first > end ? 0 : Math.min(MAX_DAYS, daysBetween(first, end))
@@ -108,10 +133,14 @@ export function measuredMaintenance(date: string, intake: Map<string, number>, w
  * before `date`), so a day's maintenance is baseline + that day's exercise. Workout days
  * get more, rest days less, and over the window the total still matches measured maintenance.
  */
-export function exerciseBaseline(date: string, m: Extract<Maintenance, { ok: true }>, exerciseOn: (date: string) => number) {
-  const end = addDays(date, -1)
+export function exerciseBaseline(date: string, m: Extract<Maintenance, { ok: true }>, exerciseOn: (date: string) => number, skip?: (date: string) => boolean) {
   let sum = 0
-  for (let i = 0; i < m.days; i++) sum += exerciseOn(addDays(end, -i))
+  // The same days as measured maintenance's window: the last `days` days before `date` not skipped (M18).
+  for (let d = addDays(date, -1), n = 0, guard = 0; n < m.days && guard < 3660; d = addDays(d, -1), guard++) {
+    if (skip?.(d)) continue
+    sum += exerciseOn(d)
+    n++
+  }
   const averageExercise = sum / m.days
   return { baseline: m.kcal - averageExercise, averageExercise }
 }

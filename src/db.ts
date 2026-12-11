@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type { Food, Serving } from './nutrients'
 import type { Nutrients } from './nutrition'
 import type { Profile } from './targets'
+import type { Holiday } from './holiday'
 
 // The storage tables from SPEC.md "Data model". Bundled foods are JSON, not Dexie.
 
@@ -53,7 +54,7 @@ export type Secret = { id: 'anthropicKey'; value: string }
 /** How a lab report section shows (M17, Settings → Report). Display only: totals and flags never change. */
 export type SectionView = 'shown' | 'collapsed' | 'hidden'
 
-export type Settings = { id: 'me'; reportSections?: Record<string, SectionView>; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */; recognition?: Recognition; estimatesBackfilled?: number /* gap-fill backfill done (once) */; nutrientsBackfilled?: number /* 17: the M17 nutrients were added to old entries */; activityNoticeShown?: boolean /* M16 one-time notice */ } & Profile
+export type Settings = { id: 'me'; reportSections?: Record<string, SectionView>; name?: string; lastBackupAt?: number; weeklyReportShownFor?: string /* Monday of the last week shown in the weekly sheet */; recognition?: Recognition; estimatesBackfilled?: number /* gap-fill backfill done (once) */; nutrientsBackfilled?: number /* 17: the M17 nutrients were added to old entries */; activityNoticeShown?: boolean /* M16 one-time notice */; welcomeBackShownFor?: string /* M18: end date of the last holiday welcomed back */ } & Profile
 
 /** Food recognition from photos (M14). The API key itself is in `secrets`, never here. */
 export type Recognition = { enabled: boolean; model: RecognitionModel }
@@ -68,6 +69,7 @@ export const db = new Dexie('nutri') as Dexie & {
   settings: EntityTable<Settings, 'id'>
   photos: EntityTable<Photo, 'id'>
   secrets: EntityTable<Secret, 'id'>
+  holidays: EntityTable<Holiday, 'id'>
 }
 
 db.version(1).stores({
@@ -106,6 +108,18 @@ db.version(4).stores({
   settings: 'id',
   photos: '++id, diaryId, date, createdAt',
   secrets: 'id',
+})
+
+// v5 (M18): holiday periods.
+db.version(5).stores({
+  diary: '++id, date, foodId, loggedAt',
+  customFoods: 'id, barcode, name',
+  recipes: 'id, name',
+  bodyLog: 'date',
+  settings: 'id',
+  photos: '++id, diaryId, date, createdAt',
+  secrets: 'id',
+  holidays: '++id, start',
 })
 
 export const MEAL_LABEL: Record<Slot, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks', supplements: 'Supplements' }

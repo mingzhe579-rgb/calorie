@@ -61,7 +61,7 @@ USDA and SG FoodID get bundled into the app as compact JSON at build time. Open 
 
 ## Data model
 
-There are eight Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.
+There are nine Dexie tables. Bundled foods are read-only JSON. Diary entries copy the nutrient values at log time, so a later data update never rewrites your history.
 
 | Table | Key fields | Notes |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ There are eight Dexie tables. Bundled foods are read-only JSON. Diary entries co
 | `bodyLog` | `date`, `weightKg?`, `weightAt?`, `bodyFatPct?`, `exercise: [{name, minutes, kcal}]` | One row per day. `weightAt` (ms) is set only when the weight came from a scale import; typing a weight clears it. `weightAt`/`bodyFatPct` added in Dexie v2 / backup schemaVersion 2 (M10); v1 backups still import |
 | `photos` (M13) | `id`, `diaryId`, `date`, `blob` (JPEG ≤1280 px), `thumb` (JPEG ≤160 px), `createdAt` | Any number per diary entry, shown in `createdAt` order. Added in Dexie v3 / backup schemaVersion 3. Deleted with its entry (Undo brings both back) |
 | `settings` | `sex`, `birthYear`, `heightCm`, `activityLevel`, `targetOverrides: {nutrientId: {min?, max?}}`, `goal` (maintain/lose/gain + rate), `useMeasuredMaintenance?` (M11), `recognition?: {enabled, model}` (M14), `estimatesBackfilled?` (gap-fill backfill done) | Single row |
+| `holidays` (M18) | `id`, `start`, `end?` (both inclusive; none = on until turned off), `label?` | Dexie v5 / backup schemaVersion 4; older backups import with none |
 | `secrets` (M14) | `id: 'anthropicKey'`, `value` | Device only: not in backups, and kept when a backup is restored. Dexie v4 |
 
 Backup = a `.zip` (M13): `data.json` holds every Dexie table plus a `schemaVersion`, with each photo row pointing at `photos/<id>.jpg` and `photos/<id>-thumb.jpg` in the zip. Older backups (a bare `.json`, schemaVersion 1–2, no photos) still import. Import replaces everything after a confirm dialog.
@@ -243,7 +244,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | — | Gap-filling: values instead of ND | Built (check a day with a custom or OFF food) |
 | M16 | Protein g/kg, activity level and exercise logging fixes | Built (pick your g/kg; log a ride from your watch) |
 | M17 | Fuller nutrient panel (copper, selenium, choline, fat breakdown, caffeine…) | Built (check a day with eggs, salmon and a kopi) |
-| M18 | Holiday mode | Ready |
+| M18 | Holiday mode | Built (try a test holiday, then check the Welcome back sheet) |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -565,6 +566,17 @@ Update this section's status in SPEC.md when done.
 ```
 
 Done when: a test holiday week leaves measured maintenance unchanged, the weekly report says the days were excluded, and the streak continues afterwards.
+
+**Status: built.** As built (`src/holiday.ts`, `src/components/HolidayMode.tsx`):
+- **Settings → Holiday mode:** a start date, then "When I turn it off" or "On a date" (the last day), and an optional label. A start after today schedules it. While one is on: its dates and **Turn off holiday mode**, which ends it yesterday (a holiday that began today, or a scheduled one, is removed). Past holidays are listed with Remove. A holiday entered wholly in the past gets no Welcome back.
+- **Skipped days:** holiday days, plus 4 **settling days** after a holiday's last day (`SETTLING_DAYS`) for the weight.
+  - **Measured maintenance** closes up the calendar: holiday and settling days are taken out and the days either side joined, as if the trip never happened. Their intake and weigh-ins aren't used, they count as neither logged nor missed, and the window reaches back past them for 28 kept days (`lookback` loads food logs from far enough back). M16's exercise spread uses the same kept days. Tested: a holiday week spliced into a month gives exactly the same result as the month without it.
+  - **Trend weight** (Body, Trends, energy targets, the weekly insight) leaves out weigh-ins on holiday and settling days. They are still stored and charted, as hollow dots, with "Holiday or 4 days after: not in trend" in the legend and the Body screen's notes.
+- **Diary on a holiday day:** "Holiday: not tracking" instead of the energy ring. Logging still works; the lab report prints results with no targets, ranges or flags. No weigh-in banner while today is a holiday. (There are no other missing-log nudges; the backup reminder stays.)
+- **Weekly report:** holiday days are shaded and labelled "Holiday" in the table, their cells shown but never flagged; WK AVG, the L/H day counts, the interpretation and the insights use only the other days. The header says "1 / 7 (6 holiday)", the interpretation ends "6 holiday days excluded.", and insight bases say so too. Trends → Weekly reports lists the holiday days per week. The Monday sheet is skipped when the whole week was a holiday or only holiday days had food.
+- **Logging streak:** holiday days neither count nor break it, and it says "paused for N holiday days" when one fell inside the run.
+- **Trends:** holiday days are shaded and labelled on every chart (over the target band), left out of the day count, the energy averages and "consistently low", and never flagged.
+- **Welcome back:** on the first open after a holiday ends (within 14 days), a sheet once with its dates, saying weigh-ins stay out of the trend until the 4th day after and when measured maintenance resumes. `settings.welcomeBackShownFor` keeps the last holiday's end date. If the Monday sheet is due too, it waits for the next open.
 
 ## iPhone gotchas
 

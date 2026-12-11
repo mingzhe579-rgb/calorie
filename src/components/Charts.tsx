@@ -54,6 +54,34 @@ function FlagDot(props: { cx?: number; cy?: number; payload?: { flag: Flag } }) 
   return <circle cx={cx} cy={cy} r={3.5} fill="var(--ink)" stroke="var(--paper)" strokeWidth={2} />
 }
 
+/** Runs of consecutive holiday days (M18), for shading. */
+export function holidayRuns(days: { date: string; holiday: boolean }[]) {
+  const runs: { x1: string; x2: string }[] = []
+  days.forEach((d, i) => {
+    if (!d.holiday) return
+    if (i > 0 && days[i - 1].holiday) runs[runs.length - 1].x2 = d.date
+    else runs.push({ x1: d.date, x2: d.date })
+  })
+  return runs
+}
+
+/** Holiday days shaded and labelled, behind the series. A function, not a component: Recharts only sees its own children. */
+const holidayAreas = (days: { date: string; holiday: boolean }[], opacity = 1) =>
+  holidayRuns(days).map((r) => (
+    <ReferenceArea
+      key={r.x1}
+      x1={r.x1}
+      x2={r.x2}
+      fill="var(--paper-2)"
+      fillOpacity={opacity}
+      stroke="none"
+      ifOverflow="hidden"
+      label={{ value: 'Holiday', position: 'insideTop', fill: 'var(--ink-2)', fontSize: 11 }}
+    />
+  ))
+
+const HolidayKey = { key: <span className="inline-block h-2 w-4 bg-paper-2 ring-1 ring-hairline" aria-hidden />, label: 'Holiday' }
+
 export function Legend({ items }: { items: { key: ReactNode; label: string }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-footnote text-ink-2">
@@ -72,10 +100,11 @@ const LineKey = ({ dashed }: { dashed?: boolean }) => (
     <line x1="0" y1="3" x2="18" y2="3" stroke={dashed ? 'var(--ink-2)' : 'var(--ink)'} strokeWidth="2" strokeDasharray={dashed ? '4 3' : undefined} />
   </svg>
 )
-const ShapeKey = ({ shape }: { shape: 'dot' | 'L' | 'H' | 'weigh' }) => (
+const ShapeKey = ({ shape }: { shape: 'dot' | 'L' | 'H' | 'weigh' | 'hollow' }) => (
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
     {shape === 'dot' && <circle cx="6" cy="6" r="3.5" fill="var(--ink)" />}
     {shape === 'weigh' && <circle cx="6" cy="6" r="3.5" fill="var(--ink-2)" />}
+    {shape === 'hollow' && <circle cx="6" cy="6" r="3.5" fill="none" stroke="var(--ink-2)" strokeWidth="1.5" />}
     {shape === 'L' && <path d="M1,2 L11,2 L6,11 Z" fill="var(--flag-low)" />}
     {shape === 'H' && <path d="M1,10 L11,10 L6,1 Z" fill="var(--flag-high)" />}
   </svg>
@@ -122,10 +151,10 @@ export function nutrientSeries(days: DayPoint[], id: number) {
   return days.map((d) => {
     const v = d.values[id]
     const range = d.ranges[id]
-    // Today is still in progress: it can be high, but not yet low.
-    let flag: Flag = v === null ? null : flagFor(v, range)
+    // Today is still in progress: it can be high, but not yet low. Holiday days are never flagged (M18).
+    let flag: Flag = v === null || d.holiday ? null : flagFor(v, range)
     if (d.date === now && flag === 'L') flag = null
-    return { date: d.date, value: v, flag }
+    return { date: d.date, value: v, flag, holiday: d.holiday }
   })
 }
 
@@ -138,20 +167,23 @@ export function NutrientTrend({ days, id, unit, decimals }: { days: DayPoint[]; 
   // would flatten a 2 µg line); a limit beyond the top is simply off the chart.
   const top = niceCeil(Math.max(...values, range?.min ?? range?.max ?? 0, 1) * 1.25)
   const bandTop = Math.min(range?.max ?? top, top)
-  const logged = data.filter((d) => d.value !== null)
+  const logged = data.filter((d) => d.value !== null && !d.holiday)
   const lows = logged.filter((d) => d.flag === 'L').length
   const highs = logged.filter((d) => d.flag === 'H').length
   const summary = logged.length
     ? `Intake over ${data.length} days, ${logged.length} logged, against ${rangeText(range, unit, decimals).toLowerCase()}. ${lows} days below target, ${highs} above the limit. Average ${fmtValue(logged.reduce((s, d) => s + d.value!, 0) / logged.length, decimals)} ${unit}. Exact values are in the table below.`
     : `No intake logged in these ${data.length} days.`
+  const holidays = data.some((d) => d.holiday)
   return (
     <>
-      <Frame summary={summary}>
+      <Frame summary={summary + (holidays ? ' Holiday days are shaded and left out of the counts.' : '')}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--hairline)" />
           {range && (range.min !== undefined || range.max !== undefined) && (
             <ReferenceArea y1={range.min ?? 0} y2={bandTop} fill="var(--band)" fillOpacity={1} stroke="none" ifOverflow="hidden" />
           )}
+          {/* Over the target band, which doesn't apply on holiday days. */}
+          {holidayAreas(data, 0.75)}
           {range?.min !== undefined && <ReferenceLine y={range.min} stroke="var(--ink-2)" strokeWidth={1} />}
           {range?.max !== undefined && range.max <= top && <ReferenceLine y={range.max} stroke="var(--ink-2)" strokeWidth={1} />}
           <XAxis dataKey="date" {...axis} tickFormatter={dayLabel} interval="preserveStartEnd" minTickGap={28} />
@@ -178,15 +210,18 @@ export function NutrientTrend({ days, id, unit, decimals }: { days: DayPoint[]; 
           { key: <ShapeKey shape="L" />, label: 'L below target' },
           { key: <ShapeKey shape="H" />, label: 'H above limit' },
           { key: <span className="inline-block h-2 w-4 border-x border-ink-2 bg-band" aria-hidden />, label: 'Target range' },
+          ...(holidays ? [HolidayKey] : []),
         ]}
       />
-      <ValuesTable head={['Day', `Intake (${unit})`, 'Flag']} rows={data.map((d) => [dayLabel(d.date), d.value === null ? null : fmtValue(d.value, decimals), d.flag ?? ''])} />
+      <ValuesTable head={['Day', `Intake (${unit})`, 'Flag']} rows={data.map((d) => [dayLabel(d.date), d.value === null ? null : fmtValue(d.value, decimals), d.holiday ? 'Holiday' : (d.flag ?? '')])} />
     </>
   )
 }
 
-/** Readings as ink-2 dots under their trend as an ink line, on one kg axis. */
-function ReadingChart({ data, summary, height, name }: { data: { date: string; raw: number | null; trend: number | null }[]; summary: string; height?: number; name: string }) {
+type Reading = { date: string; raw: number | null; trend: number | null; holiday: boolean; skipped: boolean }
+
+/** Readings as ink-2 dots under their trend as an ink line, on one kg axis. Readings left out of the trend (M18) are hollow. */
+function ReadingChart({ data, summary, height, name }: { data: Reading[]; summary: string; height?: number; name: string }) {
   const all = data.flatMap((d) => [d.raw, d.trend]).filter((v): v is number => v !== null)
   const lo = Math.floor(Math.min(...all) - 0.5)
   const hi = Math.ceil(Math.max(...all) + 0.5)
@@ -194,6 +229,7 @@ function ReadingChart({ data, summary, height, name }: { data: { date: string; r
     <Frame summary={summary} height={height}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--hairline)" />
+        {holidayAreas(data)}
         <XAxis dataKey="date" {...axis} tickFormatter={dayLabel} interval="preserveStartEnd" minTickGap={28} />
         <YAxis {...axis} width={44} domain={[lo, hi]} allowDecimals={false} />
         <Tooltip
@@ -201,20 +237,35 @@ function ReadingChart({ data, summary, height, name }: { data: { date: string; r
           content={({ active, payload }) => {
             const p = active && payload?.[0]?.payload
             if (!p) return null
-            return <TipBox label={dayLabel(p.date)} lines={[p.raw === null ? `no ${name} reading` : `${fmtValue(p.raw, 1)} kg`, p.trend === null ? '' : `trend ${fmtValue(p.trend, 1)} kg`].filter(Boolean)} />
+            return <TipBox label={dayLabel(p.date)} lines={[p.raw === null ? `no ${name} reading` : `${fmtValue(p.raw, 1)} kg${p.skipped ? ' · not in trend' : ''}`, p.trend === null ? '' : `trend ${fmtValue(p.trend, 1)} kg`].filter(Boolean)} />
           }}
         />
-        <Scatter dataKey="raw" fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} isAnimationActive={false} shape={(s: { cx?: number; cy?: number }) => (s.cx == null || s.cy == null ? <g /> : <circle cx={s.cx} cy={s.cy} r={4} fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} />)} />
+        <Scatter dataKey="raw" fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} isAnimationActive={false} shape={(s: { cx?: number; cy?: number; payload?: Reading }) =>
+            s.cx == null || s.cy == null ? (
+              <g />
+            ) : s.payload?.skipped ? (
+              <circle cx={s.cx} cy={s.cy} r={3.5} fill="var(--paper)" stroke="var(--ink-2)" strokeWidth={1.5} />
+            ) : (
+              <circle cx={s.cx} cy={s.cy} r={4} fill="var(--ink-2)" stroke="var(--paper)" strokeWidth={2} />
+            )
+          }
+        />
         <Line dataKey="trend" stroke="var(--ink)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" connectNulls dot={false} isAnimationActive={false} />
       </ComposedChart>
     </Frame>
   )
 }
 
+/** Legend keys for hollow (untrended) readings and holiday shading, when the chart has them. */
+const extraKeys = (data: Reading[]) => [
+  ...(data.some((d) => d.skipped && d.raw !== null) ? [{ key: <ShapeKey shape="hollow" />, label: 'Holiday or 4 days after: not in trend' }] : []),
+  ...(data.some((d) => d.holiday) ? [HolidayKey] : []),
+]
+
 const lastOf = (xs: (number | null)[]) => [...xs].reverse().find((v) => v !== null) ?? null
 
 export function WeightTrend({ days }: { days: DayPoint[] }) {
-  const data = days.map((d) => ({ date: d.date, raw: d.weight, trend: d.weightTrend }))
+  const data = days.map((d) => ({ date: d.date, raw: d.weight, trend: d.weightTrend, holiday: d.holiday, skipped: d.weightSkipped }))
   if (!data.some((d) => d.raw !== null || d.trend !== null)) return <p className="py-3 text-subhead text-ink-2">Log your weight on the Body tab to see it here.</p>
   const weighIns = data.filter((d) => d.raw !== null)
   const last = lastOf(data.map((d) => d.trend))
@@ -225,10 +276,11 @@ export function WeightTrend({ days }: { days: DayPoint[] }) {
       <Legend
         items={[
           { key: <ShapeKey shape="weigh" />, label: 'Weigh-in' },
+          ...extraKeys(data),
           { key: <LineKey />, label: 'Trend weight' },
         ]}
       />
-      <ValuesTable head={['Day', 'Weight (kg)', 'Trend']} rows={data.filter((d) => d.raw !== null || d.trend !== null).map((d) => [dayLabel(d.date), d.raw === null ? null : fmtValue(d.raw, 1), d.trend === null ? null : fmtValue(d.trend, 1)])} />
+      <ValuesTable head={['Day', 'Weight (kg)', 'Trend']} rows={data.filter((d) => d.raw !== null || d.trend !== null).map((d) => [dayLabel(d.date), d.raw === null ? null : fmtValue(d.raw, 1) + (d.skipped ? ' (not in trend)' : ''), d.trend === null ? null : fmtValue(d.trend, 1)])} />
     </>
   )
 }
@@ -236,8 +288,8 @@ export function WeightTrend({ days }: { days: DayPoint[] }) {
 /** Fat and lean mass as two small multiples (each its own kg axis: lean is ~4× fat, and one axis would flatten both). */
 export function CompositionTrend({ days }: { days: DayPoint[] }) {
   if (!days.some((d) => d.fatTrend !== null)) return null
-  const fat = days.map((d) => ({ date: d.date, raw: d.fat, trend: d.fatTrend }))
-  const lean = days.map((d) => ({ date: d.date, raw: d.lean, trend: d.leanTrend }))
+  const fat = days.map((d) => ({ date: d.date, raw: d.fat, trend: d.fatTrend, holiday: d.holiday, skipped: d.weightSkipped }))
+  const lean = days.map((d) => ({ date: d.date, raw: d.lean, trend: d.leanTrend, holiday: d.holiday, skipped: d.weightSkipped }))
   const lf = lastOf(fat.map((d) => d.trend))
   const ll = lastOf(lean.map((d) => d.trend))
   return (
@@ -249,6 +301,7 @@ export function CompositionTrend({ days }: { days: DayPoint[] }) {
       <Legend
         items={[
           { key: <ShapeKey shape="weigh" />, label: 'Reading (weight × body fat %)' },
+          ...extraKeys(fat),
           { key: <LineKey />, label: 'Trend' },
         ]}
       />
@@ -261,10 +314,10 @@ export function CompositionTrend({ days }: { days: DayPoint[] }) {
 }
 
 export function EnergyTrend({ days }: { days: DayPoint[] }) {
-  const data = days.map((d) => ({ date: d.date, in: d.energyIn, out: d.energyOut }))
+  const data = days.map((d) => ({ date: d.date, in: d.energyIn, out: d.energyOut, holiday: d.holiday }))
   const all = data.flatMap((d) => [d.in, d.out]).filter((v): v is number => v !== null)
   const top = niceCeil(Math.max(...all, 1) * 1.05)
-  const both = data.filter((d) => d.in !== null && d.out !== null)
+  const both = data.filter((d) => d.in !== null && d.out !== null && !d.holiday)
   const summary = both.length
     ? `Energy in and out over ${data.length} days. On ${both.length} logged days, average in ${fmtValue(both.reduce((s, d) => s + d.in!, 0) / both.length, 0)} kcal and out ${fmtValue(both.reduce((s, d) => s + d.out!, 0) / both.length, 0)} kcal. Exact values are in the table below.`
     : `No logged days with an energy estimate in these ${data.length} days.`
@@ -273,6 +326,7 @@ export function EnergyTrend({ days }: { days: DayPoint[] }) {
       <Frame summary={summary}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--hairline)" />
+          {holidayAreas(data)}
           <XAxis dataKey="date" {...axis} tickFormatter={dayLabel} interval="preserveStartEnd" minTickGap={28} />
           <YAxis {...axis} width={44} domain={[0, top]} ticks={[0, top / 4, top / 2, (top * 3) / 4, top]} tickFormatter={compact} />
           <Tooltip
@@ -301,6 +355,7 @@ export function EnergyTrend({ days }: { days: DayPoint[] }) {
         items={[
           { key: <LineKey />, label: 'In (eaten)' },
           { key: <LineKey dashed />, label: 'Out (BMR × activity + exercise)' },
+          ...(data.some((d) => d.holiday) ? [HolidayKey] : []),
         ]}
       />
       <ValuesTable

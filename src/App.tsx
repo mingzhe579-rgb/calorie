@@ -16,6 +16,7 @@ import { UpdatePrompt } from './components/UpdatePrompt'
 const Trends = lazy(() => import('./screens/Trends').then((m) => ({ default: m.Trends })))
 // The weekly report (and its PNG renderer) also loads on demand.
 const Week = lazy(() => import('./screens/Week').then((m) => ({ default: m.Week })))
+const WelcomeBack = lazy(() => import('./components/HolidayMode').then((m) => ({ default: m.WelcomeBack })))
 const WeeklyPrompt = lazy(() => import('./components/WeeklyPrompt').then((m) => ({ default: m.WeeklyPrompt })))
 
 export default function App() {
@@ -53,6 +54,7 @@ export default function App() {
         <UpdatePrompt />
         <Suspense fallback={null}>
           <WeeklyPrompt />
+          <WelcomeBack />
         </Suspense>
       </div>
     </MotionConfig>

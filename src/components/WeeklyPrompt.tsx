@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { db, saveSettings } from '../db'
 import { addDays } from '../date'
-import { sgtToday, weekStart } from '../weekly'
+import { sgtToday, weekDates, weekStart } from '../weekly'
+import { isHoliday } from '../holiday'
+import { welcomeBackPending } from './HolidayMode'
 import { useWeekReport } from '../weeklyData'
 import { Sheet } from './Sheet'
 import { WeeklyReport } from './WeeklyReport'
@@ -19,9 +21,13 @@ export function WeeklyPrompt() {
     void (async () => {
       const s = await db.settings.get('me')
       if (s?.weeklyReportShownFor && s.weeklyReportShownFor >= last) return
-      const logged = await db.diary.where('date').between(last, addDays(last, 6), true, true).count()
+      if (await welcomeBackPending()) return // one sheet at a time: the weekly report waits for the next open (M18)
+      const entries = await db.diary.where('date').between(last, addDays(last, 6), true, true).toArray()
+      const holidays = await db.holidays.toArray()
       await saveSettings({ weeklyReportShownFor: last })
-      if (logged > 0) setStart(last)
+      // Not for a week spent wholly on holiday (M18); food logged on holiday days doesn't count either.
+      const allHoliday = weekDates(last).every((d) => isHoliday(holidays, d))
+      if (!allHoliday && entries.some((e) => !isHoliday(holidays, e.date))) setStart(last)
     })()
   }, [])
 
