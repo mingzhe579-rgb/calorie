@@ -11,7 +11,7 @@ describe('Dexie v1 → current', () => {
 
     const { db } = await import('./db')
     await db.open()
-    expect(db.verno).toBe(4)
+    expect(db.verno).toBe(5)
     expect(await db.bodyLog.get('2026-11-01')).toEqual({ date: '2026-11-01', weightKg: 70, exercise: [] })
     await db.bodyLog.update('2026-11-01', { bodyFatPct: 20.5 })
     expect((await db.bodyLog.get('2026-11-01'))!.bodyFatPct).toBe(20.5)

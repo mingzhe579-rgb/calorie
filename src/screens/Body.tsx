@@ -131,17 +131,20 @@ function CompRow({ label, value, decimals, unit, signed, parent, child }: { labe
  * 4 weeks split into fat and lean, in the lab report's row style.
  */
 function Composition({ date, day }: { date: string; day: DayBody }) {
-  if (!day.weighIns.length) return null
+  if (!day.logs.some((b) => b.weightKg !== undefined)) return null
   const trend = trendOn(day.weighIns, date)
   const { paired } = day
   const fatKg = paired ? (paired.weightKg! * paired.bodyFatPct!) / 100 : null
-  const mass = massSeries(day.logs)
+  const mass = massSeries(day.trendLogs)
   const dWeight = change4Weeks(day.weighIns, date)
   const dFat = change4Weeks(mass.fat, date)
   const dLean = change4Weeks(mass.lean, date)
   const notes: string[] = []
   if (trend === null) notes.push('No weigh-in on or before this day yet.')
   else notes.push('Trend weight: a 7-day exponentially weighted average of weigh-ins; it drives BMR and exercise energy. Weekly rate: a line fitted to the last 28 days.')
+  // M18: weigh-ins on holiday and settling days are kept but not trended.
+  if (day.logs.some((b) => b.weightKg !== undefined && b.date <= date && !day.trendLogs.includes(b)))
+    notes.push('Weigh-ins during a holiday and the 4 days after it are left out of the trend.')
   if (paired) notes.push(`Body fat from ${formatDay(paired.date)}, with that day’s ${fmt(paired.weightKg!, 1)} kg.`)
   else notes.push('No body fat reading yet: enter it above or import scale data in Settings.')
   if (dWeight === null) notes.push('4-week change needs a weigh-in from 4 weeks before.')

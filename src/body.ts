@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type BodyLog, type Settings } from './db'
-import { addDays } from './date'
 import { dayTotals } from './nutrition'
 import { exerciseBaseline, measuredMaintenance, trendOn, type Maintenance, type Point } from './weight'
+import { lookback, skipsWeight } from './holiday'
 
 export type Exercise = BodyLog['exercise'][number]
 
@@ -16,29 +16,35 @@ export function useDayBody(date: string) {
   return useLiveQuery(async () => {
     const logs = await db.bodyLog.orderBy('date').toArray()
     const entry = logs.find((b) => b.date === date)
-    const weighIns: Point[] = logs.filter((b) => b.weightKg !== undefined).map((b) => ({ date: b.date, value: b.weightKg! }))
+    const allWeighIns: Point[] = logs.filter((b) => b.weightKg !== undefined).map((b) => ({ date: b.date, value: b.weightKg! }))
+    // Holiday and settling days (M18) stay out of the trend and of measured maintenance.
+    const holidays = await db.holidays.toArray()
+    const skip = (d: string) => skipsWeight(holidays, d)
+    const trendLogs = logs.filter((b) => !skip(b.date))
+    const weighIns = allWeighIns.filter((p) => !skip(p.date))
     const legacy = (await db.settings.get('me'))?.weightKg
     // Latest day on or before this one with both a weight and body fat, for fat and lean mass.
     const paired = [...logs].reverse().find((b) => b.date <= date && b.weightKg !== undefined && b.bodyFatPct !== undefined)
-    const diary = await db.diary.where('date').between(addDays(date, -29), date, true, false).toArray()
+    const diary = await db.diary.where('date').between(lookback(holidays, date, 29), date, true, false).toArray()
     const intake = new Map<string, number>()
     for (const d of new Set(diary.map((e) => e.date))) intake.set(d, dayTotals(diary.filter((e) => e.date === d), [1008])[1008].value ?? 0)
     const exercise = entry?.exercise ?? []
     const trend = trendOn(weighIns, date)
-    const maintenance = measuredMaintenance(date, intake, weighIns)
+    const maintenance = measuredMaintenance(date, intake, allWeighIns, skip)
     const exerciseByDate = new Map(logs.map((b) => [b.date, b.exercise.reduce((s, e) => s + e.kcal, 0)]))
     return {
       entry,
       logs,
-      weighIns,
+      trendLogs, // logs used for trends: holiday and settling days left out
+      weighIns, // weigh-ins used for trends, likewise
       exercise,
       exerciseKcal: exercise.reduce((s, e) => s + e.kcal, 0),
-      weightKg: trend ?? weighIns[0]?.value ?? legacy,
-      weightSource: (trend !== null ? 'trend' : weighIns.length ? 'first' : legacy !== undefined ? 'profile' : undefined) as 'trend' | 'first' | 'profile' | undefined,
+      weightKg: trend ?? allWeighIns[0]?.value ?? legacy,
+      weightSource: (trend !== null ? 'trend' : allWeighIns.length ? 'first' : legacy !== undefined ? 'profile' : undefined) as 'trend' | 'first' | 'profile' | undefined,
       paired,
       maintenance,
       // Measured mode (M16): maintenance less the window's average logged exercise.
-      spread: maintenance.ok ? exerciseBaseline(date, maintenance, (d) => exerciseByDate.get(d) ?? 0) : null,
+      spread: maintenance.ok ? exerciseBaseline(date, maintenance, (d) => exerciseByDate.get(d) ?? 0, skip) : null,
     }
   }, [date])
 }

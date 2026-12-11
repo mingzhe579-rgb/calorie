@@ -5,6 +5,7 @@ import { db } from '../db'
 import { addDays, parseISODate, today } from '../date'
 import { NUTRIENTS } from '../nutrients'
 import { buildDays, consistentlyLow, dateRange } from '../trends'
+import { lookback } from '../holiday'
 import { Screen, Section } from '../components/Screen'
 import { Segmented } from '../components/Segmented'
 import { CompositionTrend, EnergyTrend, NutrientTrend, WeightTrend } from '../components/Charts'
@@ -29,7 +30,7 @@ function WeeklyReports() {
               <Num>{`${dm(w.start)} – ${dm(addDays(w.start, 6))}`}</Num>
             </span>
             <span className="block text-footnote text-ink-2">
-              <Num>{`${w.logged} of 7 days logged${w.inProgress ? ' · this week so far' : ''}`}</Num>
+              <Num>{`${w.logged} of 7 days logged${w.holidays ? ` · ${w.holidays} holiday ${w.holidays === 1 ? 'day' : 'days'}` : ''}${w.inProgress ? ' · this week so far' : ''}`}</Num>
             </span>
           </span>
           <ChevronRight size={20} strokeWidth={1.5} className="shrink-0 text-ink-2" aria-hidden />
@@ -54,18 +55,22 @@ export function Trends() {
   const end = today()
   const dates = useMemo(() => dateRange(end, Number(span)), [end, span])
   const data = useLiveQuery(async () => {
+    const holidays = await db.holidays.toArray()
     const [entries, body, settings] = await Promise.all([
-      // 29 days before the range too, for measured maintenance on its first days.
-      db.diary.where('date').between(addDays(dates[0], -29), end, true, true).toArray(),
+      // 29 days before the range too (more past holidays), for measured maintenance on its first days.
+      db.diary.where('date').between(lookback(holidays, dates[0], 29), end, true, true).toArray(),
       db.bodyLog.toArray(),
       db.settings.get('me'),
     ])
-    return { entries, body, settings: settings ?? { id: 'me' as const } }
+    return { entries, body, settings: settings ?? { id: 'me' as const }, holidays }
   }, [dates, end])
 
-  const days = useMemo(() => (data ? buildDays(dates, data.entries, data.body, data.settings) : []), [data, dates])
+  const days = useMemo(() => (data ? buildDays(dates, data.entries, data.body, data.settings, data.holidays) : []), [data, dates])
   const low = useMemo(() => consistentlyLow(days), [days])
-  const logged = days.filter((d) => d.logged).length
+  // Holiday days (M18) are charted but left out of the counts and averages.
+  const counted = days.filter((d) => d.logged && !d.holiday)
+  const logged = counted.length
+  const holidayDays = days.filter((d) => d.holiday).length
   const [picked, setPicked] = useState<number | null>(null)
   const nutrientId = picked ?? low[0]?.id ?? 1093
   const nutrient = byId.get(nutrientId)!
@@ -74,15 +79,15 @@ export function Trends() {
     const v = xs.filter((x): x is number => x !== null)
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
   }
-  const inAvg = avg(days.map((d) => d.energyIn))
-  const outAvg = avg(days.filter((d) => d.logged).map((d) => d.energyOut))
+  const inAvg = avg(counted.map((d) => d.energyIn))
+  const outAvg = avg(counted.map((d) => d.energyOut))
 
   return (
     <Screen title="Trends">
       <WeeklyReports />
       <Segmented label="Range" options={RANGES.map((r) => ({ value: `${r}` as Days, label: <Num>{`${r} days`}</Num> }))} value={span} onChange={setSpan} />
       <p className="py-2 text-footnote text-ink-2">
-        <Num>{logged === 0 ? 'No days logged in this range yet.' : `${logged} of ${span} days logged. Days with nothing logged are gaps, not zeros.`}</Num>
+        <Num>{`${logged === 0 ? 'No days logged in this range yet.' : `${logged} of ${span} days logged. Days with nothing logged are gaps, not zeros.`}${holidayDays ? ` ${holidayDays} holiday ${holidayDays === 1 ? 'day is' : 'days are'} shaded and left out of the averages.` : ''}`}</Num>
       </p>
 
       {data && (

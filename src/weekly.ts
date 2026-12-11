@@ -9,6 +9,7 @@ import { massSeries, trendOn, type Point } from './weight'
 import { sgtDate, sgtTime } from './scale'
 import { MEALS, MEAL_LABEL, SLOTS, type Slot } from './db'
 import { isSupplement, supplementShares, type SupplementShare } from './supplements'
+import { isHoliday, skipsWeight, type Holiday } from './holiday'
 
 export type WeekEntry = DayInput & { foodId: string; name: string; meal: Slot; loggedAt: number }
 
@@ -38,7 +39,8 @@ export type Week = {
   end: string // last day that counts: Sunday, or today in the current week
   days: DayPoint[]
   entries: WeekEntry[]
-  logged: number
+  logged: number // days with food logged, holidays left out
+  holidays: number // holiday days in the week, up to its last day that counts (M18)
   rows: Record<number, WeekRow>
   /** Where supplements contributed: daily averages over logged days, food vs supplements (M15). */
   supplements: SupplementShare[]
@@ -61,17 +63,20 @@ function averageRange(ranges: (Range | undefined)[]): Range | undefined {
   return out.min === undefined && out.max === undefined ? undefined : out
 }
 
-export function buildWeek(start: string, entries: WeekEntry[], body: BodyInput[], profile: Profile, today: string): Week {
+export function buildWeek(start: string, entries: WeekEntry[], body: BodyInput[], profile: Profile, today: string, holidays: Holiday[] = []): Week {
   const dates = weekDates(start)
   const end = dates[6] < today ? dates[6] : today
   // entries may reach back before the week, for measured maintenance; days come from the week only.
-  const days = buildDays(dates, entries, body, profile)
-  const inWeek = entries.filter((e) => e.date >= dates[0] && e.date <= dates[6])
-  const loggedDays = days.filter((d) => d.logged)
+  const days = buildDays(dates, entries, body, profile, holidays)
+  // Holiday days (M18) are left out of the averages, flags, interpretation and insights.
+  const inWeek = entries.filter((e) => e.date >= dates[0] && e.date <= dates[6] && !isHoliday(holidays, e.date))
+  const counts = (d: DayPoint) => d.logged && !d.holiday
+  const loggedDays = days.filter(counts)
   const rows: Record<number, WeekRow> = {}
   for (const n of NUTRIENTS) {
-    const results = days.map((d) => analyte(d.totals[n.id], dayRange(d, n.id), n.decimals))
-    const logged = results.filter((_, i) => days[i].logged)
+    // A holiday day's cell shows its total, never a flag.
+    const results = days.map((d) => analyte(d.totals[n.id], d.holiday ? undefined : dayRange(d, n.id), n.decimals))
+    const logged = results.filter((_, i) => counts(days[i]))
     const range = averageRange(loggedDays.map((d) => dayRange(d, n.id)))
     let avg: Result = { kind: 'none' }
     // Averaged over the logged days with a value; "~" if any day leaned on an estimate or had none.
@@ -90,10 +95,14 @@ export function buildWeek(start: string, entries: WeekEntry[], body: BodyInput[]
       highDays: logged.filter((r) => r.kind === 'value' && r.flag === 'H').length,
     }
   }
-  return { start, dates, end, days, entries: inWeek, logged: loggedDays.length, rows, supplements: supplementShares(inWeek, loggedDays.length || 1) }
+  const holidayDays = days.filter((d) => d.holiday && d.date <= end).length
+  return { start, dates, end, days, entries: inWeek, logged: loggedDays.length, holidays: holidayDays, rows, supplements: supplementShares(inWeek, loggedDays.length || 1) }
 }
 
 export const PERSISTENT_DAYS = 4
+
+/** "2 holiday days excluded." (M18) */
+export const holidayNote = (w: Pick<Week, 'holidays'>) => `${w.holidays} holiday ${w.holidays === 1 ? 'day' : 'days'} excluded.`
 
 /** The report's Interpretation line, from rules: nutrients low or high on 4+ days, and days logged. */
 export function interpretation(w: Week): string {
@@ -109,6 +118,7 @@ export function interpretation(w: Week): string {
   if (high.length) parts.push(`Above range on ${PERSISTENT_DAYS} or more days: ${high.join(', ')}.`)
   if (!low.length && !high.length && w.logged) parts.push(`No nutrient was out of range on ${PERSISTENT_DAYS} or more days.`)
   parts.push(`${w.logged} of 7 days logged.`)
+  if (w.holidays) parts.push(holidayNote(w))
   return parts.join(' ')
 }
 
@@ -147,10 +157,11 @@ function distance(r: WeekRow): number {
 
 export function insights(
   w: Week,
-  ctx: { prev?: Week; priorFoodIds: Set<string>; loggedDates: Set<string>; body: BodyInput[] },
+  ctx: { prev?: Week; priorFoodIds: Set<string>; loggedDates: Set<string>; body: BodyInput[]; holidays?: Holiday[] },
 ): Insight[] {
   const out: Insight[] = []
-  const basis = w.logged < 7 ? `Based on ${w.logged} of 7 days.` : undefined
+  const holidays = ctx.holidays ?? []
+  const basis = w.logged < 7 ? `Based on ${w.logged} of 7 days.${w.holidays ? ` ${holidayNote(w)}` : ''}` : undefined
 
   if (w.logged >= MIN_DAYS_FOR_INSIGHTS) {
     // Top 3 contributors for the most out-of-range nutrient (energy has a target, not a range).
@@ -216,7 +227,7 @@ export function insights(
 
     // Weekend vs weekday energy.
     const kcalOf = (d: DayPoint) => d.energyIn ?? 0
-    const loggedDays = w.days.filter((d) => d.logged)
+    const loggedDays = w.days.filter((d) => d.logged && !d.holiday)
     const weekend = loggedDays.filter((d) => [0, 6].includes(parseISODate(d.date).getDay()))
     const weekday = loggedDays.filter((d) => ![0, 6].includes(parseISODate(d.date).getDay()))
     if (weekend.length && weekday.length)
@@ -287,21 +298,23 @@ export function insights(
   }
 
   // Logging streak, to the week's last day (in the current week, today may not be logged yet).
-  let d = ctx.loggedDates.has(w.end) ? w.end : addDays(w.end, -1)
-  let streak = 0
-  while (ctx.loggedDates.has(d)) {
-    streak++
-    d = addDays(d, -1)
-  }
-  if (streak >= 2) out.push({ key: 'streak', title: 'Logging streak', text: `${streak} days in a row, to ${dayLabel(addDays(d, streak))}.` })
+  const s = loggingStreak(w.end, ctx.loggedDates, holidays)
+  if (s.days >= 2)
+    out.push({
+      key: 'streak',
+      title: 'Logging streak',
+      text: `${s.days} days in a row, to ${dayLabel(s.last!)}${s.paused ? `, paused for ${s.paused} holiday ${s.paused === 1 ? 'day' : 'days'}` : ''}.`,
+    })
 
   // Trend weight over the week, and the fat/lean split when body fat exists.
-  const weighIns: Point[] = ctx.body.filter((b) => b.weightKg !== undefined).map((b) => ({ date: b.date, value: b.weightKg! }))
+  // Weigh-ins on holiday and settling days stay out of the trend (M18).
+  const trendBody = ctx.body.filter((b) => !skipsWeight(holidays, b.date))
+  const weighIns: Point[] = trendBody.filter((b) => b.weightKg !== undefined).map((b) => ({ date: b.date, value: b.weightKg! }))
   const before = addDays(w.start, -1)
   const t0 = trendOn(weighIns, before)
   const t1 = trendOn(weighIns, w.end)
   if (t0 !== null && t1 !== null && weighIns.some((p) => p.date >= w.start && p.date <= w.end)) {
-    const mass = massSeries(ctx.body)
+    const mass = massSeries(trendBody)
     const f0 = trendOn(mass.fat, before)
     const f1 = trendOn(mass.fat, w.end)
     const l0 = trendOn(mass.lean, before)
@@ -310,4 +323,28 @@ export function insights(
     out.push({ key: 'weight', title: 'Trend weight', text: `${fmt(t0, 1)} → ${fmt(t1, 1)} kg (${signed(t1 - t0)} kg).${split}` })
   }
   return out
+}
+
+/**
+ * Days logged in a row up to `end` (which may not be logged yet: then from the day before).
+ * Holiday days pause the streak (M18): they neither count nor break it.
+ */
+export function loggingStreak(end: string, loggedDates: Set<string>, holidays: Holiday[] = []) {
+  let d = loggedDates.has(end) || isHoliday(holidays, end) ? end : addDays(end, -1)
+  let days = 0
+  let paused = 0
+  let pending = 0 // holiday days since the last logged day; a pause only if the run goes on past them
+  let last: string | null = null
+  for (;;) {
+    if (isHoliday(holidays, d)) {
+      if (days) pending++
+    } else if (loggedDates.has(d)) {
+      days++
+      last ??= d
+      paused += pending
+      pending = 0
+    } else break
+    d = addDays(d, -1)
+  }
+  return { days, last, paused }
 }

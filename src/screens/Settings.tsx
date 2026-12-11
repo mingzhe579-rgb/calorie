@@ -8,6 +8,7 @@ import { Segmented } from '../components/Segmented'
 import { DataSection } from '../components/DataSection'
 import { PhotoStorage } from '../components/PhotoStorage'
 import { FoodRecognition } from '../components/FoodRecognition'
+import { HolidayMode } from '../components/HolidayMode'
 import { SWITCH_CLASS } from '../components/Switch'
 import { FieldRow, NumberField } from '../components/Field'
 import { fmt } from '../components/AmountForm'
@@ -201,6 +202,8 @@ export function Settings() {
       <Section label="Report">
         <ReportSections s={settings} />
       </Section>
+
+      <HolidayMode />
 
       <DataSection />
       <PhotoStorage />
