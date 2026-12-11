@@ -243,6 +243,7 @@ v1 (M0–M8) is live. These are the next features, in suggested order. Same rule
 | — | Gap-filling: values instead of ND | Built (check a day with a custom or OFF food) |
 | M16 | Protein g/kg, activity level and exercise logging fixes | Built (pick your g/kg; log a ride from your watch) |
 | M17 | Fuller nutrient panel (copper, selenium, choline, fat breakdown, caffeine…) | Built (check a day with eggs, salmon and a kopi) |
+| M18 | Holiday mode | Ready |
 
 ### M9 — Estimates for missing nutrients (done)
 
@@ -540,6 +541,30 @@ Done when: a day with eggs shows choline, a day with salmon shows EPA+DHA, a kop
 - Lab report sections: ENERGY & MACRONUTRIENTS, LIPIDS (trans, mono, poly, omega-6, omega-3, EPA + DHA), MINERALS, VITAMINS, OTHER (caffeine, alcohol, water). Tap a section title to collapse it to "8 analytes · 1 out of range". Settings → Report sets each section to Show, Collapse or Hide, and remembers it. Hidden sections leave the daily and weekly reports but still count in every total, flag and insight; the weekly report prints collapsed sections in full.
 - A one-time backfill adds only the new IDs to old entries and never changes an existing value: measured from the bundled food for usda:/sg: foods, gap-filled otherwise; supplements get 0.
 - Open Food Facts maps trans, mono and poly fat, caffeine, alcohol (% vol × 0.789), copper, selenium and manganese. The supplement form adds selenium, copper, manganese, choline, B5 and EPA + DHA.
+
+### M18 — Holiday mode
+
+Pause tracking for a trip without breaking the numbers. Days you don't log aren't just blank. Measured maintenance would read them as "ate nothing", the weekly report would flag them as low, and the water weight from travel food would look like fat gain. Holiday days have to be skipped by the calculations, not just hidden on screen.
+
+```
+Use the be-a-good-boy skill and follow DESIGN.md.
+
+1. Settings → Holiday mode: set a start and end date (or "on until I turn it off"). Store periods in a new holidays table {id, start, end, label?}; include it in backups (bump schemaVersion; old backups still import). Turning it off early sets the end to yesterday.
+2. Diary on a holiday day: a quiet banner "Holiday: not tracking" instead of the lab report's flags and the energy ring. Logging still works if wanted (e.g. a photo for the picture log), but nothing is flagged and no targets are shown.
+3. Suppress during a holiday: the daily weigh-in banner, the missing-log nudges, and the Monday weekly sheet when the whole week was a holiday.
+4. Exclude holiday days from:
+   - measured maintenance (both intake and the weight trend window), plus the 4 days after the holiday ends, because water weight from travel food and salt settles over several days;
+   - weekly averages, flags, "Interpretation" and insights (state "N holiday days excluded");
+   - Trends averages and the "consistently low" list;
+   - logging-streak breaks (a holiday pauses the streak, it doesn't reset it).
+   Weigh-ins during or right after a holiday are still stored and charted, but drawn as hollow dots and left out of the trend line.
+5. Weekly reports and Trends charts: shade holiday days and label them "Holiday".
+6. On the first open after a holiday ends: a one-time "Welcome back" sheet with the trip's dates and a reminder that measured maintenance resumes after 4 settling days.
+7. Vitest: holiday days excluded from maintenance, averages and the trend fit; streak paused not reset; settling days applied; backup round trip with holidays.
+Update this section's status in SPEC.md when done.
+```
+
+Done when: a test holiday week leaves measured maintenance unchanged, the weekly report says the days were excluded, and the streak continues afterwards.
 
 ## iPhone gotchas
 
